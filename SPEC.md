@@ -137,6 +137,10 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 - **Amount** is required and above zero.
 - **Not linked to bills.** The Overview totals payments per payee for the chosen range; it does not compute a balance against bills.
 - No photos on payments.
+- **Payee search** (S10) suggests active contractors and vendors (each labelled Contractor or Vendor) and the distinct typed names of earlier payments on any site. There is no "+ New contractor / vendor" in the field; regulars are added in Manage.
+- **A typed name that matches** a contractor or vendor, ignoring case and spaces, saves as that contractor or vendor, so per-payee totals are not split. If it matches both a contractor and a vendor, Save asks the engineer to pick one from the suggestions.
+- **Mode** (S10): cash the first time. Only saving a new payment makes its mode the last used; editing an old one does not.
+- **Day page rows** (S10): payee and amount as the title, payee kind (Contractor, Vendor or nothing for a typed name) · mode · notes below. Under the rows, a "Day total" line when the day has two or more payments.
 
 ### Sites, materials, trades, contractors and vendors
 

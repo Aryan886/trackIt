@@ -12,12 +12,15 @@ import '../theme/app_theme.dart';
 import '../widgets/day_section.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/material_rows.dart';
+import '../widgets/payment_rows.dart';
 import '../widgets/quotation_rows.dart';
 import 'add_grid.dart';
 import 'add_material_screen.dart';
 import 'add_quotation_screen.dart';
 import 'labour_sheet.dart';
 import 'material_log_screen.dart';
+import 'payment_form.dart';
+import 'payment_screen.dart';
 import 'quotation_screen.dart';
 import 'work_done_screen.dart';
 
@@ -58,6 +61,10 @@ class DayPage extends ConsumerWidget {
       );
       return;
     }
+    if (kind == EntryKind.payments) {
+      await PaymentForm.showSheet(context, siteId: site.id, date: date);
+      return;
+    }
     // Each kind's form arrives with its own slice.
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -83,6 +90,11 @@ class DayPage extends ConsumerWidget {
         .watch(dayQuotationsProvider((site.id, date)))
         .value
         ?.where((entry) => !hidden.contains(entry.quotation.id))
+        .toList();
+    final payments = ref
+        .watch(dayPaymentsProvider((site.id, date)))
+        .value
+        ?.where((entry) => !hidden.contains(entry.payment.id))
         .toList();
     return Scaffold(
       floatingActionButton: FloatingActionButton(
@@ -117,6 +129,7 @@ class DayPage extends ConsumerWidget {
                       count: switch (kind) {
                         EntryKind.materials when materials != null => materials.length,
                         EntryKind.quotations when quotations != null => quotations.length,
+                        EntryKind.payments when payments != null => payments.length,
                         _ => counts[kind] ?? 0,
                       },
                       body: switch (kind) {
@@ -139,6 +152,10 @@ class DayPage extends ConsumerWidget {
                         EntryKind.quotations when quotations != null => QuotationRows(
                             entries: quotations,
                             onOpen: (entry) => openQuotation(context, entry),
+                          ),
+                        EntryKind.payments when payments != null && payments.isNotEmpty => PaymentRows(
+                            entries: payments,
+                            onOpen: (entry) => openPayment(context, entry),
                           ),
                         _ => null,
                       },

@@ -126,32 +126,35 @@ class SpecField extends StatelessWidget {
   }
 }
 
-/// Date, site and material of an entry being edited, so it can move.
+/// Date, site and (when given) material of an entry being edited, so it
+/// can move.
 class EntryPlaceFields extends ConsumerWidget {
   const EntryPlaceFields({
     super.key,
     required this.date,
     required this.siteId,
-    required this.material,
     required this.onPickDate,
     required this.onSite,
-    required this.onMaterial,
+    this.material,
+    this.onMaterial,
     this.siteKey,
   });
 
   final LocalDate date;
   final String siteId;
-  final BuildingMaterial material;
   final VoidCallback onPickDate;
   final ValueChanged<String> onSite;
-  final ValueChanged<BuildingMaterial> onMaterial;
+
+  /// Null for kinds without a material, such as payments.
+  final BuildingMaterial? material;
+  final ValueChanged<BuildingMaterial>? onMaterial;
   final Key? siteKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final sites = pickable(ref.watch(sitesProvider).value ?? const <Site>[], keepId: siteId);
-    final materials = pickable(ref.watch(materialsProvider).value ?? const <BuildingMaterial>[], keepId: material.id);
+    final material = this.material;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -171,17 +174,32 @@ class EntryPlaceFields extends ConsumerWidget {
             if (id != null) onSite(id);
           },
         ),
-        const SizedBox(height: AppSpacing.md),
-        DropdownButtonFormField<String>(
-          initialValue: material.id,
-          decoration: InputDecoration(labelText: l10n.materialLabel),
-          items: [for (final m in materials) DropdownMenuItem(value: m.id, child: Text(m.name))],
-          onChanged: (id) {
-            final picked = materials.where((m) => m.id == id).firstOrNull;
-            if (picked != null) onMaterial(picked);
-          },
-        ),
+        if (material != null) ...[
+          const SizedBox(height: AppSpacing.md),
+          _MaterialDropdown(material: material, onMaterial: onMaterial),
+        ],
       ],
+    );
+  }
+}
+
+class _MaterialDropdown extends ConsumerWidget {
+  const _MaterialDropdown({required this.material, required this.onMaterial});
+
+  final BuildingMaterial material;
+  final ValueChanged<BuildingMaterial>? onMaterial;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final materials = pickable(ref.watch(materialsProvider).value ?? const <BuildingMaterial>[], keepId: material.id);
+    return DropdownButtonFormField<String>(
+      initialValue: material.id,
+      decoration: InputDecoration(labelText: AppLocalizations.of(context).materialLabel),
+      items: [for (final m in materials) DropdownMenuItem(value: m.id, child: Text(m.name))],
+      onChanged: (id) {
+        final picked = materials.where((m) => m.id == id).firstOrNull;
+        if (picked != null) onMaterial?.call(picked);
+      },
     );
   }
 }

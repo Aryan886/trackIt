@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/material_log.dart';
+import '../models/payment.dart';
 import '../models/quotation.dart';
 import 'providers.dart';
 import 'work_notes_repository.dart';
@@ -49,6 +50,17 @@ final dayMaterialLogsProvider =
 final dayQuotationsProvider =
     FutureProvider.family<List<QuotationEntry>, (String siteId, LocalDate date)>(
   (ref, day) => ref.watch(quotationsRepositoryProvider).forDay(day.$1, day.$2),
+);
+
+/// A site's payments on a date, in the order saved.
+final dayPaymentsProvider =
+    FutureProvider.family<List<PaymentEntry>, (String siteId, LocalDate date)>(
+  (ref, day) => ref.watch(paymentsRepositoryProvider).forDay(day.$1, day.$2),
+);
+
+/// Typed names of earlier payments, which the payee search suggests.
+final typedPayeeNamesProvider = FutureProvider.autoDispose<List<String>>(
+  (ref) => ref.watch(paymentsRepositoryProvider).typedNames(),
 );
 
 /// Every pending quotation, grouped by site, for the Pending tab. Its
@@ -100,4 +112,6 @@ void refreshDay(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(dayMaterialLogsProvider);
   invalidate(dayQuotationsProvider);
   invalidate(pendingQuotationsProvider);
+  invalidate(dayPaymentsProvider);
+  invalidate(typedPayeeNamesProvider);
 }

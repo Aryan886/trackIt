@@ -1028,6 +1028,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{date} · {details}'**
   String pendingRowDate(String date, String details);
+
+  /// Label of a payment's payee field.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid to'**
+  String get payeeLabel;
+
+  /// Hint inside the payee field: it searches contractors and vendors and takes a typed name.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractor, vendor or any name'**
+  String get payeeHint;
+
+  /// Shown under the payee field when it is blank.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter who was paid'**
+  String get payeeRequired;
+
+  /// Shown under the payee field when the typed name matches both a contractor and a vendor.
+  ///
+  /// In en, this message translates to:
+  /// **'A contractor and a vendor share this name. Pick one from the list.'**
+  String get payeeAmbiguous;
+
+  /// Marks a payee suggestion or payment row as a contractor.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractor'**
+  String get payeeContractor;
+
+  /// Marks a payee suggestion or payment row as a vendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor'**
+  String get payeeVendor;
+
+  /// Marks a payee suggestion that is a name typed on an earlier payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Used before'**
+  String get payeeEarlier;
+
+  /// Label of a payment's amount field.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (₹)'**
+  String get amountLabel;
+
+  /// Shown under the amount field when it is blank, zero or not a number.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above 0'**
+  String get amountError;
+
+  /// Label above a payment's mode chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get modeLabel;
+
+  /// Payment mode chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Cash'**
+  String get modeCash;
+
+  /// Payment mode chip.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI'**
+  String get modeUpi;
+
+  /// Payment mode chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheque'**
+  String get modeCheque;
+
+  /// Payment mode chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Bank transfer'**
+  String get modeBank;
+
+  /// Label of a payment's notes field.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes (optional)'**
+  String get paymentNotesLabel;
+
+  /// Hint inside a payment's notes field.
+  ///
+  /// In en, this message translates to:
+  /// **'Cheque or UTR number'**
+  String get paymentNotesHint;
+
+  /// Title of the screen that edits a saved payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit payment'**
+  String get editPayment;
+
+  /// Day page row title for a payment.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee} · {amount}'**
+  String paymentRowTitle(String payee, String amount);
 }
 
 class _AppLocalizationsDelegate
