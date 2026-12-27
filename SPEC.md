@@ -229,14 +229,16 @@ CREATE TABLE contractors (
   name TEXT NOT NULL,
   trade_id TEXT REFERENCES trades(id),
   phone TEXT,
-  archived INTEGER NOT NULL DEFAULT 0
+  archived INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL   -- added in S3 (schema version 2)
 );
 
 CREATE TABLE vendors (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   phone TEXT,
-  archived INTEGER NOT NULL DEFAULT 0
+  archived INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL   -- added in S3 (schema version 2)
 );
 
 -- Entries: every one has site_id + log_date
@@ -355,6 +357,7 @@ Rules the code follows:
 - **Deleting an entry** deletes its attachment rows and files in one go. The file rule from BillBox applies: file first, database second, undo the file if the database fails.
 - **Units are stored on each entry**, not looked up from the material, so changing a material's default unit never rewrites history.
 - One `attachments` table keeps material photos, work photos and bill pages the same in code; the viewer and export need only one query.
+- **Every pick list has `sort_order`**, so all five Manage lists reorder the same way. Contractors and vendors gain the column in S3, which bumps `schemaVersion` to 2 (a trial wipe).
 - **Schema versions.** Until the release APK the database may be wiped on a schema change (the trial runs beside the paper diary). From the release APK on, every change ships as a migration.
 
 ## Export
