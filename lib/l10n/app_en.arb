@@ -1,0 +1,15 @@
+{
+  "@@locale": "en",
+  "appTitle": "TrackIt",
+  "@appTitle": { "description": "App name in the task switcher." },
+  "navLog": "Log",
+  "@navLog": { "description": "Bottom nav tab: the day page, home." },
+  "navOverview": "Overview",
+  "@navOverview": { "description": "Bottom nav tab: entries and totals over a date range." },
+  "navPending": "Pending",
+  "@navPending": { "description": "Bottom nav tab: quotations still waiting for a rate." },
+  "navManage": "Manage",
+  "@navManage": { "description": "Bottom nav tab: sites, materials, trades, contractors, vendors, backup." },
+  "placeholderMessage": "This screen is still being built.",
+  "@placeholderMessage": { "description": "Temporary body text on tabs that have no content yet (trial builds only)." }
+}

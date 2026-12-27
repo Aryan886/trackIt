@@ -1,0 +1,68 @@
+import 'package:flutter/material.dart';
+
+import '../l10n/generated/app_localizations.dart';
+import 'placeholder_screen.dart';
+
+/// The four bottom tabs, in order. Log is home.
+enum HomeTab {
+  log(Icons.edit_note_outlined, Icons.edit_note),
+  overview(Icons.insights_outlined, Icons.insights),
+  pending(Icons.pending_actions_outlined, Icons.pending_actions),
+  manage(Icons.tune_outlined, Icons.tune);
+
+  const HomeTab(this.icon, this.selectedIcon);
+
+  final IconData icon;
+  final IconData selectedIcon;
+
+  /// Key on the tab's screen slot, for tests and state.
+  ValueKey<String> get screenKey => ValueKey('screen-$name');
+
+  String label(AppLocalizations l10n) => switch (this) {
+        log => l10n.navLog,
+        overview => l10n.navOverview,
+        pending => l10n.navPending,
+        manage => l10n.navManage,
+      };
+}
+
+/// Bottom nav shell. Each tab keeps its state while another is shown.
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  HomeTab _tab = HomeTab.log;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Scaffold(
+      body: IndexedStack(
+        index: _tab.index,
+        children: [
+          for (final tab in HomeTab.values)
+            KeyedSubtree(
+              key: tab.screenKey,
+              child: PlaceholderScreen(title: tab.label(l10n), icon: tab.icon),
+            ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab.index,
+        onDestinationSelected: (index) => setState(() => _tab = HomeTab.values[index]),
+        destinations: [
+          for (final tab in HomeTab.values)
+            NavigationDestination(
+              icon: Icon(tab.icon),
+              selectedIcon: Icon(tab.selectedIcon),
+              label: tab.label(l10n),
+            ),
+        ],
+      ),
+    );
+  }
+}
