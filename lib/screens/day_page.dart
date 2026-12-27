@@ -13,6 +13,7 @@ import '../utils/dates.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/day_section.dart';
 import 'add_grid.dart';
+import 'labour_sheet.dart';
 
 /// One date + site: the pinned selectors and a section per entry kind.
 class DayPage extends ConsumerWidget {
@@ -26,9 +27,13 @@ class DayPage extends ConsumerWidget {
 
   final Site site;
 
-  Future<void> _openAddGrid(BuildContext context, Map<EntryKind, int> counts) async {
+  Future<void> _openAddGrid(BuildContext context, LocalDate date, Map<EntryKind, int> counts) async {
     final kind = await AddGrid.show(context, counts);
     if (kind == null || !context.mounted) return;
+    if (kind == EntryKind.labour) {
+      await LabourSheet.show(context, site.id, date);
+      return;
+    }
     // Each kind's form arrives with its own slice.
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -43,7 +48,7 @@ class DayPage extends ConsumerWidget {
       floatingActionButton: FloatingActionButton(
         key: addButtonKey,
         tooltip: AppLocalizations.of(context).addEntry,
-        onPressed: () => _openAddGrid(context, counts),
+        onPressed: () => _openAddGrid(context, date, counts),
         child: const Icon(Icons.add),
       ),
       body: SafeArea(
@@ -67,7 +72,13 @@ class DayPage extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: AppSpacing.fabClearance),
                 children: [
                   for (final kind in EntryKind.values)
-                    DaySection(kind: kind, count: counts[kind] ?? 0),
+                    DaySection(
+                      kind: kind,
+                      count: counts[kind] ?? 0,
+                      body: kind == EntryKind.labour
+                          ? LabourRows(siteId: site.id, date: date)
+                          : null,
+                    ),
                 ],
               ),
             ),

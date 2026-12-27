@@ -226,6 +226,36 @@ abstract class AppLocalizations {
   /// **'Work done'**
   String get kindWorkDone;
 
+  /// Invalid labour input.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number of 0 or more for {trade}.'**
+  String invalidLabourCount(String trade);
+
+  /// A trade and its daily worker count.
+  ///
+  /// In en, this message translates to:
+  /// **'{trade} {count}'**
+  String labourCount(String trade, int count);
+
+  /// Move one trade to another date or site.
+  ///
+  /// In en, this message translates to:
+  /// **'Move {trade}'**
+  String moveLabour(String trade);
+
+  /// Confirm moving an entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get move;
+
+  /// Explains how moving labour combines counts.
+  ///
+  /// In en, this message translates to:
+  /// **'If this trade already has a count there, the counts will be added.'**
+  String get mergeLabourHint;
+
   /// Day page section title: worker counts per trade.
   ///
   /// In en, this message translates to:
