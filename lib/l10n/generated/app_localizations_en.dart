@@ -95,6 +95,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get labourCleared => 'Labour counts cleared.';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
   String get move => 'Move';
 
   @override

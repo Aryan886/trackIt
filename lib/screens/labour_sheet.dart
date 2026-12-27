@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/day_state.dart';
+import '../data/labour_repository.dart';
 import '../data/providers.dart';
 import '../data/trades_state.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -22,18 +23,29 @@ class LabourRows extends ConsumerWidget {
     final labels = AppLocalizations.of(context);
     final trades = ref.watch(tradesProvider);
     final counts = ref.watch(labourCountsProvider((siteId, date)));
+    if (trades.hasError) {
+      debugPrint('Loading labour trades failed: ${trades.error}\n${trades.stackTrace}');
+    }
+    if (counts.hasError) {
+      debugPrint(
+        'Loading labour for $siteId on $date failed: ${counts.error}\n${counts.stackTrace}',
+      );
+    }
     if (trades.hasError || counts.hasError) return Text(labels.loadErrorTitle);
     if (!trades.hasValue || !counts.hasValue) return const LinearProgressIndicator();
 
     if (editing) {
-      final active = trades.requireValue.where((trade) => !trade.archived).toList();
-      if (active.isEmpty) {
+      final editable = [
+        for (final trade in trades.requireValue)
+          if (!trade.archived || counts.requireValue.containsKey(trade.id)) trade,
+      ];
+      if (editable.isEmpty) {
         return Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Text(labels.tradesEmpty),
         );
       }
-      return LabourSheet(siteId: siteId, date: date, trades: active, counts: counts.requireValue);
+      return LabourSheet(siteId: siteId, date: date, trades: editable, counts: counts.requireValue);
     }
 
     return Column(
@@ -107,7 +119,7 @@ class _LabourSheetState extends ConsumerState<LabourSheet> {
     super.dispose();
   }
 
-  int? _read(Trade trade) {
+  int? _validateCount(Trade trade) {
     final text = fields[trade.id]!.text.trim();
     final count = int.tryParse(text, radix: 10);
     if (count == null || count < 0) {
@@ -118,7 +130,7 @@ class _LabourSheetState extends ConsumerState<LabourSheet> {
   }
 
   void _step(Trade trade, int change) {
-    final count = _read(trade);
+    final count = _validateCount(trade);
     if (count == null || count + change < 0) return;
     fields[trade.id]!.text = '${count + change}';
     setState(() => error = null);
@@ -127,13 +139,14 @@ class _LabourSheetState extends ConsumerState<LabourSheet> {
   Future<void> _save() async {
     final changes = <String, int>{};
     for (final trade in widget.trades) {
-      final count = _read(trade);
+      final count = _validateCount(trade);
       if (count == null) return;
       if (count != (widget.counts[trade.id] ?? 0)) changes[trade.id] = count;
     }
     setState(() => saving = true);
+    final UndoLabourDeletion? undo;
     try {
-      await ref.read(labourRepositoryProvider).save(widget.siteId, widget.date, changes);
+      undo = await ref.read(labourRepositoryProvider).save(widget.siteId, widget.date, changes);
     } catch (exception, stack) {
       debugPrint('Saving labour failed: $exception\n$stack');
       if (!mounted) return;
@@ -144,8 +157,39 @@ class _LabourSheetState extends ConsumerState<LabourSheet> {
       return;
     }
     if (!mounted) return;
-    refreshLabour(ref, widget.siteId, widget.date);
+    final container = ProviderScope.containerOf(context, listen: false);
+    refreshLabour(container, widget.siteId, widget.date);
+    if (undo != null) _offerUndo(container, undo);
     Navigator.pop(context);
+  }
+
+  void _offerUndo(ProviderContainer container, UndoLabourDeletion undo) {
+    final messenger = ScaffoldMessenger.of(context);
+    final labels = AppLocalizations.of(context);
+    final siteId = widget.siteId;
+    final date = widget.date;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(labels.labourCleared),
+          action: SnackBarAction(
+            label: labels.undo,
+            onPressed: () async {
+              try {
+                await undo();
+              } catch (exception, stack) {
+                debugPrint('Restoring labour for $siteId on $date failed: $exception\n$stack');
+                if (messenger.mounted) {
+                  messenger.showSnackBar(SnackBar(content: Text(labels.saveFailed)));
+                }
+                return;
+              }
+              if (messenger.mounted) refreshLabour(container, siteId, date);
+            },
+          ),
+        ),
+      );
   }
 
   @override

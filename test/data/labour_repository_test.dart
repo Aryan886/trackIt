@@ -24,8 +24,20 @@ void main() {
     await labour.save('a', today, {'mason': 4});
     expect(await labour.counts('a', today), {'mason': 4});
     expect((await db.query('labour_counts')).single['id'], 'original');
-    await labour.save('a', today, {'mason': 0});
-    expect(await labour.counts('a', today), isEmpty);
+    await insertLabour(db, 'second', siteId: 'a', tradeId: 'helper');
+    final undo = await labour.save('a', today, {'mason': 0});
+    expect(await labour.counts('a', today), {'helper': 3});
+    await undo!();
+    expect(await labour.counts('a', today), {'mason': 4, 'helper': 3});
+    expect((await db.query('labour_counts', where: "trade_id = 'mason'")).single['id'], 'original');
+  });
+
+  test('undo restores cleared trades without overwriting newer counts', () async {
+    await insertLabour(db, 'second', siteId: 'a', tradeId: 'helper');
+    final undo = await labour.save('a', today, {'mason': 0, 'helper': 0});
+    await labour.save('a', today, {'helper': 7});
+    await undo!();
+    expect(await labour.counts('a', today), {'mason': 3, 'helper': 7});
   });
 
   test('moving to an empty day preserves the count and moving in place is a no-op', () async {

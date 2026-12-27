@@ -244,6 +244,18 @@ abstract class AppLocalizations {
   /// **'Move {trade}'**
   String moveLabour(String trade);
 
+  /// Snackbar after removing saved labour counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour counts cleared.'**
+  String get labourCleared;
+
+  /// Restore deleted entries.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
   /// Confirm moving an entry.
   ///
   /// In en, this message translates to:

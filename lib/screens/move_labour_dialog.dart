@@ -7,8 +7,7 @@ import '../data/sites_state.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/local_date.dart';
 import '../models/trade.dart';
-import '../utils/dates.dart';
-import '../widgets/confirm_dialog.dart';
+import '../widgets/log_date_picker.dart';
 
 class MoveLabourDialog extends ConsumerStatefulWidget {
   const MoveLabourDialog({
@@ -32,31 +31,9 @@ class _MoveLabourDialogState extends ConsumerState<MoveLabourDialog> {
   bool saving = false;
   bool failed = false;
 
-  String _format(LocalDate date) =>
-      formatDayDate(date, Localizations.localeOf(context).toLanguageTag());
-
   Future<void> _pickDate() async {
-    final today = ref.read(todayProvider);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: date.toDateTime(),
-      firstDate: DateTime(2000),
-      lastDate: today.addDays(365).toDateTime(),
-    );
-    if (!mounted || picked == null) return;
-    final selected = LocalDate.fromDateTime(picked);
-    if (selected == date) return;
-    if (selected.isAfter(today)) {
-      final labels = AppLocalizations.of(context);
-      final confirmed = await showConfirmDialog(
-        context,
-        title: labels.futureDateTitle,
-        message: labels.futureDateMessage(_format(selected)),
-        confirmLabel: labels.futureDateConfirm,
-      );
-      if (!confirmed || !mounted) return;
-    }
-    setState(() => date = selected);
+    final selected = await pickLogDate(context, date, ref.read(todayProvider));
+    if (selected != null && mounted) setState(() => date = selected);
   }
 
   Future<void> _move() async {
@@ -75,15 +52,19 @@ class _MoveLabourDialogState extends ConsumerState<MoveLabourDialog> {
       return;
     }
     if (!mounted) return;
-    refreshLabour(ref, widget.siteId, widget.date);
-    refreshLabour(ref, siteId, date);
+    final container = ProviderScope.containerOf(context, listen: false);
+    refreshLabour(container, widget.siteId, widget.date);
+    refreshLabour(container, siteId, date);
     Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final labels = AppLocalizations.of(context);
-    final sites = ref.watch(sitesProvider).value ?? const [];
+    final sites = ref.watch(sitesProvider);
+    if (sites.hasError) {
+      debugPrint('Loading sites for labour move failed: ${sites.error}\n${sites.stackTrace}');
+    }
     final unchanged = siteId == widget.siteId && date == widget.date;
     return PopScope(
       canPop: !saving,
@@ -93,27 +74,32 @@ class _MoveLabourDialogState extends ConsumerState<MoveLabourDialog> {
         content: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            DropdownButton<String>(
-              value: siteId,
-              isExpanded: true,
-              items: [
-                for (final site in sites)
-                  if (!site.archived)
-                    DropdownMenuItem(
-                      value: site.id,
-                      child: Text(site.name, overflow: TextOverflow.ellipsis),
-                    ),
-              ],
-              onChanged: saving
-                  ? null
-                  : (value) {
-                      if (value != null) setState(() => siteId = value);
-                    },
-            ),
+            if (sites.hasError)
+              Text(labels.loadErrorTitle)
+            else if (!sites.hasValue)
+              const LinearProgressIndicator()
+            else
+              DropdownButton<String>(
+                value: siteId,
+                isExpanded: true,
+                items: [
+                  for (final site in sites.requireValue)
+                    if (!site.archived)
+                      DropdownMenuItem(
+                        value: site.id,
+                        child: Text(site.name, overflow: TextOverflow.ellipsis),
+                      ),
+                ],
+                onChanged: saving
+                    ? null
+                    : (value) {
+                        if (value != null) setState(() => siteId = value);
+                      },
+              ),
             TextButton.icon(
               onPressed: saving ? null : _pickDate,
               icon: const Icon(Icons.calendar_today),
-              label: Text(_format(date)),
+              label: Text(formatLogDate(context, date)),
             ),
             Text(labels.mergeLabourHint),
             if (failed) Text(labels.saveFailed),
@@ -124,7 +110,10 @@ class _MoveLabourDialogState extends ConsumerState<MoveLabourDialog> {
             onPressed: saving ? null : () => Navigator.pop(context),
             child: Text(labels.cancel),
           ),
-          FilledButton(onPressed: saving || unchanged ? null : _move, child: Text(labels.move)),
+          FilledButton(
+            onPressed: saving || unchanged || sites.hasError || !sites.hasValue ? null : _move,
+            child: Text(labels.move),
+          ),
         ],
       ),
     );

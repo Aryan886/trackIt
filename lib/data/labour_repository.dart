@@ -3,6 +3,8 @@ import 'package:sqflite/sqflite.dart';
 import '../models/local_date.dart';
 import '../utils/ids.dart';
 
+typedef UndoLabourDeletion = Future<void> Function();
+
 class LabourRepository {
   LabourRepository(this._db);
 
@@ -20,13 +22,18 @@ class LabourRepository {
   }
 
   /// Zero clears a trade. Omitted trades retain their history after archival.
-  Future<void> save(String siteId, LocalDate date, Map<String, int> changes) {
-    return _db.transaction((transaction) async {
+  /// Returns an undo action only when saved rows were deleted.
+  Future<UndoLabourDeletion?> save(String siteId, LocalDate date, Map<String, int> changes) {
+    return _db.transaction<UndoLabourDeletion?>((transaction) async {
+      final deleted = <Map<String, Object?>>[];
       final now = DateTime.now().millisecondsSinceEpoch;
       for (final MapEntry(key: tradeId, value: count) in changes.entries) {
         final key = [siteId, '$date', tradeId];
         if (count < 0) throw ArgumentError.value(count, 'count');
         if (count == 0) {
+          final rows = await transaction.query('labour_counts', where: _key, whereArgs: key);
+          if (rows.isEmpty) continue;
+          deleted.add(rows.single);
           await transaction.delete('labour_counts', where: _key, whereArgs: key);
           continue;
         }
@@ -47,6 +54,17 @@ class LabourRepository {
             ...values,
           });
         }
+      }
+      if (deleted.isEmpty) return null;
+      return () => _restore(deleted);
+    });
+  }
+
+  Future<void> _restore(List<Map<String, Object?>> deleted) {
+    return _db.transaction((transaction) async {
+      for (final row in deleted) {
+        // A newer count at the same site, date and trade takes precedence.
+        await transaction.insert('labour_counts', row, conflictAlgorithm: ConflictAlgorithm.ignore);
       }
     });
   }
