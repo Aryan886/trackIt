@@ -8,7 +8,7 @@ import '../utils/money.dart';
 import 'photo_strip.dart';
 
 class BillRow extends ConsumerWidget {
-  const BillRow({required this.bill, required this.onTap});
+  const BillRow({super.key, required this.bill, required this.onTap});
 
   final Bill bill;
   final VoidCallback onTap;
