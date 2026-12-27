@@ -22,5 +22,10 @@ final attachmentRepositoryProvider = FutureProvider<AttachmentRepository>((
 ) async {
   final database = ref.watch(databaseProvider);
   final directory = await getApplicationDocumentsDirectory();
-  return AttachmentRepository(database, AttachmentStorage(directory));
+  final repository = AttachmentRepository(
+    database,
+    AttachmentStorage(directory),
+  );
+  await repository.recoverDeletes();
+  return repository;
 });

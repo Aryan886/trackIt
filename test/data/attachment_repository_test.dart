@@ -64,7 +64,7 @@ void main() {
         repository.add(note, 'n', [pdf.path, pdf.path]),
         throwsA(isA<DatabaseException>()),
       );
-      expect(await repository.list(note, 'n'), isEmpty);
+      expect(await db.query('attachments'), isEmpty);
       expect(
         await root.list(recursive: true).where((entry) => entry is File).length,
         1,
@@ -123,4 +123,26 @@ void main() {
     expect(pages.map((page) => page.pageOrder), [0, 1]);
     expect(pages.first.filePath, startsWith('files/2026-01/'));
   });
+
+  test(
+    'recovery restores interrupted deletes and retries leftover cleanup',
+    () async {
+      await repository.add(note, 'n', [pdf.path, pdf.path]);
+      final pages = await repository.list(note, 'n');
+      final pending = await Directory('${root.path}/.deleting').create();
+      for (final page in pages) {
+        await page.file.rename('${pending.path}/${page.id}');
+      }
+      // Only the first page still has a committed row after restart.
+      await db.delete(
+        'attachments',
+        where: 'id = ?',
+        whereArgs: [pages.last.id],
+      );
+      await repository.recoverDeletes();
+      expect(await pages.first.file.readAsString(), '%PDF-1.4');
+      expect(await pages.last.file.exists(), isFalse);
+      expect(await pending.list().toList(), isEmpty);
+    },
+  );
 }

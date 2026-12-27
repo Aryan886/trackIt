@@ -124,7 +124,10 @@ class _ZoomableImageState extends State<_ZoomableImage> {
         child: Center(
           child: Image.file(
             widget.file,
-            errorBuilder: (_, _, _) => _unreadable(context),
+            errorBuilder: (_, error, stack) {
+              debugPrint('Cannot display ${widget.file.path}: $error\n$stack');
+              return _unreadable(context);
+            },
           ),
         ),
       ),

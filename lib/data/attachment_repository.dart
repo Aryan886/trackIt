@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
 import '../models/attachment.dart';
@@ -48,8 +50,7 @@ class AttachmentRepository {
           throw ArgumentError.value(source, 'source', 'Unsupported attachment');
         }
         final attachmentId = newId();
-        final extension = type == AttachmentFileType.pdf ? 'pdf' : 'jpg';
-        final path = 'files/$month/$attachmentId.$extension';
+        final path = storage.pathFor(month, attachmentId, type);
         final file = storage.resolve(path);
         files.add(file);
         await storage.save(source, type, file);
@@ -80,9 +81,7 @@ class AttachmentRepository {
         }
       });
     } catch (_) {
-      for (final file in files) {
-        if (await file.exists()) await file.delete();
-      }
+      await storage.removeFiles(files);
       rethrow;
     }
   }
@@ -115,6 +114,29 @@ class AttachmentRepository {
     return pages;
   }
 
+  // Only scan staged files on startup. The primary key lookup tells us
+  // whether the transaction committed before the app stopped.
+  Future<void> recoverDeletes() async {
+    final directory = storage.pendingDeletes;
+    if (!await directory.exists()) return;
+    await for (final file in directory.list(followLinks: false)) {
+      if (file is! File) continue;
+      final rows = await db.query(
+        'attachments',
+        columns: ['file_path'],
+        where: 'id = ?',
+        whereArgs: [p.basename(file.path)],
+      );
+      if (rows.isEmpty) {
+        await storage.removeFiles([file]);
+      } else {
+        final original = storage.resolve(rows.single['file_path'] as String);
+        await original.parent.create(recursive: true);
+        await file.rename(original.path);
+      }
+    }
+  }
+
   Future<void> deleteOwner(AttachmentOwner owner, String id) async {
     // Rename on the same volume so rollback never needs another copy of a large PDF.
     final staged = <File, File>{};
@@ -130,7 +152,7 @@ class AttachmentRepository {
         for (final row in rows) {
           final file = storage.resolve(row['file_path'] as String);
           if (await file.exists()) {
-            staged[file] = await file.rename('${file.path}.deleting');
+            staged[file] = await storage.stageDelete(file);
           }
         }
         await transaction.delete(
@@ -141,11 +163,15 @@ class AttachmentRepository {
         await transaction.delete(owner.table, where: 'id = ?', whereArgs: [id]);
       });
     } catch (_) {
-      await Future.wait([
-        for (final entry in staged.entries) entry.value.rename(entry.key.path),
-      ]);
+      for (final entry in staged.entries) {
+        try {
+          await entry.value.rename(entry.key.path);
+        } on FileSystemException catch (error) {
+          debugPrint('Could not restore ${entry.key.path}: $error');
+        }
+      }
       rethrow;
     }
-    await Future.wait([for (final file in staged.values) file.delete()]);
+    await storage.removeFiles(staged.values);
   }
 }
