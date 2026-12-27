@@ -25,9 +25,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navManage => 'Manage';
 
   @override
-  String get placeholderMessage => 'This screen is still being built.';
-
-  @override
   String get save => 'Save';
 
   @override
@@ -648,4 +645,88 @@ class AppLocalizationsEn extends AppLocalizations {
   String paymentRowTitle(String payee, String amount) {
     return '$payee · $amount';
   }
+
+  @override
+  String get overviewTitle => 'Overview';
+
+  @override
+  String get rangeToday => 'Today';
+
+  @override
+  String get rangeThisWeek => 'This week';
+
+  @override
+  String get rangeThisMonth => 'This month';
+
+  @override
+  String get rangeCustom => 'Custom';
+
+  @override
+  String rangeCustomLabel(String start, String end) {
+    return '$start – $end';
+  }
+
+  @override
+  String get rangeFilterLabel => 'Date range';
+
+  @override
+  String get allSites => 'All sites';
+
+  @override
+  String get siteFilterLabel => 'Site';
+
+  @override
+  String get allKinds => 'All kinds';
+
+  @override
+  String get kindFilterLabel => 'Kind of entry';
+
+  @override
+  String get overviewTotals => 'Totals';
+
+  @override
+  String labourTotalLine(String trade, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days worker-days',
+      one: '1 worker-day',
+    );
+    return '$trade · $_temp0';
+  }
+
+  @override
+  String billsTotalLine(int count, String amount) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills',
+      one: '1 bill',
+    );
+    return '$_temp0 · $amount';
+  }
+
+  @override
+  String billsWithoutAmount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bills have no amount',
+      one: '1 bill has no amount',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String payeeTotalLine(String payee, String amount) {
+    return '$payee · $amount';
+  }
+
+  @override
+  String paymentsTotalLine(String amount) {
+    return 'Total paid · $amount';
+  }
+
+  @override
+  String get overviewEmpty => 'Nothing logged for these filters.';
 }

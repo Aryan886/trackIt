@@ -1,11 +1,13 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/date_range.dart';
 import '../models/entry_enums.dart';
 import '../models/local_date.dart';
 import '../models/payee.dart';
 import '../models/payment.dart';
 import '../utils/ids.dart';
 import '../utils/names.dart';
+import 'range_query.dart';
 
 /// The amount is not above zero.
 class InvalidAmountException implements Exception {
@@ -72,16 +74,26 @@ class PaymentsRepository {
 
   /// [siteId]'s payments on [date], in the order they were saved, with each
   /// payee's current name.
-  Future<List<PaymentEntry>> forDay(String siteId, LocalDate date) async {
+  Future<List<PaymentEntry>> forDay(String siteId, LocalDate date) =>
+      _list('p.site_id = ? AND p.log_date = ?', [siteId, '$date']);
+
+  /// Payments dated in [range], on [siteId] or every site, by date and then
+  /// the order they were saved.
+  Future<List<PaymentEntry>> inRange(DateRange range, {String? siteId}) {
+    final (where, args) = rangeWhere('p', range, siteId);
+    return _list(where, args);
+  }
+
+  Future<List<PaymentEntry>> _list(String where, List<Object?> args) async {
     final rows = await _db.rawQuery(
       '''
       SELECT p.*, COALESCE(c.name, v.name, p.payee_name) AS display_name
       FROM payments p
       LEFT JOIN contractors c ON c.id = p.contractor_id
       LEFT JOIN vendors v ON v.id = p.vendor_id
-      WHERE p.site_id = ? AND p.log_date = ?
-      ORDER BY p.created_at, p.rowid''',
-      [siteId, '$date'],
+      WHERE $where
+      ORDER BY p.log_date, p.created_at, p.rowid''',
+      args,
     );
     return [
       for (final row in rows) PaymentEntry(payment: Payment.fromRow(row), payeeName: row['display_name']! as String),

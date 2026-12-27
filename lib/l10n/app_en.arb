@@ -10,8 +10,6 @@
   "@navPending": { "description": "Bottom nav tab: quotations still waiting for a rate." },
   "navManage": "Manage",
   "@navManage": { "description": "Bottom nav tab: sites, materials, trades, contractors, vendors, backup." },
-  "placeholderMessage": "This screen is still being built.",
-  "@placeholderMessage": { "description": "Temporary body text on tabs that have no content yet (trial builds only)." },
 
   "save": "Save",
   "@save": { "description": "Button that saves a form." },
@@ -415,5 +413,59 @@
   "@paymentRowTitle": {
     "description": "Day page row title for a payment.",
     "placeholders": {"payee": {"type": "String", "example": "Ramesh Patil"}, "amount": {"type": "String", "example": "₹5,000.00"}}
-  }
+  },
+  "overviewTitle": "Overview",
+  "@overviewTitle": {"description": "App bar title of the Overview tab."},
+  "rangeToday": "Today",
+  "@rangeToday": {"description": "Overview date range: today only."},
+  "rangeThisWeek": "This week",
+  "@rangeThisWeek": {"description": "Overview date range: Monday to Sunday of this week."},
+  "rangeThisMonth": "This month",
+  "@rangeThisMonth": {"description": "Overview date range: the whole calendar month."},
+  "rangeCustom": "Custom",
+  "@rangeCustom": {"description": "Overview date range option that opens a start and end date picker."},
+  "rangeCustomLabel": "{start} – {end}",
+  "@rangeCustomLabel": {
+    "description": "Overview range button when a custom range is picked.",
+    "placeholders": {"start": {"type": "String", "example": "1 Dec 2026"}, "end": {"type": "String", "example": "9 Dec 2026"}}
+  },
+  "rangeFilterLabel": "Date range",
+  "@rangeFilterLabel": {"description": "Title of the Overview's date range picker sheet."},
+  "allSites": "All sites",
+  "@allSites": {"description": "Overview site filter option showing every site."},
+  "siteFilterLabel": "Site",
+  "@siteFilterLabel": {"description": "Title of the Overview's site picker sheet."},
+  "allKinds": "All kinds",
+  "@allKinds": {"description": "Overview kind filter option showing every kind of entry."},
+  "kindFilterLabel": "Kind of entry",
+  "@kindFilterLabel": {"description": "Title of the Overview's kind picker sheet."},
+  "overviewTotals": "Totals",
+  "@overviewTotals": {"description": "Header of the Overview's collapsible totals card."},
+  "labourTotalLine": "{trade} · {days, plural, =1{1 worker-day} other{{days} worker-days}}",
+  "@labourTotalLine": {
+    "description": "One trade's worker-days over the Overview range.",
+    "placeholders": {"trade": {"type": "String", "example": "Mason"}, "days": {"type": "int", "example": "7"}}
+  },
+  "billsTotalLine": "{count, plural, =1{1 bill} other{{count} bills}} · {amount}",
+  "@billsTotalLine": {
+    "description": "Bill count and the sum of their amounts over the Overview range.",
+    "placeholders": {"count": {"type": "int", "example": "3"}, "amount": {"type": "String", "example": "₹6,250.50"}}
+  },
+  "billsWithoutAmount": "{count, plural, =1{1 bill has no amount} other{{count} bills have no amount}}",
+  "@billsWithoutAmount": {
+    "description": "Warns that the bill sum leaves out bills with no amount entered.",
+    "placeholders": {"count": {"type": "int", "example": "1"}}
+  },
+  "payeeTotalLine": "{payee} · {amount}",
+  "@payeeTotalLine": {
+    "description": "Money paid to one payee over the Overview range.",
+    "placeholders": {"payee": {"type": "String", "example": "Ramesh Patil"}, "amount": {"type": "String", "example": "₹5,000.00"}}
+  },
+  "paymentsTotalLine": "Total paid · {amount}",
+  "@paymentsTotalLine": {
+    "description": "Sum of every payment over the Overview range.",
+    "placeholders": {"amount": {"type": "String", "example": "₹5,060.00"}}
+  },
+  "overviewEmpty": "Nothing logged for these filters.",
+  "@overviewEmpty": {"description": "Overview message when no entry matches the filters."}
 }

@@ -7,6 +7,7 @@ import '../models/material_log.dart';
 import '../models/payment.dart';
 import '../models/quotation.dart';
 import 'bills_repository.dart';
+import 'overview_state.dart';
 import 'providers.dart';
 import 'work_notes_repository.dart';
 
@@ -36,6 +37,7 @@ final labourCountsProvider =
 void refreshLabour(ProviderContainer container, String siteId, LocalDate date) {
   container.invalidate(labourCountsProvider((siteId, date)));
   container.invalidate(dayCountsProvider((siteId, date)));
+  container.invalidate(overviewProvider);
 }
 
 /// How many entries of each kind a site has on a date. Entry screens
@@ -120,4 +122,5 @@ void refreshDay(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(pendingQuotationsProvider);
   invalidate(dayPaymentsProvider);
   invalidate(typedPayeeNamesProvider);
+  invalidate(overviewProvider);
 }

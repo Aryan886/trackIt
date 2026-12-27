@@ -124,12 +124,6 @@ abstract class AppLocalizations {
   /// **'Manage'**
   String get navManage;
 
-  /// Temporary body text on tabs that have no content yet (trial builds only).
-  ///
-  /// In en, this message translates to:
-  /// **'This screen is still being built.'**
-  String get placeholderMessage;
-
   /// Button that saves a form.
   ///
   /// In en, this message translates to:
@@ -1196,6 +1190,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{payee} · {amount}'**
   String paymentRowTitle(String payee, String amount);
+
+  /// App bar title of the Overview tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get overviewTitle;
+
+  /// Overview date range: today only.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get rangeToday;
+
+  /// Overview date range: Monday to Sunday of this week.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get rangeThisWeek;
+
+  /// Overview date range: the whole calendar month.
+  ///
+  /// In en, this message translates to:
+  /// **'This month'**
+  String get rangeThisMonth;
+
+  /// Overview date range option that opens a start and end date picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get rangeCustom;
+
+  /// Overview range button when a custom range is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'{start} – {end}'**
+  String rangeCustomLabel(String start, String end);
+
+  /// Title of the Overview's date range picker sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Date range'**
+  String get rangeFilterLabel;
+
+  /// Overview site filter option showing every site.
+  ///
+  /// In en, this message translates to:
+  /// **'All sites'**
+  String get allSites;
+
+  /// Title of the Overview's site picker sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Site'**
+  String get siteFilterLabel;
+
+  /// Overview kind filter option showing every kind of entry.
+  ///
+  /// In en, this message translates to:
+  /// **'All kinds'**
+  String get allKinds;
+
+  /// Title of the Overview's kind picker sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Kind of entry'**
+  String get kindFilterLabel;
+
+  /// Header of the Overview's collapsible totals card.
+  ///
+  /// In en, this message translates to:
+  /// **'Totals'**
+  String get overviewTotals;
+
+  /// One trade's worker-days over the Overview range.
+  ///
+  /// In en, this message translates to:
+  /// **'{trade} · {days, plural, =1{1 worker-day} other{{days} worker-days}}'**
+  String labourTotalLine(String trade, int days);
+
+  /// Bill count and the sum of their amounts over the Overview range.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bill} other{{count} bills}} · {amount}'**
+  String billsTotalLine(int count, String amount);
+
+  /// Warns that the bill sum leaves out bills with no amount entered.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bill has no amount} other{{count} bills have no amount}}'**
+  String billsWithoutAmount(int count);
+
+  /// Money paid to one payee over the Overview range.
+  ///
+  /// In en, this message translates to:
+  /// **'{payee} · {amount}'**
+  String payeeTotalLine(String payee, String amount);
+
+  /// Sum of every payment over the Overview range.
+  ///
+  /// In en, this message translates to:
+  /// **'Total paid · {amount}'**
+  String paymentsTotalLine(String amount);
+
+  /// Overview message when no entry matches the filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing logged for these filters.'**
+  String get overviewEmpty;
 }
 
 class _AppLocalizationsDelegate
