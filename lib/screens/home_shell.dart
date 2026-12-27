@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import 'log_screen.dart';
+import 'manage_screen.dart';
 import 'placeholder_screen.dart';
 
 /// The four bottom tabs, in order. Log is home.
@@ -47,7 +49,11 @@ class _HomeShellState extends State<HomeShell> {
           for (final tab in HomeTab.values)
             KeyedSubtree(
               key: tab.screenKey,
-              child: PlaceholderScreen(title: tab.label(l10n), icon: tab.icon),
+              child: switch (tab) {
+                HomeTab.log => const LogScreen(),
+                HomeTab.manage => const ManageScreen(),
+                _ => PlaceholderScreen(title: tab.label(l10n), icon: tab.icon),
+              },
             ),
         ],
       ),

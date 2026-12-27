@@ -33,6 +33,16 @@ void main() {
     expect(LocalDate(2026, 12, 1), isNot(LocalDate(2026, 12, 2)));
   });
 
+  test('addDays crosses month and year ends both ways', () {
+    expect(LocalDate(2026, 12, 31).addDays(1), LocalDate(2027, 1, 1));
+    expect(LocalDate(2026, 3, 1).addDays(-1), LocalDate(2026, 2, 28));
+    expect(LocalDate(2028, 2, 28).addDays(1), LocalDate(2028, 2, 29));
+  });
+
+  test('toDateTime is local midnight of the same day', () {
+    expect(LocalDate(2026, 12, 26).toDateTime(), DateTime(2026, 12, 26));
+  });
+
   test("today is the device's local calendar date", () {
     final now = DateTime.now();
     expect(LocalDate.today(), LocalDate(now.year, now.month, now.day));
