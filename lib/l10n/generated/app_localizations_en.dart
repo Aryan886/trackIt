@@ -175,4 +175,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String siteNameTaken(String name) {
     return 'There\'s already a site called $name';
   }
+
+  @override
+  String attachmentPosition(int position, int count) {
+    return '$position of $count';
+  }
+
+  @override
+  String get noAttachments => 'No attachments available';
+
+  @override
+  String get unreadableAttachment => 'Couldn\'t open this attachment';
 }

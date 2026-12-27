@@ -399,6 +399,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'There\'s already a site called {name}'**
   String siteNameTaken(String name);
+
+  /// Current attachment in the full-screen viewer.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {count}'**
+  String attachmentPosition(int position, int count);
+
+  /// No description provided for @noAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'No attachments available'**
+  String get noAttachments;
+
+  /// No description provided for @unreadableAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open this attachment'**
+  String get unreadableAttachment;
 }
 
 class _AppLocalizationsDelegate

@@ -121,5 +121,12 @@
   "@siteNameTaken": {
     "description": "Error when a site name matches another site's, ignoring case and spaces. Archived sites count.",
     "placeholders": { "name": { "type": "String", "example": "Shivaji Nagar" } }
-  }
+  },
+  "attachmentPosition": "{position} of {count}",
+  "@attachmentPosition": {
+    "description": "Current attachment in the full-screen viewer.",
+    "placeholders": {"position": {"type":"int"}, "count": {"type":"int"}}
+  },
+  "noAttachments": "No attachments available",
+  "unreadableAttachment": "Couldn't open this attachment"
 }

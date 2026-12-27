@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../models/local_date.dart';
+import '../services/attachment_storage.dart';
+import 'attachment_repository.dart';
 import 'day_repository.dart';
 import 'last_used.dart';
 import 'sites_repository.dart';
@@ -41,3 +44,16 @@ final sitesRepositoryProvider = Provider<SitesRepository>(
 final dayRepositoryProvider = Provider<DayRepository>(
   (ref) => DayRepository(ref.watch(databaseProvider)),
 );
+
+final attachmentRepositoryProvider = FutureProvider<AttachmentRepository>((
+  ref,
+) async {
+  final database = ref.watch(databaseProvider);
+  final directory = await getApplicationDocumentsDirectory();
+  final repository = AttachmentRepository(
+    database,
+    AttachmentStorage(directory),
+  );
+  await repository.recoverDeletes();
+  return repository;
+});
