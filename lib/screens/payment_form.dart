@@ -4,12 +4,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/contractors_state.dart';
 import '../data/day_state.dart';
 import '../data/entry_refresh.dart';
+import '../data/log_sections.dart';
 import '../data/providers.dart';
 import '../data/payments_repository.dart';
 import '../data/vendors_state.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/contractor.dart';
 import '../models/entry_enums.dart';
+import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/payee.dart';
 import '../models/payment.dart';
@@ -181,6 +183,7 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
       return;
     }
     refreshEntries(ref.invalidate);
+    ref.read(entrySavedProvider.notifier).saved(EntryKind.payments, _siteId, _date);
     if (mounted) Navigator.pop(context, PaymentEntryResult.saved);
   }
 
@@ -202,8 +205,10 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
             onPickDate: _pickDate,
             onSite: (id) => setState(() => _siteId = id),
           )
-        else
+        else ...[
           Text(l10n.addPayment, style: Theme.of(context).textTheme.titleLarge),
+          LogDateTile(date: _date, onTap: _pickDate),
+        ],
         const SizedBox(height: AppSpacing.md),
         RawAutocomplete<_PayeeOption>(
           textEditingController: _payee,

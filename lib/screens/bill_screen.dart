@@ -5,6 +5,7 @@ import '../data/bills_repository.dart';
 import '../data/contractors_state.dart';
 import '../data/day_state.dart';
 import '../data/entry_refresh.dart';
+import '../data/log_sections.dart';
 import '../data/providers.dart';
 import '../data/sites_state.dart';
 import '../data/trades_state.dart';
@@ -12,6 +13,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/attachment.dart';
 import '../models/contractor.dart';
 import '../models/entry_enums.dart';
+import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/pick_list_item.dart';
 import '../models/site.dart';
@@ -20,6 +22,7 @@ import '../theme/app_theme.dart';
 import '../utils/money.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/photo_strip.dart';
+import '../widgets/entry_view_sheet.dart';
 import '../widgets/undo_delete.dart';
 
 Future<void> openBill(BuildContext context, Site site, LocalDate date, {Bill? bill, List<String>? shared}) async {
@@ -34,6 +37,25 @@ Future<void> openBill(BuildContext context, Site site, LocalDate date, {Bill? bi
     source = picked.source;
     pages = picked.paths;
   }
+  if (bill != null) {
+    final view = await showEntryView(
+      context,
+      title: bill.contractor ?? bill.number ?? labels.addBill,
+      lines: [
+        ...placeLines(context, container, bill.siteId, bill.logDate),
+        (labels.viewContractor, bill.contractor),
+        (labels.viewTrade, bill.trade),
+        (labels.viewAmount, switch (bill.amountPaise) { final amount? => formatPaise(amount), null => null }),
+        (labels.billNumber, bill.number),
+        (labels.billDate, switch (bill.billDate) { final date? => formatLogDate(context, date), null => null }),
+        (labels.viewNotes, bill.notes),
+      ],
+      owner: AttachmentOwner.contractorBill,
+      ownerId: bill.id,
+    );
+    if (view == null || !context.mounted) return;
+    if (view == EntryViewAction.delete) return _deleteBill(container, messenger, labels, bill, site, date);
+  }
   final delete = await Navigator.push<bool>(
     context,
     MaterialPageRoute(
@@ -41,6 +63,17 @@ Future<void> openBill(BuildContext context, Site site, LocalDate date, {Bill? bi
     ),
   );
   if (delete != true || bill == null) return;
+  await _deleteBill(container, messenger, labels, bill, site, date);
+}
+
+Future<void> _deleteBill(
+  ProviderContainer container,
+  ScaffoldMessengerState messenger,
+  AppLocalizations labels,
+  Bill bill,
+  Site site,
+  LocalDate date,
+) async {
   await deleteWithUndo(
     container: container,
     messenger: messenger,
@@ -146,6 +179,7 @@ class _BillScreenState extends ConsumerState<BillScreen> {
     }
     if (!mounted) return;
     refreshEntries(ref.invalidate);
+    ref.read(entrySavedProvider.notifier).saved(EntryKind.bills, _siteId, _date);
     Navigator.pop(context);
   }
 
@@ -191,11 +225,8 @@ class _BillScreenState extends ConsumerState<BillScreen> {
                       if (id != null) setState(() => _siteId = id);
                     },
                   ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(labels.dateLabel),
-                    subtitle: Text(formatLogDate(context, _date)),
-                    trailing: const Icon(Icons.calendar_today_outlined),
+                  LogDateTile(
+                    date: _date,
                     onTap: () async {
                       final date = await pickLogDate(context, _date, ref.read(todayProvider));
                       if (date != null && mounted) setState(() => _date = date);

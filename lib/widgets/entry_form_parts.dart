@@ -15,6 +15,16 @@ import '../models/site.dart';
 import '../theme/app_theme.dart';
 import 'log_date_picker.dart';
 
+/// A form's scroll padding: [AppSpacing.lg] at the sides and bottom, plus
+/// room for the navigation bar the phone draws over the app's bottom edge,
+/// so the last button can always scroll clear of it.
+EdgeInsets formScrollPadding(BuildContext context, {double top = AppSpacing.lg}) => EdgeInsets.fromLTRB(
+  AppSpacing.lg,
+  top,
+  AppSpacing.lg,
+  AppSpacing.lg + MediaQuery.paddingOf(context).bottom,
+);
+
 /// Opens [child] in a scrolling bottom sheet that rises above the keyboard.
 Future<T?> showFormSheet<T>(BuildContext context, Widget child) {
   return showModalBottomSheet<T>(
@@ -25,7 +35,7 @@ Future<T?> showFormSheet<T>(BuildContext context, Widget child) {
     builder: (context) => Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+        padding: formScrollPadding(context, top: 0),
         child: child,
       ),
     ),
@@ -151,13 +161,7 @@ class EntryPlaceFields extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.calendar_today_outlined),
-          title: Text(l10n.dateLabel),
-          subtitle: Text(formatLogDate(context, date)),
-          onTap: onPickDate,
-        ),
+        LogDateTile(date: date, onTap: onPickDate),
         DropdownButtonFormField<String>(
           key: siteKey,
           initialValue: siteId,

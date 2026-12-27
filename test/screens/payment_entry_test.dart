@@ -10,6 +10,8 @@ import 'package:trackit/screens/payment_screen.dart';
 import 'package:trackit/widgets/day_section.dart';
 import 'package:trackit/widgets/payment_rows.dart';
 
+import 'package:trackit/widgets/entry_view_sheet.dart';
+
 import '../helpers/app_harness.dart';
 import '../helpers/manage_helpers.dart';
 
@@ -156,12 +158,13 @@ void main() {
 
   testWidgets('an earlier typed name that is now a contractor is not suggested, and editing it links', (tester) async {
     phoneScreen(tester);
-    final app = await pumpApp(tester, seed: (db) async {
+    final app = await pumpApp(tester, openSections: const [EntryKind.payments], seed: (db) async {
       await siteAndPayees(db);
       await insertPayment(db, 'p', siteId: 's', payeeName: 'ramesh patil');
     });
     await tester.tap(find.text(app.l10n.paymentRowTitle('ramesh patil', '₹1.00')));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tapVisible(tester, find.byKey(PaymentForm.saveKey));
     expect((await payments(app.db)).single, allOf(containsPair('payee_type', 'contractor'), containsPair('contractor_id', 'c')));
 
@@ -196,6 +199,7 @@ void main() {
 
     await tester.tap(find.text(app.l10n.paymentRowTitle('Tea stall', '₹60.00')));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     expect(find.byType(PaymentScreen), findsOneWidget);
     expect(find.descendant(of: find.byKey(PaymentForm.payeeKey), matching: find.text('Tea stall')), findsOneWidget);
     await savePayment(tester, payee: 'Ramesh Patil', amount: '70', mode: PaymentMode.cheque);
@@ -221,6 +225,7 @@ void main() {
 
     await tester.tap(find.text(app.l10n.paymentRowTitle('Tea stall', '₹60.00')));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tester.tap(find.byKey(PaymentScreen.deleteKey));
     await tester.pumpAndSettle();
     expect(find.text(app.l10n.paymentRowTitle('Tea stall', '₹60.00')), findsNothing);
@@ -240,6 +245,7 @@ void main() {
 
     await tester.tap(find.text(app.l10n.paymentRowTitle('Tea stall', '₹60.00')));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tester.tap(find.byKey(PaymentScreen.deleteKey));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 10));

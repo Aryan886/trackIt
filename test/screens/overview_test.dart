@@ -16,6 +16,8 @@ import 'package:trackit/widgets/material_rows.dart';
 import 'package:trackit/widgets/payment_rows.dart';
 import 'package:trackit/widgets/quotation_rows.dart';
 
+import 'package:trackit/widgets/entry_view_sheet.dart';
+
 import '../helpers/app_harness.dart';
 import '../helpers/manage_helpers.dart';
 
@@ -187,6 +189,7 @@ void main() {
 
     await tester.tap(find.byKey(PaymentRows.rowKey('tea')));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tester.tap(find.byKey(PaymentScreen.deleteKey));
     await tester.pumpAndSettle();
 
@@ -205,6 +208,7 @@ void main() {
 
     await tester.tap(find.byKey(PaymentRows.rowKey('tea')));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tester.tap(find.byKey(PaymentScreen.deleteKey));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 10));
@@ -231,6 +235,7 @@ void main() {
       await tester.scrollUntilVisible(row, 100, scrollable: inOverview(find.byType(Scrollable)).last);
       await tester.tap(row);
       await tester.pumpAndSettle();
+      await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
       expect(find.byType(screen), findsOneWidget, reason: '$screen');
       if (screen == LabourSheet) {
         Navigator.of(tester.element(find.byType(LabourSheet))).pop();
@@ -248,6 +253,7 @@ void main() {
 
     await tester.tap(find.text(app.l10n.labourCount('Mason', 3)));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tester.enterText(find.widgetWithText(TextField, '3'), '5');
     await tester.tap(find.text(app.l10n.save));
     await tester.pumpAndSettle();

@@ -9,7 +9,9 @@ import 'package:trackit/data/database.dart';
 import 'package:trackit/data/last_used.dart';
 import 'package:trackit/data/providers.dart';
 import 'package:trackit/l10n/generated/app_localizations.dart';
+import 'package:trackit/models/entry_kind.dart';
 import 'package:trackit/models/local_date.dart';
+import 'package:trackit/widgets/day_section.dart';
 import 'package:trackit/services/pickers.dart';
 
 import 'fake_attachments.dart';
@@ -45,7 +47,8 @@ class TestClock {
   DateTime now = DateTime(2026, 12, 26, 9);
 }
 
-/// Pumps [TrackItApp] on a fresh in-memory database.
+/// Pumps [TrackItApp] on a fresh in-memory database, then taps open the
+/// Log page's [openSections].
 ///
 /// The no-isolate ffi factory runs SQLite on this isolate, so the app's own
 /// queries finish inside the widget test's fake-async zone and
@@ -55,6 +58,7 @@ Future<AppHarness> pumpApp(
   Stream<List<SharedFile>> shares = const Stream.empty(),
   Map<String, Object> prefsValues = const {},
   Future<void> Function(Database db)? seed,
+  List<EntryKind> openSections = const [],
 }) async {
   SharedPreferences.setMockInitialValues(prefsValues);
   final prefs = await SharedPreferences.getInstance();
@@ -78,6 +82,12 @@ Future<AppHarness> pumpApp(
     child: const TrackItApp(),
   ));
   await tester.pumpAndSettle();
+  for (final kind in openSections) {
+    final header = find.byKey(DaySection.headerKey(kind));
+    await tester.ensureVisible(header);
+    await tester.tap(header);
+    await tester.pumpAndSettle();
+  }
   return AppHarness(db, prefs, l10n, clock, attachments);
 }
 

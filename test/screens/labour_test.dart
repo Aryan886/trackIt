@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:trackit/data/day_state.dart';
+import 'package:trackit/models/entry_kind.dart';
 import 'package:trackit/screens/add_grid.dart';
 import 'package:trackit/screens/day_page.dart';
 import 'package:trackit/screens/labour_sheet.dart';
+
+import 'package:trackit/widgets/entry_view_sheet.dart';
 
 import '../helpers/app_harness.dart';
 
@@ -55,6 +56,7 @@ void main() {
   testWidgets('move a single trade to another site and merge', (tester) async {
     final app = await pumpApp(
       tester,
+      openSections: const [EntryKind.labour],
       seed: (db) async {
         await insertSite(db, 'a', 'Baner');
         await insertSite(db, 'b', 'Kothrud', sortOrder: 1);
@@ -63,6 +65,7 @@ void main() {
       },
     );
 
+    await tapAndSettle(tester, find.text(app.l10n.labourCount('Steel', 3)));
     await tapAndSettle(tester, find.byTooltip(app.l10n.moveLabour('Steel')));
     await tapAndSettle(
       tester,
@@ -79,6 +82,7 @@ void main() {
   testWidgets('only archived trades with saved counts stay editable', (tester) async {
     final app = await pumpApp(
       tester,
+      openSections: const [EntryKind.labour],
       seed: (db) async {
         await insertSite(db, 'a', 'Baner');
         await insertLabour(db, 'one', siteId: 'a', tradeId: 'Steel');
@@ -86,32 +90,10 @@ void main() {
       },
     );
     await tapAndSettle(tester, find.text(app.l10n.labourCount('Steel', 3)));
+    await tapAndSettle(tester, find.byKey(EntryViewSheet.editKey));
     expect(find.byType(TextField), findsOneWidget);
     await tester.enterText(find.byType(TextField), '4');
     await tapAndSettle(tester, find.text(app.l10n.save));
     expect(find.text(app.l10n.labourCount('Steel', 4)), findsOneWidget);
-  });
-
-  testWidgets('move picker accepts a source beyond the normal calendar range', (tester) async {
-    final date = testToday.addDays(366);
-    final app = await pumpApp(
-      tester,
-      seed: (db) async {
-        await insertSite(db, 'a', 'Baner');
-        await insertLabour(db, 'one', siteId: 'a', tradeId: 'Steel', date: '$date');
-      },
-    );
-    final container = ProviderScope.containerOf(
-      tester.element(find.byType(DayPage)),
-      listen: false,
-    );
-    container.read(selectedDateProvider.notifier).select(date);
-    await tester.pumpAndSettle();
-    await tapAndSettle(tester, find.byTooltip(app.l10n.moveLabour('Steel')));
-    await tapAndSettle(tester, find.byIcon(Icons.calendar_today));
-    expect(
-      tester.widget<DatePickerDialog>(find.byType(DatePickerDialog)).initialDate,
-      date.toDateTime(),
-    );
   });
 }

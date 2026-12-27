@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/entry_refresh.dart';
+import '../data/log_sections.dart';
 import '../data/material_logs_repository.dart';
 import '../data/materials_state.dart';
 import '../data/providers.dart';
@@ -9,6 +10,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/attachment.dart';
 import '../models/building_material.dart';
 import '../models/entry_enums.dart';
+import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/material_log.dart';
 import '../theme/app_theme.dart';
@@ -24,12 +26,20 @@ enum MaterialEntryResult { saved, savedAddAnother, deleted }
 
 /// A material entry's fields: type, quantity, unit, size, supplier,
 /// remarks and photos. With [entry] it edits that entry and also offers its
-/// date, site and material; without, it adds a new entry on [date] at
-/// [siteId] and offers Save + add another.
+/// date, site and material; without, it adds a new entry at [siteId] on
+/// [date], which the engineer can change ([onDateChanged] hears it), and
+/// offers Save + add another.
 ///
 /// Pops with a [MaterialEntryResult] once saved.
 class MaterialEntryForm extends ConsumerStatefulWidget {
-  const MaterialEntryForm({super.key, required this.siteId, required this.date, required this.material, this.entry});
+  const MaterialEntryForm({
+    super.key,
+    required this.siteId,
+    required this.date,
+    required this.material,
+    this.entry,
+    this.onDateChanged,
+  });
 
   static const quantityKey = ValueKey('material-quantity');
   static const _prefix = 'material';
@@ -50,6 +60,7 @@ class MaterialEntryForm extends ConsumerStatefulWidget {
   final LocalDate date;
   final BuildingMaterial material;
   final MaterialLogEntry? entry;
+  final ValueChanged<LocalDate>? onDateChanged;
 
   /// Opens the add sheet for [material].
   static Future<MaterialEntryResult?> showSheet(
@@ -57,8 +68,12 @@ class MaterialEntryForm extends ConsumerStatefulWidget {
     required String siteId,
     required LocalDate date,
     required BuildingMaterial material,
+    ValueChanged<LocalDate>? onDateChanged,
   }) {
-    return showFormSheet(context, MaterialEntryForm(siteId: siteId, date: date, material: material));
+    return showFormSheet(
+      context,
+      MaterialEntryForm(siteId: siteId, date: date, material: material, onDateChanged: onDateChanged),
+    );
   }
 
   @override
@@ -107,7 +122,9 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
 
   Future<void> _pickDate() async {
     final date = await pickLogDate(context, _date, ref.read(todayProvider));
-    if (date != null && mounted) setState(() => _date = date);
+    if (date == null || !mounted) return;
+    setState(() => _date = date);
+    widget.onDateChanged?.call(date);
   }
 
   Future<void> _save({bool another = false}) async {
@@ -161,6 +178,7 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
       }
     }
     refreshEntries(ref.invalidate);
+    ref.read(entrySavedProvider.notifier).saved(EntryKind.materials, _siteId, _date);
     if (!_editing && _unit != _material.defaultUnit) ref.invalidate(materialsProvider);
     if (mounted) {
       Navigator.pop(context, another ? MaterialEntryResult.savedAddAnother : MaterialEntryResult.saved);
@@ -191,7 +209,10 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
             const SizedBox(height: AppSpacing.md),
             MaterialField(material: _material, onMaterial: _setMaterial),
           ]
-        else Text(_material.name, style: textTheme.titleLarge),
+        else ...[
+          Text(_material.name, style: textTheme.titleLarge),
+          LogDateTile(date: _date, onTap: _pickDate),
+        ],
         const SizedBox(height: AppSpacing.md),
         Wrap(
           spacing: AppSpacing.xs,

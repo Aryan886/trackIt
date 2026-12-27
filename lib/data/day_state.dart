@@ -17,16 +17,6 @@ final workNoteProvider = FutureProvider.autoDispose.family<WorkNote?, (String, L
   (ref, day) => ref.watch(workNotesRepositoryProvider).forDay(day.$1, day.$2),
 );
 
-/// The day page's date. Starts on today each launch; not remembered.
-final selectedDateProvider = NotifierProvider<SelectedDate, LocalDate>(SelectedDate.new);
-
-class SelectedDate extends Notifier<LocalDate> {
-  @override
-  LocalDate build() => ref.watch(todayProvider);
-
-  void select(LocalDate date) => state = date;
-}
-
 final labourCountsProvider =
     FutureProvider.autoDispose.family<Map<String, int>, (String, LocalDate)>(
   (ref, day) => ref.watch(labourRepositoryProvider).counts(day.$1, day.$2),

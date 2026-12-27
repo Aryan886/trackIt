@@ -11,6 +11,8 @@ import 'package:trackit/screens/day_page.dart';
 import 'package:trackit/widgets/photo_strip.dart';
 import 'package:trackit/widgets/pick_list_form.dart';
 
+import 'package:trackit/widgets/entry_view_sheet.dart';
+
 import '../helpers/app_harness.dart';
 import '../helpers/manage_helpers.dart';
 
@@ -51,7 +53,6 @@ void main() {
         await insertSite(db, 'b', 'Kothrud');
       },
     );
-    await tapVisible(tester, find.byKey(DayPage.previousDayKey));
     shares.add(shared);
     shares.add(shared);
     await tester.pumpAndSettle();
@@ -63,8 +64,8 @@ void main() {
     final bills = BillsRepository(app.db);
     final entries = await bills.forDay('b', testToday);
     expect(entries.map((bill) => bill.source), [BillSource.share, BillSource.share]);
-    await tapVisible(tester, find.byKey(DayPage.nextDayKey));
     await tapVisible(tester, find.byType(PageThumbnail).first);
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tapVisible(tester, find.byTooltip(app.l10n.delete));
     await tester.drag(find.byType(SnackBar), const Offset(0, 150));
     await tester.pumpAndSettle();
@@ -106,6 +107,7 @@ void main() {
     expect(bill.amountPaise, 17550);
     expect(find.byType(PageThumbnail), findsOneWidget);
     await tapVisible(tester, find.text('Patil'));
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tapVisible(tester, find.byTooltip(labels.delete));
     await tapText(tester, labels.undo);
     expect(find.text('Patil'), findsOneWidget);

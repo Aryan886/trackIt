@@ -7,8 +7,11 @@ import '../data/providers.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/attachment.dart';
 import '../models/material_log.dart';
-import '../theme/app_theme.dart';
+import '../utils/quantity.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/entry_form_parts.dart';
+import '../widgets/entry_view_sheet.dart';
+import '../widgets/material_type.dart';
 import '../widgets/undo_delete.dart';
 import 'material_entry_form.dart';
 
@@ -44,14 +47,14 @@ class MaterialLogScreen extends ConsumerWidget {
                 ? const LoadErrorState()
                 : const Center(child: CircularProgressIndicator()))
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: formScrollPadding(context),
               child: MaterialEntryForm(siteId: log.siteId, date: log.date, material: material, entry: entry),
             ),
     );
   }
 }
 
-/// Opens [entry] for editing. Delete goes through [deleteWithUndo], which
+/// Shows [entry] read-only, then opens it for editing on Edit. Delete goes through [deleteWithUndo], which
 /// removes the row and its photos once the Undo snackbar closes.
 Future<void> openMaterialLog(BuildContext context, MaterialLogEntry entry) async {
   // Read before awaiting: the row that opened this leaves the tree while
@@ -59,13 +62,29 @@ Future<void> openMaterialLog(BuildContext context, MaterialLogEntry entry) async
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
-  final result = await Navigator.push<MaterialEntryResult>(
+  final log = entry.log;
+  final view = await showEntryView(
     context,
-    MaterialPageRoute(builder: (_) => MaterialLogScreen(entry: entry)),
+    title: l10n.materialRowTitle(entry.materialName, formatQuantity(log.quantity), log.unit),
+    lines: [
+      ...placeLines(context, container, log.siteId, log.date),
+      (l10n.viewType, materialTypeLabel(l10n, log.type)),
+      (l10n.viewSize, log.spec),
+      (l10n.supplierLabel, entry.vendorName),
+      (l10n.viewRemarks, log.remarks),
+    ],
+    owner: AttachmentOwner.materialLog,
+    ownerId: log.id,
   );
+  if (view == null || !context.mounted) return;
+  final result = view == EntryViewAction.delete
+      ? MaterialEntryResult.deleted
+      : await Navigator.push<MaterialEntryResult>(
+          context,
+          MaterialPageRoute(builder: (_) => MaterialLogScreen(entry: entry)),
+        );
   if (result != MaterialEntryResult.deleted) return;
 
-  final log = entry.log;
   await deleteWithUndo(
     container: container,
     messenger: messenger,

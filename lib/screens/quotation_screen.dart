@@ -6,8 +6,11 @@ import '../data/materials_state.dart';
 import '../data/providers.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/quotation.dart';
-import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
+import '../utils/money.dart';
+import '../utils/quantity.dart';
+import '../widgets/entry_form_parts.dart';
+import '../widgets/entry_view_sheet.dart';
 import '../widgets/undo_delete.dart';
 import 'quotation_form.dart';
 
@@ -43,27 +46,52 @@ class QuotationScreen extends ConsumerWidget {
                 ? const LoadErrorState()
                 : const Center(child: CircularProgressIndicator()))
           : SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+              padding: formScrollPadding(context),
               child: QuotationForm(siteId: quotation.siteId, date: quotation.date, material: material, entry: entry),
             ),
     );
   }
 }
 
-/// Opens [entry] for editing. Delete goes through [deleteWithUndo].
+/// Shows [entry] read-only, then opens it for editing on Edit. Delete goes through [deleteWithUndo].
 Future<void> openQuotation(BuildContext context, QuotationEntry entry) async {
   // Read before awaiting: the row that opened this leaves the tree while
   // its entry is hidden.
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
-  final closed = await Navigator.push<QuotationFormResult>(
-    context,
-    MaterialPageRoute(builder: (_) => QuotationScreen(entry: entry)),
-  );
-  if (closed?.result != QuotationEntryResult.deleted) return;
-
   final quotation = entry.quotation;
+  final rate = quotation.ratePaise;
+  final view = await showEntryView(
+    context,
+    title: l10n.materialRowTitle(entry.materialName, formatQuantity(quotation.quantity), quotation.unit),
+    lines: [
+      ...placeLines(context, container, quotation.siteId, quotation.date),
+      (l10n.viewSize, quotation.spec),
+      (l10n.vendorLabel, entry.vendorName),
+      (
+        l10n.viewRate,
+        rate == null
+            ? l10n.ratePending
+            : [
+                l10n.ratePerUnit(formatPaise(rate), quotation.unit),
+                if (quotation.gstIncluded == true) l10n.gstIncludedShort,
+              ].join(' · '),
+      ),
+      (l10n.viewAmount, switch (quotation.amountPaise) { final amount? => formatPaise(amount), null => null }),
+      (l10n.viewRemarks, quotation.remarks),
+    ],
+  );
+  if (view == null || !context.mounted) return;
+  final deleted = view == EntryViewAction.delete ||
+      (await Navigator.push<QuotationFormResult>(
+            context,
+            MaterialPageRoute(builder: (_) => QuotationScreen(entry: entry)),
+          ))
+              ?.result ==
+          QuotationEntryResult.deleted;
+  if (!deleted) return;
+
   await deleteWithUndo(
     container: container,
     messenger: messenger,

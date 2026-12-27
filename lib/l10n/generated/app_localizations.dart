@@ -184,19 +184,25 @@ abstract class AppLocalizations {
   /// **'Enter a name'**
   String get nameRequired;
 
-  /// Tooltip on the day page's back arrow.
+  /// Snackbar after saving an entry onto a day other than today, which the Log page does not show.
   ///
   /// In en, this message translates to:
-  /// **'Previous day'**
-  String get previousDay;
+  /// **'Saved to {date}'**
+  String savedToDate(String date);
 
-  /// Tooltip on the day page's forward arrow.
+  /// Snackbar action that opens Overview on the day an entry was saved to.
   ///
   /// In en, this message translates to:
-  /// **'Next day'**
-  String get nextDay;
+  /// **'View'**
+  String get savedToDateView;
 
-  /// Dialog title when the engineer moves the day page onto a date after today.
+  /// Plain line at the top of the Log page saying which day it shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Today · {date}'**
+  String todayLine(String date);
+
+  /// Dialog title when the engineer picks a date after today.
   ///
   /// In en, this message translates to:
   /// **'Log a future date?'**
@@ -208,7 +214,7 @@ abstract class AppLocalizations {
   /// **'{date} hasn\'t happened yet. Entries will be saved on that date.'**
   String futureDateMessage(String date);
 
-  /// Confirms moving the day page onto a future date.
+  /// Confirms picking a future date.
   ///
   /// In en, this message translates to:
   /// **'Use this date'**
@@ -327,6 +333,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Labour'**
   String get addLabour;
+
+  /// Button on an entry's view sheet that opens it for editing.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// Label on a material entry's view sheet: received, used or returned.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get viewType;
+
+  /// Label on an entry's view sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Size / grade'**
+  String get viewSize;
+
+  /// Label on an entry's view sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Remarks'**
+  String get viewRemarks;
+
+  /// Label on an entry's view sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get viewNotes;
+
+  /// Label on a quotation's view sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate'**
+  String get viewRate;
+
+  /// Label on an entry's view sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get viewAmount;
+
+  /// Label on a bill's view sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractor'**
+  String get viewContractor;
+
+  /// Label on a bill's view sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Trade'**
+  String get viewTrade;
 
   /// Add grid button when the day already has labour counts.
   ///

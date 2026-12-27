@@ -42,3 +42,23 @@ Future<LocalDate?> pickLogDate(
   );
   return confirmed ? selected : null;
 }
+
+/// An entry's date: tap to pick another, the same way in every form.
+class LogDateTile extends StatelessWidget {
+  const LogDateTile({super.key, required this.date, required this.onTap});
+
+  static const tileKey = ValueKey('log-date');
+
+  final LocalDate date;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+        key: tileKey,
+        contentPadding: EdgeInsets.zero,
+        leading: const Icon(Icons.calendar_today_outlined),
+        title: Text(AppLocalizations.of(context).dateLabel),
+        subtitle: Text(formatLogDate(context, date)),
+        onTap: onTap,
+      );
+}

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/entry_refresh.dart';
+import '../data/log_sections.dart';
 import '../data/providers.dart';
 import '../data/quotations_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/building_material.dart';
+import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/quotation.dart';
 import '../theme/app_theme.dart';
@@ -20,7 +22,9 @@ enum QuotationEntryResult { saved, savedAddAnother, deleted }
 
 /// What Save + add another vendor carries over to the next quote.
 class QuotationNeed {
-  const QuotationNeed({required this.quantity, required this.unit, this.spec});
+  const QuotationNeed({required this.date, required this.quantity, required this.unit, this.spec});
+
+  final LocalDate date;
 
   /// The quantity as typed.
   final String quantity;
@@ -92,7 +96,7 @@ class _QuotationFormState extends ConsumerState<QuotationForm> {
   bool get _editing => widget.entry != null;
 
   late String _siteId = widget.siteId;
-  late LocalDate _date = widget.date;
+  late LocalDate _date = widget.need?.date ?? widget.date;
   late BuildingMaterial _material = widget.material;
   late String _unit = _quotation?.unit ?? widget.need?.unit ?? widget.material.defaultUnit;
   late String? _vendorId = _quotation?.vendorId;
@@ -188,13 +192,14 @@ class _QuotationFormState extends ConsumerState<QuotationForm> {
       return;
     }
     refreshEntries(ref.invalidate);
+    ref.read(entrySavedProvider.notifier).saved(EntryKind.quotations, _siteId, _date);
     if (!mounted) return;
     Navigator.pop(
       context,
       another
           ? QuotationFormResult(
               QuotationEntryResult.savedAddAnother,
-              QuotationNeed(quantity: _quantity.text, unit: _unit, spec: _spec.text),
+              QuotationNeed(date: _date, quantity: _quantity.text, unit: _unit, spec: _spec.text),
             )
           : const QuotationFormResult(QuotationEntryResult.saved),
     );
@@ -219,7 +224,10 @@ class _QuotationFormState extends ConsumerState<QuotationForm> {
             const SizedBox(height: AppSpacing.md),
             MaterialField(material: _material, onMaterial: _setMaterial),
           ]
-        else Text(_material.name, style: textTheme.titleLarge),
+        else ...[
+          Text(_material.name, style: textTheme.titleLarge),
+          LogDateTile(date: _date, onTap: _pickDate),
+        ],
         const SizedBox(height: AppSpacing.md),
         TextField(
           key: QuotationForm.quantityKey,
