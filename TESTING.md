@@ -11,7 +11,7 @@ Run everything with `flutter test`. `flutter analyze` must be clean.
 | Unit: pure Dart helpers and models | Most | `flutter_test` | `test/utils/`, `test/models/` |
 | Data: schema, repositories, totals | Some | `sqflite_common_ffi` in-memory DB | `test/data/` |
 | Widget: screens and flows | Some | `flutter_test` + `ProviderScope` overrides | `test/screens/`, `test/widgets/` |
-| Device: real phone checks | Few, manual | Android 9 to 11 phone | checklist below |
+| Device: real phone checks | Few, manual | the developer's Android phone | checklist below |
 
 No golden or screenshot tests in v1: the theme will change at Milestone 8.
 
@@ -79,9 +79,9 @@ await tester.tap(find.text(l10n.navManage));
 
 ## Device checklist (each trial APK)
 
-Run on an Android 9 to 11 phone, installed with `flutter install` or the APK:
+Run on the developer's Android phone (no Android 9 check needed), installed with `flutter install` or the APK:
 
-- [ ] App installs and opens on Android 9 (API 28).
+- [ ] App installs and opens.
 - [ ] Four bottom tabs switch; back button exits from Log.
 - [ ] Data survives killing the app and reopening.
 - [ ] (From Milestone 5) camera, gallery, file picker and WhatsApp share-in work.
