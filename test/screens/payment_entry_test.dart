@@ -154,6 +154,28 @@ void main() {
     expect(find.text(app.l10n.paymentRowTitle('Tea stall', '₹40.00')), findsOneWidget);
   });
 
+  testWidgets('an earlier typed name that is now a contractor is not suggested, and editing it links', (tester) async {
+    phoneScreen(tester);
+    final app = await pumpApp(tester, seed: (db) async {
+      await siteAndPayees(db);
+      await insertPayment(db, 'p', siteId: 's', payeeName: 'ramesh patil');
+    });
+    await tester.tap(find.text(app.l10n.paymentRowTitle('ramesh patil', '₹1.00')));
+    await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(PaymentForm.saveKey));
+    expect((await payments(app.db)).single, allOf(containsPair('payee_type', 'contractor'), containsPair('contractor_id', 'c')));
+
+    await app.db.insert('payments', {
+      'id': 'q', 'site_id': 's', 'log_date': seedDate, 'payee_type': 'other', 'payee_name': 'ramesh patil',
+      'amount_paise': 100, 'mode': 'cash', 'created_at': 1, 'updated_at': 1,
+    });
+    await openPaymentSheet(tester, app);
+    await tester.enterText(find.byKey(PaymentForm.payeeKey), 'ram');
+    await tester.pumpAndSettle();
+    expect(find.byKey(PaymentForm.suggestionKey(const NamedPayee('ramesh patil'))), findsNothing);
+    expect(find.byKey(PaymentForm.suggestionKey(const ContractorPayee('c'))), findsOneWidget);
+  });
+
   testWidgets('a day total shows once the day has two payments', (tester) async {
     phoneScreen(tester);
     final app = await pumpApp(tester, seed: siteAndPayees);

@@ -72,7 +72,7 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
   late PaymentMode _mode = _payment?.mode ?? ref.read(lastUsedProvider).paymentMode ?? PaymentMode.cash;
 
   /// The suggestion last tapped, kept while the field still reads its name.
-  late _PayeeOption? _picked = switch (widget.entry) {
+  late _PayeeOption? _pickedSuggestion = switch (widget.entry) {
     final entry? => (payee: entry.payment.payee, name: entry.payeeName),
     null => null,
   };
@@ -95,7 +95,7 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
 
   /// Active contractors and vendors, plus the one being edited if archived.
   (List<Contractor>, List<Vendor>) _pickLists() {
-    final keepId = switch (_picked?.payee) {
+    final keepId = switch (_pickedSuggestion?.payee) {
       ContractorPayee(:final id) || VendorPayee(:final id) => id,
       _ => null,
     };
@@ -109,17 +109,27 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
     final query = nameKey(value.text);
     if (query.isEmpty) return const [];
     final (contractors, vendors) = _pickLists();
+    final listed = {
+      for (final item in [...contractors, ...vendors]) nameKey(item.name),
+    };
     final typed = ref.read(typedPayeeNamesProvider).value ?? const <String>[];
     return [
       for (final c in contractors) (payee: ContractorPayee(c.id), name: c.name),
       for (final v in vendors) (payee: VendorPayee(v.id), name: v.name),
-      for (final name in typed) (payee: NamedPayee(name), name: name),
+      // A typed name that is now a contractor or vendor would save as them.
+      for (final name in typed)
+        if (!listed.contains(nameKey(name))) (payee: NamedPayee(name), name: name),
     ].where((option) => nameKey(option.name).contains(query));
   }
 
   /// The payee the field stands for, or why there is none.
   PayeeResolution _resolvePayee() {
-    if (_picked case final picked? when nameKey(picked.name) == nameKey(_payee.text)) return picked.payee;
+    // A picked contractor or vendor stands even when its name is shared; a
+    // typed name is checked again, as it may now be a contractor or vendor.
+    if (_pickedSuggestion case (payee: final Payee payee, :final name)
+        when payee is! NamedPayee && nameKey(name) == nameKey(_payee.text)) {
+      return payee;
+    }
     final (contractors, vendors) = _pickLists();
     return resolvePayee(_payee.text, contractors: contractors, vendors: vendors);
   }
@@ -200,7 +210,7 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
           displayStringForOption: (option) => option.name,
           optionsBuilder: _suggestions,
           onSelected: (option) => setState(() {
-            _picked = option;
+            _pickedSuggestion = option;
             _payeeError = null;
           }),
           fieldViewBuilder: (context, controller, focusNode, onSubmitted) => TextField(
