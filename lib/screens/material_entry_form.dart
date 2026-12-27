@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/day_state.dart';
+import '../data/entry_refresh.dart';
 import '../data/material_logs_repository.dart';
 import '../data/materials_state.dart';
 import '../data/providers.dart';
@@ -160,7 +160,7 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
         _snack(l10n.photosFailed);
       }
     }
-    refreshDay(ref.invalidate);
+    refreshEntries(ref.invalidate);
     if (!_editing && _unit != _material.defaultUnit) ref.invalidate(materialsProvider);
     if (mounted) {
       Navigator.pop(context, another ? MaterialEntryResult.savedAddAnother : MaterialEntryResult.saved);

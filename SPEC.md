@@ -206,6 +206,15 @@ Bottom bar:  Log (home)            Overview            Pending              Mana
    - payments per payee, plus the total.
 
    Tap an entry to open it.
+
+   Decided in S11:
+   - **Starting filters:** This month, all sites, all kinds. They stay as set while the app runs and reset on each launch.
+   - **Ranges** are whole calendar periods, ends inclusive: This week is Monday to Sunday, This month the 1st to the last day, so future-dated entries in the period show. Custom picks a start and end date.
+   - **Site filter** lists active sites, then archived ones tagged "Archived".
+   - **Layout:** a date header per date, newest first; under it a site subheader per site (sites in sort order), hidden when one site is picked; then that site's entries in day-page kind order, with the day page's rows.
+   - **Totals card** sits under the filter bar and can be collapsed. It shows only the kinds the filter allows: materials per material, type and unit (material order, then received, used, returned); labour worker-days per trade (trade order); the bill amount sum plus "N bills have no amount" when some do; payments per payee, largest first, then the overall total. Typed payee names group ignoring case and spaces; contractors and vendors group by id. Quotations and work notes have no totals: quotes are compared by reading their rows.
+   - **Tapping an entry** opens the same edit screen as the day page (Screen 10). Entries waiting on Undo are hidden from the rows and the totals.
+   - **No matches:** an empty-state message and no Totals card; the filter bar stays.
 10. **Entry detail / edit.** All fields editable, attachments viewable full screen (BillBox's viewer), delete with Undo.
 11. **Export report.** Opened from Overview with its current filters. Choose PDF or Excel, with two switches: include bill images and include work photos (both off by default). Then generate.
 12. **Share / Save.** BillBox's result screen: file size, **Share** (WhatsApp, email) and **Save to device**.

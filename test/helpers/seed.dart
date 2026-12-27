@@ -3,6 +3,7 @@
 library;
 
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:trackit/utils/ids.dart';
 
 const seedDate = '2026-12-26';
 
@@ -14,12 +15,17 @@ Future<void> insertSite(Database db, String id, String name,
   });
 }
 
-/// A cash payment of Rs 1 to the typed name [payeeName].
+/// A cash payment of [amountPaise] (Rs 1 by default) to the typed name
+/// [payeeName], or to [contractorId] or [vendorId] when given.
 Future<void> insertPayment(Database db, String id,
-    {required String siteId, String date = seedDate, String payeeName = 'Tea stall'}) {
+    {required String siteId, String date = seedDate, String payeeName = 'Tea stall',
+    String? contractorId, String? vendorId, int amountPaise = 100}) {
   return db.insert('payments', {
-    'id': id, 'site_id': siteId, 'log_date': date, 'payee_type': 'other',
-    'payee_name': payeeName, 'amount_paise': 100, 'mode': 'cash',
+    'id': id, 'site_id': siteId, 'log_date': date,
+    'payee_type': contractorId != null ? 'contractor' : vendorId != null ? 'vendor' : 'other',
+    'contractor_id': contractorId, 'vendor_id': vendorId,
+    'payee_name': contractorId == null && vendorId == null ? payeeName : null,
+    'amount_paise': amountPaise, 'mode': 'cash',
     'created_at': 0, 'updated_at': 0,
   });
 }
@@ -31,14 +37,14 @@ Future<void> insertWorkNote(Database db, String id, {required String siteId, Str
   });
 }
 
-/// Inserts trade [tradeId] (if missing) and a count of 3 for it.
+/// Inserts trade [tradeId] (if missing) and a [count] (3 by default) for it.
 Future<void> insertLabour(Database db, String id,
-    {required String siteId, required String tradeId, String date = seedDate}) async {
+    {required String siteId, required String tradeId, String date = seedDate, int count = 3}) async {
   await db.insert('trades', {'id': tradeId, 'name': tradeId, 'is_builtin': 1, 'sort_order': 0},
       conflictAlgorithm: ConflictAlgorithm.ignore);
   await db.insert('labour_counts', {
     'id': id, 'site_id': siteId, 'log_date': date, 'trade_id': tradeId,
-    'count': 3, 'created_at': 0, 'updated_at': 0,
+    'count': count, 'created_at': 0, 'updated_at': 0,
   });
 }
 
@@ -53,14 +59,29 @@ Future<void> insertVendor(Database db, String id, String name, {String? phone, i
   return db.insert('vendors', {'id': id, 'name': name, 'phone': phone, 'sort_order': sortOrder});
 }
 
-/// A received entry of 2 [unit] of [materialId], optionally from [vendorId].
+/// A [type] entry (received by default) of [quantity] (2) [unit] of
+/// [materialId], optionally from [vendorId].
 Future<void> insertMaterialLog(Database db, String id,
     {required String siteId, required String materialId, String? vendorId,
-    String unit = 'nos', String date = seedDate}) {
+    String unit = 'nos', String date = seedDate, String type = 'received', double quantity = 2,
+    int createdAt = 0}) {
   return db.insert('material_logs', {
-    'id': id, 'site_id': siteId, 'log_date': date, 'type': 'received',
-    'material_id': materialId, 'quantity': 2.0, 'unit': unit, 'vendor_id': vendorId,
-    'created_at': 0, 'updated_at': 0,
+    'id': id, 'site_id': siteId, 'log_date': date, 'type': type,
+    'material_id': materialId, 'quantity': quantity, 'unit': unit, 'vendor_id': vendorId,
+    'created_at': createdAt, 'updated_at': createdAt,
+  });
+}
+
+/// A bill with one page, for [amountPaise] (none by default).
+Future<void> insertBill(Database db, String id,
+    {required String siteId, String date = seedDate, int? amountPaise, String? contractorId}) async {
+  await db.insert('contractor_bills', {
+    'id': id, 'site_id': siteId, 'log_date': date, 'contractor_id': contractorId,
+    'amount_paise': amountPaise, 'source': 'gallery', 'created_at': 0, 'updated_at': 0,
+  });
+  await db.insert('attachments', {
+    'id': 'page-$id', 'owner_type': 'contractor_bill', 'owner_id': id, 'page_order': 0,
+    'file_path': 'files/2026-12/${newId()}.jpg', 'file_type': 'image', 'size_bytes': 1, 'added_at': 0,
   });
 }
 

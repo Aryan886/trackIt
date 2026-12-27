@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/day_state.dart';
+import '../data/entry_refresh.dart';
 import '../data/providers.dart';
 import '../data/sites_state.dart';
 import '../data/work_notes_repository.dart';
@@ -122,7 +123,7 @@ class _WorkDoneScreenState extends ConsumerState<WorkDoneScreen> {
       return;
     }
     if (!mounted) return;
-    refreshDay(ref.invalidate);
+    refreshEntries(ref.invalidate);
     Navigator.pop(context);
   }
 

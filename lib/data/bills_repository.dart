@@ -1,11 +1,13 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../models/attachment.dart';
+import '../models/date_range.dart';
 import '../models/local_date.dart';
 import '../models/entry_enums.dart';
 import '../utils/ids.dart';
 import '../utils/names.dart';
 import 'attachment_repository.dart';
+import 'range_query.dart';
 
 class Bill {
   Bill.fromRow(Map<String, Object?> row)
@@ -46,7 +48,12 @@ class BillsRepository {
   final Database _db;
   static const _owner = AttachmentOwner.contractorBill;
 
-  Future<List<Bill>> forDay(String siteId, LocalDate date) async {
+  Future<List<Bill>> forDay(String siteId, LocalDate date) => inRange(DateRange(date, date), siteId: siteId);
+
+  /// Bills logged in [range], on [siteId] or every site, by log date and
+  /// then the order they were saved.
+  Future<List<Bill>> inRange(DateRange range, {String? siteId}) async {
+    final (where, args) = rangeWhere('b', range, siteId);
     final rows = await _db.rawQuery(
       '''
       SELECT b.*, c.name AS contractor, t.name AS trade,
@@ -56,10 +63,10 @@ class BillsRepository {
       FROM contractor_bills b
       LEFT JOIN contractors c ON c.id = b.contractor_id
       LEFT JOIN trades t ON t.id = b.trade_id
-      WHERE b.site_id = ? AND b.log_date = ?
-      ORDER BY b.created_at, b.rowid
+      WHERE $where
+      ORDER BY b.log_date, b.created_at, b.rowid
     ''',
-      [_owner.type, _owner.type, siteId, '$date'],
+      [_owner.type, _owner.type, ...args],
     );
     return [for (final row in rows) Bill.fromRow(row)];
   }

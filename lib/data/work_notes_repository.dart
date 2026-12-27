@@ -1,9 +1,11 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../models/attachment.dart';
+import '../models/date_range.dart';
 import '../models/local_date.dart';
 import '../utils/ids.dart';
 import 'attachment_repository.dart';
+import 'range_query.dart';
 
 class WorkNote {
   const WorkNote(this.id, this.body, this.photoCount);
@@ -12,6 +14,9 @@ class WorkNote {
   final String body;
   final int photoCount;
 }
+
+/// A [WorkNote] with the site and date it belongs to.
+typedef DatedWorkNote = ({String siteId, LocalDate date, WorkNote note});
 
 class WorkNotesRepository {
   WorkNotesRepository(this._db);
@@ -31,6 +36,27 @@ class WorkNotesRepository {
     if (rows.isEmpty) return null;
     final row = rows.single;
     return WorkNote(row['id'] as String, row['body'] as String, row['photo_count'] as int);
+  }
+
+  /// Notes dated in [range], on [siteId] or every site, by date.
+  Future<List<DatedWorkNote>> inRange(DateRange range, {String? siteId}) async {
+    final (where, args) = rangeWhere('n', range, siteId);
+    final rows = await _db.rawQuery(
+      '''
+      SELECT n.*, (SELECT COUNT(*) FROM attachments
+        WHERE owner_type = ? AND owner_id = n.id) AS photo_count
+      FROM work_notes n WHERE $where ORDER BY n.log_date
+    ''',
+      [AttachmentOwner.workNote.type, ...args],
+    );
+    return [
+      for (final row in rows)
+        (
+          siteId: row['site_id']! as String,
+          date: LocalDate.parse(row['log_date']! as String),
+          note: WorkNote(row['id']! as String, row['body']! as String, row['photo_count']! as int),
+        ),
+    ];
   }
 
   /// Editing by id also handles a change of site or date.

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/contractors_state.dart';
 import '../data/day_state.dart';
+import '../data/entry_refresh.dart';
 import '../data/providers.dart';
 import '../data/payments_repository.dart';
 import '../data/vendors_state.dart';
@@ -179,7 +180,7 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
       }
       return;
     }
-    refreshDay(ref.invalidate);
+    refreshEntries(ref.invalidate);
     if (mounted) Navigator.pop(context, PaymentEntryResult.saved);
   }
 

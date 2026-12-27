@@ -1,10 +1,12 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/date_range.dart';
 import '../models/local_date.dart';
 import '../models/quotation.dart';
 import '../utils/ids.dart';
 import '../utils/names.dart';
 import 'material_logs_repository.dart' show InvalidQuantityException;
+import 'range_query.dart';
 
 /// A rate was given without a vendor.
 class VendorRequiredException implements Exception {
@@ -127,11 +129,13 @@ class QuotationsRepository {
   Future<void> delete(String id) => _db.delete('quotations', where: 'id = ?', whereArgs: [id]);
 
   /// [siteId]'s quotations on [date], in the order they were saved.
-  Future<List<QuotationEntry>> forDay(String siteId, LocalDate date) async {
-    final rows = await _db.rawQuery(
-      '$_select WHERE q.site_id = ? AND q.log_date = ? ORDER BY q.created_at, q.rowid',
-      [siteId, '$date'],
-    );
+  Future<List<QuotationEntry>> forDay(String siteId, LocalDate date) => inRange(DateRange(date, date), siteId: siteId);
+
+  /// Quotations dated in [range], on [siteId] or every site, by date and
+  /// then the order they were saved.
+  Future<List<QuotationEntry>> inRange(DateRange range, {String? siteId}) async {
+    final (where, args) = rangeWhere('q', range, siteId);
+    final rows = await _db.rawQuery('$_select WHERE $where ORDER BY q.log_date, q.created_at, q.rowid', args);
     return rows.map(_entry).toList();
   }
 

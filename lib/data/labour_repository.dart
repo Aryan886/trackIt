@@ -1,9 +1,22 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/date_range.dart';
 import '../models/local_date.dart';
 import '../utils/ids.dart';
+import 'range_query.dart';
 
 typedef UndoLabourDeletion = Future<void> Function();
+
+/// One trade's count on a site and date, with the trade's name.
+class LabourLine {
+  const LabourLine({required this.siteId, required this.date, required this.tradeId, required this.tradeName, required this.count});
+
+  final String siteId;
+  final LocalDate date;
+  final String tradeId;
+  final String tradeName;
+  final int count;
+}
 
 class LabourRepository {
   LabourRepository(this._db);
@@ -19,6 +32,30 @@ class LabourRepository {
       whereArgs: [siteId, '$date'],
     );
     return {for (final row in rows) row['trade_id']! as String: row['count']! as int};
+  }
+
+  /// Counts dated in [range], on [siteId] or every site, by date and then
+  /// trade order.
+  Future<List<LabourLine>> inRange(DateRange range, {String? siteId}) async {
+    final (where, args) = rangeWhere('l', range, siteId);
+    final rows = await _db.rawQuery(
+      '''
+      SELECT l.site_id, l.log_date, l.trade_id, l.count, t.name AS trade_name
+      FROM labour_counts l JOIN trades t ON t.id = l.trade_id
+      WHERE $where ORDER BY l.log_date, t.sort_order, t.rowid
+    ''',
+      args,
+    );
+    return [
+      for (final row in rows)
+        LabourLine(
+          siteId: row['site_id']! as String,
+          date: LocalDate.parse(row['log_date']! as String),
+          tradeId: row['trade_id']! as String,
+          tradeName: row['trade_name']! as String,
+          count: row['count']! as int,
+        ),
+    ];
   }
 
   /// Zero clears a trade. Omitted trades retain their history after archival.

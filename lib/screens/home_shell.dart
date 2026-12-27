@@ -7,7 +7,7 @@ import '../l10n/generated/app_localizations.dart';
 import 'log_screen.dart';
 import 'manage_screen.dart';
 import 'pending_screen.dart';
-import 'placeholder_screen.dart';
+import 'overview_screen.dart';
 
 /// The four bottom tabs, in order. Log is home.
 enum HomeTab {
@@ -70,9 +70,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               key: tab.screenKey,
               child: switch (tab) {
                 HomeTab.log => const LogScreen(),
+                HomeTab.overview => const OverviewScreen(),
                 HomeTab.pending => const PendingScreen(),
                 HomeTab.manage => const ManageScreen(),
-                _ => PlaceholderScreen(title: tab.label(l10n), icon: tab.icon),
               },
             ),
         ],

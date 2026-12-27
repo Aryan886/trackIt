@@ -2,11 +2,13 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/attachment.dart';
 import '../models/building_material.dart';
+import '../models/date_range.dart';
 import '../models/entry_enums.dart';
 import '../models/local_date.dart';
 import '../models/material_log.dart';
 import '../utils/ids.dart';
 import '../utils/names.dart';
+import 'range_query.dart';
 
 /// The quantity is not a number above zero.
 class InvalidQuantityException implements Exception {
@@ -71,7 +73,12 @@ class MaterialLogsRepository {
   }
 
   /// [siteId]'s entries on [date], in the order they were saved.
-  Future<List<MaterialLogEntry>> forDay(String siteId, LocalDate date) async {
+  Future<List<MaterialLogEntry>> forDay(String siteId, LocalDate date) => inRange(DateRange(date, date), siteId: siteId);
+
+  /// Entries dated in [range], on [siteId] or every site, by date and then
+  /// the order they were saved.
+  Future<List<MaterialLogEntry>> inRange(DateRange range, {String? siteId}) async {
+    final (where, args) = rangeWhere('l', range, siteId);
     final rows = await _db.rawQuery(
       '''
       SELECT l.*, m.name AS material_name, v.name AS vendor_name,
@@ -79,10 +86,10 @@ class MaterialLogsRepository {
       FROM material_logs l
       JOIN materials m ON m.id = l.material_id
       LEFT JOIN vendors v ON v.id = l.vendor_id
-      WHERE l.site_id = ? AND l.log_date = ?
-      ORDER BY l.created_at, l.rowid
+      WHERE $where
+      ORDER BY l.log_date, l.created_at, l.rowid
     ''',
-      [AttachmentOwner.materialLog.type, siteId, '$date'],
+      [AttachmentOwner.materialLog.type, ...args],
     );
     return [
       for (final row in rows)
