@@ -101,7 +101,8 @@ class PickListEditScreen<T extends PickListItem> extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.s2xl),
+        padding: const EdgeInsets.all(AppSpacing.s2xl) +
+            EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         children: [
           form,
           if (item != null) ...[

@@ -9,6 +9,8 @@ import 'package:trackit/screens/quotation_screen.dart';
 import 'package:trackit/widgets/day_section.dart';
 import 'package:trackit/widgets/quotation_rows.dart';
 
+import 'package:trackit/widgets/entry_view_sheet.dart';
+
 import '../helpers/app_harness.dart';
 import '../helpers/manage_helpers.dart';
 
@@ -167,6 +169,7 @@ void main() {
 
     await tester.tap(find.text(cement200(app)));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     expect(find.byType(QuotationScreen), findsOneWidget);
     await tapVisible(tester, find.byKey(QuotationForm.vendorChipKey('w')));
     await tester.enterText(find.byKey(QuotationForm.rateKey), '1,250.50');
@@ -178,6 +181,7 @@ void main() {
 
     await tester.tap(find.text(cement200(app)));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tapVisible(tester, find.byKey(QuotationForm.vendorChipKey(null)));
     expect(rateField(tester).controller!.text, isEmpty);
     await tapVisible(tester, find.byKey(QuotationForm.saveKey));
@@ -196,6 +200,7 @@ void main() {
 
     await tester.tap(find.text(cement200(app)));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tester.tap(find.byKey(QuotationScreen.deleteKey));
     await tester.pumpAndSettle();
     expect(find.byKey(QuotationRows.rowKey((await quotations(app.db)).single['id']! as String)), findsNothing);
@@ -216,6 +221,7 @@ void main() {
 
     await tester.tap(find.text(cement200(app)));
     await tester.pumpAndSettle();
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tester.tap(find.byKey(QuotationScreen.deleteKey));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 10));

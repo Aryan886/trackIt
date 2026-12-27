@@ -57,10 +57,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nameRequired => 'Enter a name';
 
   @override
-  String get previousDay => 'Previous day';
+  String savedToDate(String date) {
+    return 'Saved to $date';
+  }
 
   @override
-  String get nextDay => 'Next day';
+  String get savedToDateView => 'View';
+
+  @override
+  String todayLine(String date) {
+    return 'Today · $date';
+  }
 
   @override
   String get futureDateTitle => 'Log a future date?';
@@ -137,6 +144,33 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addLabour => 'Labour';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get viewType => 'Type';
+
+  @override
+  String get viewSize => 'Size / grade';
+
+  @override
+  String get viewRemarks => 'Remarks';
+
+  @override
+  String get viewNotes => 'Notes';
+
+  @override
+  String get viewRate => 'Rate';
+
+  @override
+  String get viewAmount => 'Amount';
+
+  @override
+  String get viewContractor => 'Contractor';
+
+  @override
+  String get viewTrade => 'Trade';
 
   @override
   String get editLabour => 'Edit labour';

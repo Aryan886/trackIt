@@ -32,6 +32,16 @@ enum HomeTab {
       };
 }
 
+/// The bottom tab on show. Starts on Log each launch.
+final homeTabProvider = NotifierProvider<HomeTabNotifier, HomeTab>(HomeTabNotifier.new);
+
+class HomeTabNotifier extends Notifier<HomeTab> {
+  @override
+  HomeTab build() => HomeTab.log;
+
+  void select(HomeTab tab) => state = tab;
+}
+
 /// Bottom nav shell. Each tab keeps its state while another is shown.
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
@@ -41,8 +51,6 @@ class HomeShell extends ConsumerStatefulWidget {
 }
 
 class _HomeShellState extends ConsumerState<HomeShell> {
-  HomeTab _tab = HomeTab.log;
-
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -61,14 +69,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final tab = ref.watch(homeTabProvider);
     return Scaffold(
       body: IndexedStack(
-        index: _tab.index,
+        index: tab.index,
         children: [
-          for (final tab in HomeTab.values)
+          for (final slot in HomeTab.values)
             KeyedSubtree(
-              key: tab.screenKey,
-              child: switch (tab) {
+              key: slot.screenKey,
+              child: switch (slot) {
                 HomeTab.log => const LogScreen(),
                 HomeTab.overview => const OverviewScreen(),
                 HomeTab.pending => const PendingScreen(),
@@ -78,8 +87,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         ],
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab.index,
-        onDestinationSelected: (index) => setState(() => _tab = HomeTab.values[index]),
+        selectedIndex: tab.index,
+        onDestinationSelected: (index) => ref.read(homeTabProvider.notifier).select(HomeTab.values[index]),
         destinations: [
           for (final tab in HomeTab.values)
             NavigationDestination(

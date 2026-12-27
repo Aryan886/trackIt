@@ -7,6 +7,8 @@ import 'package:trackit/screens/material_log_screen.dart';
 import 'package:trackit/widgets/day_section.dart';
 import 'package:trackit/widgets/material_rows.dart';
 
+import 'package:trackit/widgets/entry_view_sheet.dart';
+
 import '../helpers/app_harness.dart';
 import '../helpers/manage_helpers.dart';
 
@@ -31,6 +33,7 @@ Future<Map<String, Object?>?> entry(Database db) async =>
 Future<void> openEntry(WidgetTester tester) async {
   await tester.tap(find.byKey(MaterialRows.rowKey('m')));
   await tester.pumpAndSettle();
+  await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
 }
 
 Future<void> deleteEntry(WidgetTester tester) async {
@@ -47,7 +50,7 @@ void main() {
 
   testWidgets('the row shows type, quantity, supplier and photo count', (tester) async {
     phoneScreen(tester);
-    final app = await pumpApp(tester, seed: seedEntry);
+    final app = await pumpApp(tester, openSections: const [EntryKind.materials], seed: seedEntry);
     final row = find.byKey(MaterialRows.rowKey('m'));
     expect(find.descendant(of: row, matching: find.text(app.l10n.materialTypeReceived)), findsOneWidget);
     expect(find.descendant(of: row, matching: find.text(app.l10n.materialRowTitle('Cement', '2', 'bags'))),
@@ -58,7 +61,7 @@ void main() {
 
   testWidgets('editing an entry saves the new values', (tester) async {
     phoneScreen(tester);
-    final app = await pumpApp(tester, seed: seedEntry);
+    final app = await pumpApp(tester, openSections: const [EntryKind.materials], seed: seedEntry);
     await openEntry(tester);
     expect(find.byType(MaterialLogScreen), findsOneWidget);
     expect(find.text('2'), findsOneWidget);
@@ -76,7 +79,7 @@ void main() {
 
   testWidgets('editing keeps every decimal of the stored quantity', (tester) async {
     phoneScreen(tester);
-    final app = await pumpApp(tester, seed: (db) async {
+    final app = await pumpApp(tester, openSections: const [EntryKind.materials], seed: (db) async {
       await seedEntry(db);
       await db.update('material_logs', {'quantity': 2.3456});
     });
@@ -88,7 +91,7 @@ void main() {
 
   testWidgets('a saved photo removed on edit goes only once the edit is saved', (tester) async {
     phoneScreen(tester);
-    final app = await pumpApp(tester, seed: seedEntry);
+    final app = await pumpApp(tester, openSections: const [EntryKind.materials], seed: seedEntry);
     await openEntry(tester);
     await tapVisible(tester, find.byKey(MaterialEntryForm.removeSavedPhotoKey('a')));
     expect(find.byKey(MaterialEntryForm.removeSavedPhotoKey('a')), findsNothing);
@@ -105,7 +108,7 @@ void main() {
 
   testWidgets('editing the site moves the entry off this day page', (tester) async {
     phoneScreen(tester);
-    final app = await pumpApp(tester, seed: seedEntry);
+    final app = await pumpApp(tester, openSections: const [EntryKind.materials], seed: seedEntry);
     await openEntry(tester);
     await tester.tap(find.byKey(MaterialEntryForm.siteKey));
     await tester.pumpAndSettle();
@@ -120,7 +123,7 @@ void main() {
 
   testWidgets('delete hides the entry at once, and Undo brings it back', (tester) async {
     phoneScreen(tester);
-    final app = await pumpApp(tester, seed: seedEntry);
+    final app = await pumpApp(tester, openSections: const [EntryKind.materials], seed: seedEntry);
     await deleteEntry(tester);
 
     expect(find.byKey(MaterialRows.rowKey('m')), findsNothing);
@@ -136,7 +139,7 @@ void main() {
 
   testWidgets('once the snackbar closes, the entry and its photos are deleted', (tester) async {
     phoneScreen(tester);
-    final app = await pumpApp(tester, seed: seedEntry);
+    final app = await pumpApp(tester, openSections: const [EntryKind.materials], seed: seedEntry);
     await deleteEntry(tester);
     expect(await entry(app.db), isNotNull, reason: 'kept while Undo is offered');
 
@@ -150,7 +153,7 @@ void main() {
 
   testWidgets('an archived supplier still shows on its old entry', (tester) async {
     phoneScreen(tester);
-    await pumpApp(tester, seed: (db) async {
+    await pumpApp(tester, openSections: const [EntryKind.materials], seed: (db) async {
       await seedEntry(db);
       await db.update('vendors', {'archived': 1});
     });

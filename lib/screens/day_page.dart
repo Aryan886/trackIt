@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/day_state.dart';
+import '../data/log_sections.dart';
+import '../data/overview_state.dart';
+import '../models/date_range.dart';
 import '../data/providers.dart';
 import '../data/sites_state.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -20,6 +23,7 @@ import 'add_grid.dart';
 import 'add_material_screen.dart';
 import 'add_quotation_screen.dart';
 import 'bill_screen.dart';
+import 'home_shell.dart';
 import 'labour_sheet.dart';
 import 'material_log_screen.dart';
 import 'payment_form.dart';
@@ -27,13 +31,11 @@ import 'payment_screen.dart';
 import 'quotation_screen.dart';
 import 'work_done_screen.dart';
 
-/// One date + site: the pinned selectors and a section per entry kind.
+/// Today at one site: the today line, the site selector and a section per
+/// entry kind. Other days are seen in Overview.
 class DayPage extends ConsumerWidget {
   const DayPage({super.key, required this.site});
 
-  static const dateSelectorKey = ValueKey('date-selector');
-  static const previousDayKey = ValueKey('previous-day');
-  static const nextDayKey = ValueKey('next-day');
   static const siteSelectorKey = ValueKey('site-selector');
   static const addButtonKey = ValueKey('add-entry');
 
@@ -57,14 +59,18 @@ class DayPage extends ConsumerWidget {
     if (kind == EntryKind.materials) {
       await Navigator.push(
         context,
-        MaterialPageRoute<void>(builder: (_) => AddMaterialScreen(siteId: site.id, date: date)),
+        MaterialPageRoute<void>(
+          builder: (_) => AddMaterialScreen(siteId: site.id, date: date),
+        ),
       );
       return;
     }
     if (kind == EntryKind.quotations) {
       await Navigator.push(
         context,
-        MaterialPageRoute<void>(builder: (_) => AddQuotationScreen(siteId: site.id, date: date)),
+        MaterialPageRoute<void>(
+          builder: (_) => AddQuotationScreen(siteId: site.id, date: date),
+        ),
       );
       return;
     }
@@ -78,9 +84,38 @@ class DayPage extends ConsumerWidget {
       ..showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).comingSoon)));
   }
 
+  /// The Log page shows only today, so an entry saved onto another day says
+  /// where it went, with View to see it in Overview.
+  void _offerView(BuildContext context, WidgetRef ref, EntrySaved saved) {
+    final l10n = AppLocalizations.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(l10n.savedToDate(formatLogDate(context, saved.date))),
+        action: SnackBarAction(
+          label: l10n.savedToDateView,
+          onPressed: () {
+            ref.read(overviewChoiceProvider.notifier)
+              ..custom(DateRange(saved.date, saved.date))
+              ..site(saved.siteId);
+            ref.read(homeTabProvider.notifier).select(HomeTab.overview);
+          },
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final date = ref.watch(selectedDateProvider);
+    final date = ref.watch(todayProvider);
+    final open = ref.watch(openSectionsProvider);
+    ref.listen(entrySavedProvider, (_, saved) {
+      if (saved == null) return;
+      if (saved.date != date) {
+        _offerView(context, ref, saved);
+      } else if (saved.siteId == site.id) {
+        ref.read(openSectionsProvider.notifier).open(saved.kind);
+      }
+    });
     final note = ref.watch(workNoteProvider((site.id, date))).value;
     final hidden = ref.watch(hiddenEntriesProvider);
     final counts = {
@@ -90,8 +125,7 @@ class DayPage extends ConsumerWidget {
     // Entries waiting on Undo are left out of the rows and the count.
     final dayBills = ref.watch(dayBillsProvider((site.id, date)));
     if (dayBills.hasError) debugPrint('Loading bills failed: ${dayBills.error}');
-    final bills = dayBills.value
-        ?.where((bill) => !hidden.contains(bill.id)).toList();
+    final bills = dayBills.value?.where((bill) => !hidden.contains(bill.id)).toList();
     final materials = ref
         .watch(dayMaterialLogsProvider((site.id, date)))
         .value
@@ -123,7 +157,10 @@ class DayPage extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const _DateSelector(),
+                  Text(
+                    AppLocalizations.of(context).todayLine(formatLogDate(context, date)),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(color: AppColors.body),
+                  ),
                   const SizedBox(height: AppSpacing.xs),
                   _SiteSelector(site: site),
                 ],
@@ -137,6 +174,8 @@ class DayPage extends ConsumerWidget {
                   for (final kind in EntryKind.values)
                     DaySection(
                       kind: kind,
+                      open: open.contains(kind),
+                      onToggle: () => ref.read(openSectionsProvider.notifier).toggle(kind),
                       count: switch (kind) {
                         EntryKind.bills when bills != null => bills.length,
                         EntryKind.materials when materials != null => materials.length,
@@ -146,25 +185,32 @@ class DayPage extends ConsumerWidget {
                       },
                       body: switch (kind) {
                         EntryKind.bills when dayBills.hasError => Text(AppLocalizations.of(context).loadErrorTitle),
-                        EntryKind.bills when bills != null => Column(children: [
-                          for (final bill in bills)
-                            BillRow(bill: bill, onTap: () => openBill(context, site, date, bill: bill)),
-                        ]),
-                        EntryKind.workDone when note != null =>
-                          WorkNoteRow(note: note, onTap: () => openWorkDone(context, site, date)),
+                        EntryKind.bills when bills != null => Column(
+                          children: [
+                            for (final bill in bills)
+                              BillRow(
+                                bill: bill,
+                                onTap: () => openBill(context, site, date, bill: bill),
+                              ),
+                          ],
+                        ),
+                        EntryKind.workDone when note != null => WorkNoteRow(
+                          note: note,
+                          onTap: () => openWorkDone(context, site, date, view: true),
+                        ),
                         EntryKind.labour => LabourRows(siteId: site.id, date: date),
                         EntryKind.materials when materials != null => MaterialRows(
-                            entries: materials,
-                            onOpen: (entry) => openMaterialLog(context, entry),
-                          ),
+                          entries: materials,
+                          onOpen: (entry) => openMaterialLog(context, entry),
+                        ),
                         EntryKind.quotations when quotations != null => QuotationRows(
-                            entries: quotations,
-                            onOpen: (entry) => openQuotation(context, entry),
-                          ),
+                          entries: quotations,
+                          onOpen: (entry) => openQuotation(context, entry),
+                        ),
                         EntryKind.payments when payments != null => PaymentRows(
-                            entries: payments,
-                            onOpen: (entry) => openPayment(context, entry),
-                          ),
+                          entries: payments,
+                          onOpen: (entry) => openPayment(context, entry),
+                        ),
                         _ => null,
                       },
                     ),
@@ -173,59 +219,6 @@ class DayPage extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// ‹ date ›: tap the date for a calendar, the arrows to step a day.
-/// Moving onto a future date asks once to confirm.
-class _DateSelector extends ConsumerWidget {
-  const _DateSelector();
-
-  Future<void> _pick(BuildContext context, WidgetRef ref, LocalDate current,
-      {LocalDate? stepTo}) async {
-    final selected = await pickLogDate(context, current, ref.read(todayProvider), stepTo: stepTo);
-    if (selected != null && context.mounted) {
-      ref.read(selectedDateProvider.notifier).select(selected);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
-    final date = ref.watch(selectedDateProvider);
-    return _SelectorBox(
-      child: Row(
-        children: [
-          IconButton(
-            key: DayPage.previousDayKey,
-            tooltip: l10n.previousDay,
-            icon: const Icon(Icons.chevron_left),
-            onPressed: () => _pick(context, ref, date, stepTo: date.addDays(-1)),
-          ),
-          Expanded(
-            child: InkWell(
-              key: DayPage.dateSelectorKey,
-              borderRadius: BorderRadius.circular(AppRadius.button),
-              onTap: () => _pick(context, ref, date),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                child: Text(
-                  formatLogDate(context, date),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-            ),
-          ),
-          IconButton(
-            key: DayPage.nextDayKey,
-            tooltip: l10n.nextDay,
-            icon: const Icon(Icons.chevron_right),
-            onPressed: () => _pick(context, ref, date, stepTo: date.addDays(1)),
-          ),
-        ],
       ),
     );
   }

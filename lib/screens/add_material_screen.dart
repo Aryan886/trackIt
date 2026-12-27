@@ -6,16 +6,29 @@ import '../models/local_date.dart';
 import 'material_entry_form.dart';
 import 'material_grid_screen.dart';
 
-/// The material grid; tapping a material opens its entry sheet for [date]
-/// at [siteId].
-class AddMaterialScreen extends StatelessWidget {
+/// The material grid; tapping a material opens its entry sheet at [siteId],
+/// starting on [date]. A date picked on a sheet carries to the next one.
+class AddMaterialScreen extends StatefulWidget {
   const AddMaterialScreen({super.key, required this.siteId, required this.date});
 
   final String siteId;
   final LocalDate date;
 
+  @override
+  State<AddMaterialScreen> createState() => _AddMaterialScreenState();
+}
+
+class _AddMaterialScreenState extends State<AddMaterialScreen> {
+  late LocalDate _date = widget.date;
+
   Future<void> _log(BuildContext context, BuildingMaterial material) async {
-    final result = await MaterialEntryForm.showSheet(context, siteId: siteId, date: date, material: material);
+    final result = await MaterialEntryForm.showSheet(
+      context,
+      siteId: widget.siteId,
+      date: _date,
+      material: material,
+      onDateChanged: (date) => _date = date,
+    );
     if (!context.mounted) return;
     if (result == MaterialEntryResult.saved) {
       Navigator.pop(context);

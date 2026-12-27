@@ -3,19 +3,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/day_state.dart';
 import '../data/entry_refresh.dart';
+import '../data/log_sections.dart';
 import '../data/providers.dart';
 import '../data/sites_state.dart';
 import '../data/work_notes_repository.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/attachment.dart';
+import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/site.dart';
 import '../theme/app_theme.dart';
+import '../widgets/entry_view_sheet.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/photo_strip.dart';
 import '../widgets/undo_delete.dart';
 
-Future<void> openWorkDone(BuildContext context, Site site, LocalDate date) async {
+/// Opens the day's work note for writing. With [view], a saved note shows
+/// read-only first, and Edit opens it.
+Future<void> openWorkDone(BuildContext context, Site site, LocalDate date, {bool view = false}) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
   final labels = AppLocalizations.of(context);
@@ -34,13 +39,28 @@ Future<void> openWorkDone(BuildContext context, Site site, LocalDate date) async
     return;
   }
   if (!context.mounted) return;
-  final delete = await Navigator.push<bool>(
-    context,
-    MaterialPageRoute(
-      builder: (_) => WorkDoneScreen(site: site, date: date, note: note),
-    ),
-  );
-  if (delete != true || note == null) return;
+  final viewed = view && note != null
+      ? await showEntryView(
+          context,
+          title: labels.kindWorkDone,
+          lines: [
+            ...placeLines(context, container, site.id, date),
+            (labels.kindWorkDone, note.body),
+          ],
+          owner: AttachmentOwner.workNote,
+          ownerId: note.id,
+        )
+      : EntryViewAction.edit;
+  if (viewed == null || !context.mounted) return;
+  final delete = viewed == EntryViewAction.delete ||
+      await Navigator.push<bool>(
+            context,
+            MaterialPageRoute(
+              builder: (_) => WorkDoneScreen(site: site, date: date, note: note),
+            ),
+          ) ==
+          true;
+  if (!delete || note == null) return;
   final id = note.id;
   hidden.pendingWorkDelete = deleteWithUndo(
     container: container,
@@ -77,11 +97,10 @@ class _WorkDoneScreenState extends ConsumerState<WorkDoneScreen> {
   late final _body = TextEditingController(text: widget.note?.body);
   late LocalDate _date = widget.date;
   late String _siteId = widget.site.id;
-  late final Future<List<Attachment>> _saved = widget.note == null
-      ? Future.value(const [])
-      : ref
-            .read(attachmentRepositoryProvider.future)
-            .then((repository) => repository.list(AttachmentOwner.workNote, widget.note!.id));
+  /// The note being written into: the one opened, or, while adding, the
+  /// one already on the picked day.
+  late WorkNote? _note = widget.note;
+  late Future<List<Attachment>> _saved = _photosOf(_note);
   final _picked = <String>[];
   final _removed = <String>{};
   bool _saving = false;
@@ -92,9 +111,39 @@ class _WorkDoneScreenState extends ConsumerState<WorkDoneScreen> {
     super.dispose();
   }
 
+  bool get _adding => widget.note == null;
+
+  Future<List<Attachment>> _photosOf(WorkNote? note) => note == null
+      ? Future.value(const [])
+      : ref
+            .read(attachmentRepositoryProvider.future)
+            .then((repository) => repository.list(AttachmentOwner.workNote, note.id));
+
+  /// Editing, a new date moves the note. Adding, it loads that day's note,
+  /// if it has one; typed text stays only on a day without one.
   Future<void> _pickDate() async {
     final date = await pickLogDate(context, _date, ref.read(todayProvider));
-    if (date != null && mounted) setState(() => _date = date);
+    if (date == null || !mounted) return;
+    if (!_adding) return setState(() => _date = date);
+    final WorkNote? found;
+    try {
+      found = await ref.read(workNotesRepositoryProvider).forDay(_siteId, date);
+    } catch (error, stack) {
+      debugPrint('Loading work note failed: $error\n$stack');
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).loadErrorTitle)));
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _date = date;
+      _note = found;
+      if (found != null) _body.text = found.body;
+      _removed.clear();
+      _saved = _photosOf(found);
+    });
   }
 
   Future<void> _save() async {
@@ -109,7 +158,7 @@ class _WorkDoneScreenState extends ConsumerState<WorkDoneScreen> {
         _siteId,
         _date,
         _body.text,
-        editingId: widget.note?.id,
+        editingId: _note?.id,
         attachments: attachments,
         photos: _picked,
         removed: _removed,
@@ -124,6 +173,7 @@ class _WorkDoneScreenState extends ConsumerState<WorkDoneScreen> {
     }
     if (!mounted) return;
     refreshEntries(ref.invalidate);
+    ref.read(entrySavedProvider.notifier).saved(EntryKind.workDone, _siteId, _date);
     Navigator.pop(context);
   }
 
@@ -131,7 +181,7 @@ class _WorkDoneScreenState extends ConsumerState<WorkDoneScreen> {
   Widget build(BuildContext context) {
     final labels = AppLocalizations.of(context);
     final sites = ref.watch(sitesProvider).value ?? [widget.site];
-    final hasPhotos = _picked.isNotEmpty || (widget.note?.photoCount ?? 0) > _removed.length;
+    final hasPhotos = _picked.isNotEmpty || (_note?.photoCount ?? 0) > _removed.length;
     final canSave = !_saving && (hasPhotos || _body.text.trim().isNotEmpty);
     return PopScope(
       canPop: !_saving,
@@ -153,7 +203,7 @@ class _WorkDoneScreenState extends ConsumerState<WorkDoneScreen> {
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                if (widget.note != null) ...[
+                if (!_adding) ...[
                   DropdownButton<String>(
                     value: _siteId,
                     isExpanded: true,
@@ -175,8 +225,10 @@ class _WorkDoneScreenState extends ConsumerState<WorkDoneScreen> {
                     label: Text(formatLogDate(context, _date)),
                   ),
                   if (_siteId != widget.site.id || _date != widget.date) Text(labels.mergeWorkHint),
-                ] else
-                  Text('${widget.site.name} · ${formatLogDate(context, _date)}'),
+                ] else ...[
+                  Text(widget.site.name),
+                  LogDateTile(date: _date, onTap: _pickDate),
+                ],
                 const SizedBox(height: AppSpacing.md),
                 TextField(
                   controller: _body,

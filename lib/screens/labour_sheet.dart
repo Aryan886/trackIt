@@ -4,12 +4,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/day_state.dart';
 import '../data/entry_refresh.dart';
 import '../data/labour_repository.dart';
+import '../data/log_sections.dart';
 import '../data/providers.dart';
 import '../data/trades_state.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/trade.dart';
 import '../theme/app_theme.dart';
+import '../widgets/entry_view_sheet.dart';
+import '../widgets/log_date_picker.dart';
 import 'move_labour_dialog.dart';
 
 class LabourRows extends ConsumerWidget {
@@ -56,19 +60,50 @@ class LabourRows extends ConsumerWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               title: Text(labels.labourCount(trade.name, count)),
-              trailing: IconButton(
-                tooltip: labels.moveLabour(trade.name),
-                icon: const Icon(Icons.drive_file_move_outline),
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (context) => MoveLabourDialog(siteId: siteId, date: date, trade: trade),
-                ),
-              ),
-              onTap: () => LabourSheet.show(context, siteId, date),
+              onTap: () => showLabourDay(context, siteId, date),
             ),
       ],
     );
   }
+}
+
+/// The day's labour read-only: every trade with its count and a Move
+/// action. Edit opens the Labour sheet.
+Future<void> showLabourDay(BuildContext context, String siteId, LocalDate date) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final labels = AppLocalizations.of(context);
+  final trades = container.read(tradesProvider).value ?? const <Trade>[];
+  final counts = container.read(labourCountsProvider((siteId, date))).value ?? const <String, int>{};
+  final view = await showEntryView(
+    context,
+    title: labels.kindLabour,
+    lines: placeLines(context, container, siteId, date),
+    canDelete: false,
+    extra: Builder(
+      builder: (sheet) => Column(
+        children: [
+          for (final trade in trades)
+            if (counts[trade.id] case final int count)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(labels.labourCount(trade.name, count)),
+                trailing: IconButton(
+                  tooltip: labels.moveLabour(trade.name),
+                  icon: const Icon(Icons.drive_file_move_outline),
+                  onPressed: () {
+                    Navigator.pop(sheet);
+                    showDialog<void>(
+                      context: context,
+                      builder: (_) => MoveLabourDialog(siteId: siteId, date: date, trade: trade),
+                    );
+                  },
+                ),
+              ),
+        ],
+      ),
+    ),
+  );
+  if (view == EntryViewAction.edit && context.mounted) await LabourSheet.show(context, siteId, date);
 }
 
 class LabourSheet extends ConsumerStatefulWidget {
@@ -94,7 +129,7 @@ class LabourSheet extends ConsumerStatefulWidget {
       builder: (context) => SafeArea(
         child: Padding(
           padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-          child: LabourRows(siteId: siteId, date: date, editing: true),
+          child: _LabourEditor(siteId: siteId, date: date),
         ),
       ),
     );
@@ -102,6 +137,48 @@ class LabourSheet extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<LabourSheet> createState() => _LabourSheetState();
+}
+
+/// The Labour sheet's date and that day's counts. Picking another date
+/// loads that day's counts, and Save writes that day.
+class _LabourEditor extends ConsumerStatefulWidget {
+  const _LabourEditor({required this.siteId, required this.date});
+
+  final String siteId;
+  final LocalDate date;
+
+  @override
+  ConsumerState<_LabourEditor> createState() => _LabourEditorState();
+}
+
+class _LabourEditorState extends ConsumerState<_LabourEditor> {
+  late LocalDate _date = widget.date;
+
+  Future<void> _pickDate() async {
+    final date = await pickLogDate(context, _date, ref.read(todayProvider));
+    if (date != null && mounted) setState(() => _date = date);
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(AppLocalizations.of(context).kindLabour, style: Theme.of(context).textTheme.titleLarge),
+                LogDateTile(date: _date, onTap: _pickDate),
+              ],
+            ),
+          ),
+          Flexible(
+            child: LabourRows(key: ValueKey(_date), siteId: widget.siteId, date: _date, editing: true),
+          ),
+        ],
+      );
 }
 
 class _LabourSheetState extends ConsumerState<LabourSheet> {
@@ -161,6 +238,7 @@ class _LabourSheetState extends ConsumerState<LabourSheet> {
     final container = ProviderScope.containerOf(context, listen: false);
     refreshLabour(container, widget.siteId, widget.date);
     if (undo != null) _offerUndo(container, undo);
+    container.read(entrySavedProvider.notifier).saved(EntryKind.labour, widget.siteId, widget.date);
     Navigator.pop(context);
   }
 
@@ -204,7 +282,6 @@ class _LabourSheetState extends ConsumerState<LabourSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(labels.kindLabour, style: Theme.of(context).textTheme.titleLarge),
             Flexible(
               child: SingleChildScrollView(
                 child: Column(

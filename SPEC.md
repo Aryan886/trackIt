@@ -117,7 +117,7 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 - **incl. GST** (S8) starts at its last-used value (off the first time), on the add sheet and the Pending fill-in sheet.
 - **Unit default** (S8): a quotation never changes its material's default unit.
 - **`rate_filled_at`** (S8) is set when the rate goes from empty to filled (on save or later), kept when a filled rate is changed, and cleared with `gst_included` when the rate is cleared. Rates are above zero.
-- **Day page rows** (S8): material with quantity and unit as the title; vendor · rate per unit · amount · incl. GST below, or a "Rate pending" tag. Tapping opens the edit screen: every field, date and site included, plus Delete with Undo. Clearing the rate there makes it pending again; picking None as vendor clears the rate.
+- **Day page rows** (S8): material with quantity and unit as the title; vendor · rate per unit · amount · incl. GST below, or a "Rate pending" tag. Tapping opens the view sheet; its Edit opens the edit screen: every field, date and site included, plus Delete with Undo. Clearing the rate there makes it pending again; picking None as vendor clears the rate.
 - **Pending tab** (S8): every pending quotation of every site, archived sites included (tagged "Archived"). Groups by site, the site with the oldest pending quotation first; rows oldest first (log date, then saved time). The tab's badge shows the count. Tapping a row opens a sheet with vendor chips, rate and "incl. GST"; Save needs a vendor and a rate.
 
 ### Contractor bills
@@ -156,7 +156,9 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 ### Dates
 
 - Date defaults to today; past dates are allowed for catching up. A future date asks once to confirm: one confirm each time the engineer moves onto a future date; cancel keeps the previous date.
-- The date selector opens a calendar on tap and has ‹ › arrows to step one day back or forward.
+- The Log page always shows today; other days are seen in Overview. Every add form has its own date button, defaulting to today, that opens a calendar. **Save + add another** keeps the picked date; a fresh tap on + starts on today again.
+- Saving an entry onto another day shows "Saved to Thu, 24 Dec" with **View**, which opens Overview on that day for that site.
+- In Labour and in a new Work done note, picking a date loads that day's counts or note. Editing a saved note and changing its date moves it, merging as below.
 - The last-used site is remembered, so a normal day needs zero taps on the selectors. If it has been archived, the first active site (by sort order) is picked instead.
 - Dates are stored as local calendar dates (2026-12-26), so an entry at 11:58 pm never slips to the next day.
 
@@ -191,7 +193,7 @@ Bottom bar:  Log (home)            Overview            Pending              Mana
 
 ### Screens
 
-1. **Log (home): day page.** Two big selectors pinned at the top: date (defaults to today) and site (defaults to last used). Below them, one scrolling page with a section per kind in this order: Work done, Labour, Materials, Quotations, Bills, Payments. Each section header shows a count; empty sections collapse to a single line, and sections with entries are always open. Tapping an entry opens it.
+1. **Log (home): today's page.** A plain "Today · Sun, 27 Dec" line and a big site selector (defaults to last used) pinned at the top; there is no date selector. Below them, one scrolling page with a section per kind in this order: Work done, Labour, Materials, Quotations, Bills, Payments. Each section header shows a count. Sections start collapsed and open or close on a tap of the header; an opened section stays open until the app restarts. Saving an entry for today opens its section. Empty sections stay one line and do not open. Tapping an entry opens its view sheet (Screen 10).
 2. **Add grid.** The "+" button opens a sheet of six large buttons: Material, Labour, Work done, Quotation, Bill, Payment. Labour and Work done read "Edit" when that day already has one.
 3. **Add material.** A grid of large material buttons (built-in first, then custom, then "+ New material"). Tapping one opens a sheet: type chips (received / used / returned), quantity on a number pad, unit chips with the default picked, size / grade chips, supplier (received and returned only), remarks and photos. Buttons: **Save** and **Save + add another**.
 4. **Labour.** Every active trade as a row with − / + and a number field, prefilled with that day's counts. One **Save**.
@@ -213,9 +215,9 @@ Bottom bar:  Log (home)            Overview            Pending              Mana
    - **Site filter** lists active sites, then archived ones tagged "Archived".
    - **Layout:** a date header per date, newest first; under it a site subheader per site (sites in sort order), hidden when one site is picked; then that site's entries in day-page kind order, with the day page's rows.
    - **Totals card** sits under the filter bar and can be collapsed. It shows only the kinds the filter allows: materials per material, type and unit (material order, then received, used, returned); labour worker-days per trade (trade order); the bill amount sum plus "N bills have no amount" when some do; payments per payee, largest first, then the overall total. Typed payee names group ignoring case and spaces; contractors and vendors group by id. Quotations and work notes have no totals: quotes are compared by reading their rows.
-   - **Tapping an entry** opens the same edit screen as the day page (Screen 10). Entries waiting on Undo are hidden from the rows and the totals.
+   - **Tapping an entry** opens the same view sheet as the Log page (Screen 10). Entries waiting on Undo are hidden from the rows and the totals.
    - **No matches:** an empty-state message and no Totals card; the filter bar stays.
-10. **Entry detail / edit.** All fields editable, attachments viewable full screen (BillBox's viewer), delete with Undo.
+10. **Entry view, then edit.** Tapping an entry on Log or Overview opens a read-only bottom sheet: every field, photo and page thumbnails (tap for BillBox's full-screen viewer), and **Edit** and **Delete** (with Undo) buttons. Edit opens the edit screen: all fields editable, delete with Undo. Labour opens one sheet for the whole day, every trade with its count and a Move action; Edit opens the Labour screen. The Log's labour rows have no Move icon. Pending rows still open the fill-rate sheet directly.
 11. **Export report.** Opened from Overview with its current filters. Choose PDF or Excel, with two switches: include bill images and include work photos (both off by default). Then generate.
 12. **Share / Save.** BillBox's result screen: file size, **Share** (WhatsApp, email) and **Save to device**.
 13. **Pending.** Every quotation without a rate, grouped by site, oldest first, with a badge count on the tab. Tapping one opens a small sheet to type the rate and pick the vendor.

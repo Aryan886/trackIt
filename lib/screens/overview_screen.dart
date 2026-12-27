@@ -255,7 +255,10 @@ class _FilterButton extends StatelessWidget {
       icon: Icon(icon, size: 18),
       label: Row(
         mainAxisSize: MainAxisSize.min,
-        children: [Text(label), const Icon(Icons.expand_more, size: 18)],
+        children: [
+          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
+          const Icon(Icons.expand_more, size: 18),
+        ],
       ),
     );
   }
@@ -384,7 +387,7 @@ class _SiteDayEntries extends StatelessWidget {
     final note = siteDay.workNote;
     final bodies = <EntryKind, Widget>{
       if (note != null)
-        EntryKind.workDone: WorkNoteRow(note: note, onTap: () => openWorkDone(context, site, date)),
+        EntryKind.workDone: WorkNoteRow(note: note, onTap: () => openWorkDone(context, site, date, view: true)),
       if (siteDay.labour.isNotEmpty)
         EntryKind.labour: Column(
           children: [
@@ -405,7 +408,7 @@ class _SiteDayEntries extends StatelessWidget {
                     ),
                   ),
                 ),
-                onTap: () => LabourSheet.show(context, site.id, date),
+                onTap: () => showLabourDay(context, site.id, date),
               ),
           ],
         ),

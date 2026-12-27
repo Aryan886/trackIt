@@ -5,7 +5,10 @@ import '../data/day_state.dart';
 import '../data/providers.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/payment.dart';
-import '../theme/app_theme.dart';
+import '../utils/money.dart';
+import '../widgets/entry_form_parts.dart';
+import '../widgets/entry_view_sheet.dart';
+import '../widgets/payment_labels.dart';
 import '../widgets/undo_delete.dart';
 import 'payment_form.dart';
 
@@ -35,27 +38,40 @@ class PaymentScreen extends StatelessWidget {
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
+        padding: formScrollPadding(context),
         child: PaymentForm(siteId: payment.siteId, date: payment.date, entry: entry),
       ),
     );
   }
 }
 
-/// Opens [entry] for editing. Delete goes through [deleteWithUndo].
+/// Shows [entry] read-only, then opens it for editing on Edit. Delete goes through [deleteWithUndo].
 Future<void> openPayment(BuildContext context, PaymentEntry entry) async {
   // Read before awaiting: the row that opened this leaves the tree while
   // its entry is hidden.
   final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
   final l10n = AppLocalizations.of(context);
-  final closed = await Navigator.push<PaymentEntryResult>(
+  final payment = entry.payment;
+  final view = await showEntryView(
     context,
-    MaterialPageRoute(builder: (_) => PaymentScreen(entry: entry)),
+    title: l10n.paymentRowTitle(entry.payeeName, formatPaise(payment.amountPaise)),
+    lines: [
+      ...placeLines(context, container, payment.siteId, payment.date),
+      (l10n.payeeLabel, [entry.payeeName, payeeKindLabel(l10n, payment.payee)].nonNulls.join(' · ')),
+      (l10n.modeLabel, paymentModeLabel(l10n, payment.mode)),
+      (l10n.viewNotes, payment.notes),
+    ],
   );
+  if (view == null || !context.mounted) return;
+  final closed = view == EntryViewAction.delete
+      ? PaymentEntryResult.deleted
+      : await Navigator.push<PaymentEntryResult>(
+          context,
+          MaterialPageRoute(builder: (_) => PaymentScreen(entry: entry)),
+        );
   if (closed != PaymentEntryResult.deleted) return;
 
-  final payment = entry.payment;
   await deleteWithUndo(
     container: container,
     messenger: messenger,

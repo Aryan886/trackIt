@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:trackit/models/entry_kind.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/screens/add_grid.dart';
 import 'package:trackit/screens/day_page.dart';
+
+import 'package:trackit/widgets/entry_view_sheet.dart';
 
 import '../helpers/app_harness.dart';
 import '../helpers/manage_helpers.dart';
@@ -14,15 +17,18 @@ void main() {
     phoneScreen(tester);
     final app = await pumpApp(
       tester,
+      openSections: const [EntryKind.workDone],
       seed: (db) async {
         await insertSite(db, 'a', 'Baner');
         await insertWorkNote(db, 'n', siteId: 'a');
       },
     );
     await tapText(tester, 'Slab cast');
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tapVisible(tester, find.byTooltip(app.l10n.delete));
     await tapText(tester, app.l10n.undo);
     await tapText(tester, 'Slab cast');
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tapVisible(tester, find.byTooltip(app.l10n.delete));
     await tester.drag(find.byType(SnackBar), const Offset(0, 150));
     await tester.pumpAndSettle();
@@ -77,6 +83,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Slab cast');
     await tapVisible(tester, find.text(labels.save));
     await tapText(tester, 'Slab cast');
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
     await tester.enterText(find.byType(TextField), 'Curing started');
     await tapVisible(tester, find.text(labels.save));
     expect(find.text('Curing started'), findsOneWidget);

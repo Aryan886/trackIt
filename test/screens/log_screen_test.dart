@@ -4,6 +4,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/models/entry_kind.dart';
 import 'package:trackit/screens/add_grid.dart';
 import 'package:trackit/screens/day_page.dart';
+import 'package:trackit/screens/payment_form.dart';
 import 'package:trackit/widgets/day_section.dart';
 import 'package:trackit/screens/site_form.dart';
 import 'package:trackit/widgets/pick_list_form.dart';
@@ -90,78 +91,22 @@ void main() {
     });
   });
 
-  group('date selector', () {
+  group('today line', () {
     Future<void> oneSite(Database db) => insertSite(db, 'a', 'Kothrud');
-    Finder dateText(String text) =>
-        find.descendant(of: find.byKey(DayPage.dateSelectorKey), matching: find.text(text));
 
-    testWidgets('defaults to today', (tester) async {
-      await pumpApp(tester, seed: oneSite);
-      expect(dateText('Sat, 26 Dec 2026'), findsOneWidget);
-    });
-
-    testWidgets('the back arrow steps to yesterday without asking', (tester) async {
-      await pumpApp(tester, seed: oneSite);
-      await tester.tap(find.byKey(DayPage.previousDayKey));
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(dateText('Fri, 25 Dec 2026'), findsOneWidget);
-    });
-
-    testWidgets('stepping into the future asks first; cancel keeps the date', (tester) async {
+    testWidgets('shows today and offers no date selector', (tester) async {
       final app = await pumpApp(tester, seed: oneSite);
-      await tester.tap(find.byKey(DayPage.nextDayKey));
-      await tester.pumpAndSettle();
-      expect(find.text(app.l10n.futureDateTitle), findsOneWidget);
-
-      await tester.tap(find.text(app.l10n.cancel));
-      await tester.pumpAndSettle();
-      expect(dateText('Sat, 26 Dec 2026'), findsOneWidget);
+      expect(find.text(app.l10n.todayLine('Sat, 26 Dec 2026')), findsOneWidget);
+      expect(find.byType(IconButton).hitTestable(), findsNothing);
     });
 
-    testWidgets('confirming a future date moves to it', (tester) async {
-      final app = await pumpApp(tester, seed: oneSite);
-      await tester.tap(find.byKey(DayPage.nextDayKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(app.l10n.futureDateConfirm));
-      await tester.pumpAndSettle();
-      expect(dateText('Sun, 27 Dec 2026'), findsOneWidget);
-    });
-
-    testWidgets('moving back to today from the future does not ask', (tester) async {
-      final app = await pumpApp(tester, seed: oneSite);
-      await tester.tap(find.byKey(DayPage.nextDayKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(app.l10n.futureDateConfirm));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(DayPage.previousDayKey));
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(dateText('Sat, 26 Dec 2026'), findsOneWidget);
-    });
-
-    testWidgets('coming back after midnight moves to the new today without asking', (tester) async {
+    testWidgets('coming back after midnight shows the new today', (tester) async {
       final app = await pumpApp(tester, seed: oneSite);
       app.clock.now = DateTime(2026, 12, 27, 0, 5);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
       await tester.pumpAndSettle();
-      expect(dateText('Sun, 27 Dec 2026'), findsOneWidget);
-
-      // The new today is not a future date.
-      await tester.tap(find.byKey(DayPage.previousDayKey));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(DayPage.nextDayKey));
-      await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsNothing);
-      expect(dateText('Sun, 27 Dec 2026'), findsOneWidget);
-    });
-
-    testWidgets('tapping the date opens a calendar', (tester) async {
-      await pumpApp(tester, seed: oneSite);
-      await tester.tap(find.byKey(DayPage.dateSelectorKey));
-      await tester.pumpAndSettle();
-      expect(find.byType(DatePickerDialog), findsOneWidget);
+      expect(find.text(app.l10n.todayLine('Sun, 27 Dec 2026')), findsOneWidget);
     });
   });
 
@@ -186,21 +131,47 @@ void main() {
       expect(tops, [...tops]..sort());
     });
 
-    testWidgets('headers show the day\'s counts; empty sections are one line', (tester) async {
+    testWidgets('headers show today\'s counts; every section starts collapsed', (tester) async {
       await pumpApp(tester, seed: siteWithEntries);
       expect(countIn(EntryKind.payments, 2), findsOneWidget);
-      expect(body(EntryKind.payments), findsOneWidget);
-      for (final kind in EntryKind.values.where((k) => k != EntryKind.payments)) {
-        expect(countIn(kind, 0), findsOneWidget, reason: kind.name);
+      for (final kind in EntryKind.values) {
+        if (kind != EntryKind.payments) expect(countIn(kind, 0), findsOneWidget, reason: kind.name);
         expect(body(kind), findsNothing, reason: kind.name);
       }
     });
 
-    testWidgets('counts follow the selected date', (tester) async {
+    testWidgets('tapping a header opens its section; tapping again closes it', (tester) async {
       await pumpApp(tester, seed: siteWithEntries);
-      await tester.tap(find.byKey(DayPage.previousDayKey));
+      await tapVisible(tester, header(EntryKind.payments));
+      expect(body(EntryKind.payments), findsOneWidget);
+      await tapVisible(tester, header(EntryKind.payments));
+      expect(body(EntryKind.payments), findsNothing);
+    });
+
+    testWidgets('an empty section does not open', (tester) async {
+      await pumpApp(tester, seed: siteWithEntries);
+      await tapVisible(tester, header(EntryKind.bills));
+      expect(body(EntryKind.bills), findsNothing);
+    });
+
+    testWidgets('an opened section stays open after leaving the Log tab', (tester) async {
+      final app = await pumpApp(tester, seed: siteWithEntries);
+      await tapVisible(tester, header(EntryKind.payments));
+      await tapVisible(tester, navTab(app.l10n.navOverview));
+      await tapVisible(tester, navTab(app.l10n.navLog));
+      expect(body(EntryKind.payments), findsOneWidget);
+    });
+
+    testWidgets('saving an entry opens its section, which still closes on a tap', (tester) async {
+      final app = await pumpApp(tester, seed: siteWithEntries);
+      await tapVisible(tester, find.byKey(DayPage.addButtonKey));
+      await tapVisible(tester, find.text(app.l10n.addPayment));
+      await tester.enterText(find.byKey(PaymentForm.payeeKey), 'Tea stall');
       await tester.pumpAndSettle();
-      expect(countIn(EntryKind.payments, 0), findsOneWidget);
+      await tester.enterText(find.byKey(PaymentForm.amountKey), '60');
+      await tapVisible(tester, find.byKey(PaymentForm.saveKey));
+      expect(body(EntryKind.payments), findsOneWidget);
+      await tapVisible(tester, header(EntryKind.payments));
       expect(body(EntryKind.payments), findsNothing);
     });
   });
