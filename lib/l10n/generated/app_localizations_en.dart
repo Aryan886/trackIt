@@ -591,4 +591,61 @@ class AppLocalizationsEn extends AppLocalizations {
   String pendingRowDate(String date, String details) {
     return '$date · $details';
   }
+
+  @override
+  String get payeeLabel => 'Paid to';
+
+  @override
+  String get payeeHint => 'Contractor, vendor or any name';
+
+  @override
+  String get payeeRequired => 'Enter who was paid';
+
+  @override
+  String get payeeAmbiguous =>
+      'A contractor and a vendor share this name. Pick one from the list.';
+
+  @override
+  String get payeeContractor => 'Contractor';
+
+  @override
+  String get payeeVendor => 'Vendor';
+
+  @override
+  String get payeeEarlier => 'Used before';
+
+  @override
+  String get amountLabel => 'Amount (₹)';
+
+  @override
+  String get amountError => 'Enter an amount above 0';
+
+  @override
+  String get modeLabel => 'Mode';
+
+  @override
+  String get modeCash => 'Cash';
+
+  @override
+  String get modeUpi => 'UPI';
+
+  @override
+  String get modeCheque => 'Cheque';
+
+  @override
+  String get modeBank => 'Bank transfer';
+
+  @override
+  String get paymentNotesLabel => 'Notes (optional)';
+
+  @override
+  String get paymentNotesHint => 'Cheque or UTR number';
+
+  @override
+  String get editPayment => 'Edit payment';
+
+  @override
+  String paymentRowTitle(String payee, String amount) {
+    return '$payee · $amount';
+  }
 }

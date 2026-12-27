@@ -15,6 +15,7 @@ import 'labour_repository.dart';
 import 'last_used.dart';
 import 'material_logs_repository.dart';
 import 'materials_repository.dart';
+import 'payments_repository.dart';
 import 'quotations_repository.dart';
 import 'sites_repository.dart';
 import 'trades_repository.dart';
@@ -93,6 +94,10 @@ final materialLogsRepositoryProvider = Provider<MaterialLogsRepository>(
 
 final quotationsRepositoryProvider = Provider<QuotationsRepository>(
   (ref) => QuotationsRepository(ref.watch(databaseProvider), clock: ref.watch(clockProvider)),
+);
+
+final paymentsRepositoryProvider = Provider<PaymentsRepository>(
+  (ref) => PaymentsRepository(ref.watch(databaseProvider), clock: ref.watch(clockProvider)),
 );
 
 /// Where entry photos come from. Tests override it with fakes.

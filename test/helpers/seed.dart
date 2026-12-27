@@ -14,10 +14,12 @@ Future<void> insertSite(Database db, String id, String name,
   });
 }
 
-Future<void> insertPayment(Database db, String id, {required String siteId, String date = seedDate}) {
+/// A cash payment of Rs 1 to the typed name [payeeName].
+Future<void> insertPayment(Database db, String id,
+    {required String siteId, String date = seedDate, String payeeName = 'Tea stall'}) {
   return db.insert('payments', {
     'id': id, 'site_id': siteId, 'log_date': date, 'payee_type': 'other',
-    'payee_name': 'Tea stall', 'amount_paise': 100, 'mode': 'cash',
+    'payee_name': payeeName, 'amount_paise': 100, 'mode': 'cash',
     'created_at': 0, 'updated_at': 0,
   });
 }
