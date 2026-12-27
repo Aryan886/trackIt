@@ -9,6 +9,7 @@ import 'package:trackit/screens/site_form.dart';
 import 'package:trackit/widgets/pick_list_form.dart';
 
 import '../helpers/app_harness.dart';
+import '../helpers/manage_helpers.dart';
 
 void main() {
   setUpAll(sqfliteFfiInit);
@@ -237,8 +238,7 @@ void main() {
       final app = await pumpApp(tester, seed: oneSite);
       await tester.tap(find.byKey(DayPage.addButtonKey));
       await tester.pumpAndSettle();
-      await tester.tap(find.descendant(of: find.byType(AddGrid), matching: find.text(app.l10n.addWorkDone)));
-      await tester.pumpAndSettle();
+      await tapVisible(tester, find.descendant(of: find.byType(AddGrid), matching: find.text(app.l10n.addBill)));
       expect(find.byType(AddGrid), findsNothing);
       expect(find.text(app.l10n.comingSoon), findsOneWidget);
     });

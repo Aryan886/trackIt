@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -14,14 +12,18 @@ import '../models/entry_enums.dart';
 import '../models/local_date.dart';
 import '../models/material_log.dart';
 import '../services/pickers.dart';
+import '../models/pick_list_item.dart';
+import '../models/site.dart';
+import '../models/vendor.dart';
 import '../theme/app_theme.dart';
-import '../utils/file_types.dart';
 import '../utils/quantity.dart';
 import '../widgets/entry_form_parts.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/material_type.dart';
 import '../widgets/vendor_chips.dart';
 import 'attachment_viewer_screen.dart';
+import '../widgets/photo_strip.dart';
+import 'vendors_screen.dart';
 
 /// How an entry sheet or edit screen closed.
 enum MaterialEntryResult { saved, savedAddAnother, deleted }
@@ -135,6 +137,9 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
     } on CameraAccessDeniedException {
       _snack(l10n.cameraDenied);
     }
+  Future<void> _newVendor() async {
+    final vendor = await Navigator.push<Vendor>(context, MaterialPageRoute(builder: (_) => const VendorEditScreen()));
+    if (vendor != null && mounted) setState(() => _vendorId = vendor.id);
   }
 
   Future<void> _pickDate() async {
@@ -273,14 +278,17 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
           decoration: InputDecoration(labelText: l10n.remarksLabel, hintText: l10n.remarksHint),
         ),
         const SizedBox(height: AppSpacing.md),
+        
         FieldLabel(l10n.photosLabel),
-        _PhotoStrip(
+        PhotoStrip(
+           addKey: MaterialEntryForm.addPhotoKey,
+           removeKey: MaterialEntryForm.removeSavedPhotoKey,
           saved: _savedPhotos,
           removed: _removed,
           picked: _picked,
           onRemoveSaved: (id) => setState(() => _removed.add(id)),
           onRemove: (path) => setState(() => _picked.remove(path)),
-          onAdd: _addPhotos,
+          onAdd: (paths) => setState(() => _picked.addAll(paths)),
         ),
         const SizedBox(height: AppSpacing.s2xl),
         FilledButton(key: MaterialEntryForm.saveKey, onPressed: _saving ? null : _save, child: Text(l10n.save)),
@@ -293,138 +301,6 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
           ),
         ],
       ],
-    );
-  }
-}
-
-/// Saved photos (tap to view) and picked ones, each removable until the
-/// entry is saved, then the Add photo button.
-class _PhotoStrip extends StatelessWidget {
-  const _PhotoStrip({
-    required this.saved,
-    required this.removed,
-    required this.picked,
-    required this.onRemoveSaved,
-    required this.onRemove,
-    required this.onAdd,
-  });
-
-  final Future<List<Attachment>> saved;
-
-  /// Ids of saved photos marked for removal: hidden here.
-  final Set<String> removed;
-  final List<String> picked;
-  final ValueChanged<String> onRemoveSaved;
-  final ValueChanged<String> onRemove;
-  final VoidCallback onAdd;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    return FutureBuilder<List<Attachment>>(
-      future: saved,
-      builder: (context, snapshot) {
-        final savedPages = [
-          for (final page in snapshot.data ?? const <Attachment>[])
-            if (!removed.contains(page.id)) page,
-        ];
-        return Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            for (final page in savedPages)
-              _Removable(
-                removeKey: MaterialEntryForm.removeSavedPhotoKey(page.id),
-                tooltip: l10n.removePhoto,
-                onRemove: () => onRemoveSaved(page.id),
-                child: _Thumb(
-                  file: page.file,
-                  pdf: page.fileType == AttachmentFileType.pdf,
-                  onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(builder: (_) => AttachmentViewerScreen(attachments: savedPages)),
-                  ),
-                ),
-              ),
-            for (final path in picked)
-              _Removable(
-                tooltip: l10n.removePhoto,
-                onRemove: () => onRemove(path),
-                child: _Thumb(file: File(path), pdf: attachmentFileTypeFor(path) == AttachmentFileType.pdf),
-              ),
-            OutlinedButton.icon(
-              key: MaterialEntryForm.addPhotoKey,
-              onPressed: onAdd,
-              icon: const Icon(Icons.add_a_photo_outlined),
-              label: Text(l10n.addPhoto),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// [child] with a small remove button on its corner.
-class _Removable extends StatelessWidget {
-  const _Removable({required this.tooltip, required this.onRemove, required this.child, this.removeKey});
-
-  final String tooltip;
-  final VoidCallback onRemove;
-  final Widget child;
-  final Key? removeKey;
-
-  @override
-  Widget build(BuildContext context) {
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        child,
-        Positioned(
-          top: -AppSpacing.xs,
-          right: -AppSpacing.xs,
-          child: IconButton.filled(
-            key: removeKey,
-            tooltip: tooltip,
-            iconSize: 16,
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.close),
-            onPressed: onRemove,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Thumb extends StatelessWidget {
-  const _Thumb({required this.file, required this.pdf, this.onTap});
-
-  static const size = 64.0;
-
-  final File file;
-  final bool pdf;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget placeholder(IconData icon) => ColoredBox(
-      color: AppColors.canvasSoft,
-      child: Center(child: Icon(icon, color: AppColors.body)),
-    );
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppRadius.button),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(AppRadius.button),
-        child: SizedBox.square(
-          dimension: size,
-          child: pdf
-              ? placeholder(Icons.picture_as_pdf_outlined)
-              : Image.file(file, fit: BoxFit.cover, cacheWidth: 192, errorBuilder: (_, _, _) => placeholder(Icons.image_outlined)),
-        ),
-      ),
     );
   }
 }

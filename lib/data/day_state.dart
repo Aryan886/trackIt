@@ -6,6 +6,11 @@ import '../models/local_date.dart';
 import '../models/material_log.dart';
 import '../models/quotation.dart';
 import 'providers.dart';
+import 'work_notes_repository.dart';
+
+final workNoteProvider = FutureProvider.autoDispose.family<WorkNote?, (String, LocalDate)>(
+  (ref, day) => ref.watch(workNotesRepositoryProvider).forDay(day.$1, day.$2),
+);
 
 /// The day page's date. Starts on today each launch; not remembered.
 final selectedDateProvider = NotifierProvider<SelectedDate, LocalDate>(SelectedDate.new);
@@ -57,6 +62,9 @@ final pendingQuotationsProvider = FutureProvider<List<PendingSiteGroup>>(
 final hiddenEntriesProvider = NotifierProvider<HiddenEntries, Set<String>>(HiddenEntries.new);
 
 class HiddenEntries extends Notifier<Set<String>> {
+  // A replacement or merge must wait until the unique day slot is free.
+  Future<void>? pendingWorkDelete;
+
   @override
   Set<String> build() => const {};
 
@@ -88,6 +96,7 @@ final pendingCountProvider = Provider<int>(
 /// a ref's or container's `invalidate`.
 void refreshDay(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(dayCountsProvider);
+  invalidate(workNoteProvider);
   invalidate(dayMaterialLogsProvider);
   invalidate(dayQuotationsProvider);
   invalidate(pendingQuotationsProvider);

@@ -19,6 +19,7 @@ import 'add_quotation_screen.dart';
 import 'labour_sheet.dart';
 import 'material_log_screen.dart';
 import 'quotation_screen.dart';
+import 'work_done_screen.dart';
 
 /// One date + site: the pinned selectors and a section per entry kind.
 class DayPage extends ConsumerWidget {
@@ -35,6 +36,10 @@ class DayPage extends ConsumerWidget {
   Future<void> _openAddGrid(BuildContext context, LocalDate date, Map<EntryKind, int> counts) async {
     final kind = await AddGrid.show(context, counts);
     if (kind == null || !context.mounted) return;
+    if (kind == EntryKind.workDone) {
+      await openWorkDone(context, site, date);
+      return;
+    }
     if (kind == EntryKind.labour) {
       await LabourSheet.show(context, site.id, date);
       return;
@@ -62,8 +67,12 @@ class DayPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final date = ref.watch(selectedDateProvider);
-    final counts = ref.watch(dayCountsProvider((site.id, date))).value ?? const {};
+    final note = ref.watch(workNoteProvider((site.id, date))).value;
     final hidden = ref.watch(hiddenEntriesProvider);
+    final counts = {
+      ...?ref.watch(dayCountsProvider((site.id, date))).value,
+      if (note != null) EntryKind.workDone: hidden.contains(note.id) ? 0 : 1,
+    };
     // Entries waiting on Undo are left out of the rows and the count.
     final materials = ref
         .watch(dayMaterialLogsProvider((site.id, date)))
@@ -111,6 +120,17 @@ class DayPage extends ConsumerWidget {
                         _ => counts[kind] ?? 0,
                       },
                       body: switch (kind) {
+                        EntryKind.workDone when note != null => InkWell(
+                            onTap: () => openWorkDone(context, site, date),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (note.body.isNotEmpty) Text(note.body),
+                                if (note.photoCount > 0)
+                                  Text(AppLocalizations.of(context).photoCount(note.photoCount)),
+                              ],
+                            ),
+                          ),
                         EntryKind.labour => LabourRows(siteId: site.id, date: date),
                         EntryKind.materials when materials != null => MaterialRows(
                             entries: materials,

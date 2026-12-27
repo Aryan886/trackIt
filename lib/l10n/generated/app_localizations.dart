@@ -220,6 +220,18 @@ abstract class AppLocalizations {
   /// **'Use this date'**
   String get futureDateConfirm;
 
+  /// Prompt in the daily work note.
+  ///
+  /// In en, this message translates to:
+  /// **'What work was done?'**
+  String get workNoteHint;
+
+  /// Explains moving a work note.
+  ///
+  /// In en, this message translates to:
+  /// **'If a note already exists there, your text and photos will be added to it.'**
+  String get mergeWorkHint;
+
   /// Day page section title: the day's work note.
   ///
   /// In en, this message translates to:

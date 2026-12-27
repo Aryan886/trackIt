@@ -40,6 +40,22 @@ class AttachmentRepository {
   ) async {
     if (sources.isEmpty) return;
     final month = await _month(db, owner, id);
+    await saveWithPhotos(owner, month, sources, (transaction) async {
+      if (await _month(transaction, owner, id) != month) {
+        throw StateError('Entry month changed during import');
+      }
+      return id;
+    });
+  }
+
+  /// Import files before locking SQLite, then commit their owner and rows together.
+  Future<String> saveWithPhotos(
+    AttachmentOwner owner,
+    String month,
+    List<String> sources,
+    Future<String> Function(Transaction transaction) saveOwner, {
+    Set<String> removed = const {},
+  }) async {
     final files = <File>[];
     final rows = <Map<String, Object>>[];
     try {
@@ -57,17 +73,24 @@ class AttachmentRepository {
         rows.add({
           'id': attachmentId,
           'owner_type': owner.type,
-          'owner_id': id,
           'file_path': path,
           'file_type': type.name,
           'size_bytes': await file.length(),
           'added_at': DateTime.now().millisecondsSinceEpoch,
         });
       }
-      await db.transaction((transaction) async {
-        if (await _month(transaction, owner, id) != month) {
-          throw StateError('Entry month changed during import');
+      return await _withStagedDeletes((transaction, staged) async {
+        final id = await saveOwner(transaction);
+        for (final photoId in removed) {
+          await _removePage(
+            transaction,
+            staged,
+            photoId,
+            owner: owner,
+            ownerId: id,
+          );
         }
+        if (rows.isEmpty) return id;
         final result = await transaction.rawQuery(
           'SELECT MAX(page_order) FROM attachments WHERE $_filter',
           [owner.type, id],
@@ -76,9 +99,11 @@ class AttachmentRepository {
         for (final row in rows) {
           await transaction.insert('attachments', {
             ...row,
+            'owner_id': id,
             'page_order': next++,
           });
         }
+        return id;
       });
     } catch (_) {
       await storage.removeFiles(files);
@@ -137,63 +162,67 @@ class AttachmentRepository {
     }
   }
 
-  /// Removes one page: its file is staged first, its row deleted second,
-  /// and the file put back if the database refuses.
-  Future<void> remove(String attachmentId) async {
-    File? original;
-    File? staged;
-    try {
-      await db.transaction((transaction) async {
-        final rows = await transaction.query(
-          'attachments',
-          columns: ['file_path'],
-          where: 'id = ?',
-          whereArgs: [attachmentId],
-        );
-        if (rows.isEmpty) return;
-        final file = storage.resolve(rows.single['file_path'] as String);
-        if (await file.exists()) {
-          original = file;
-          staged = await storage.stageDelete(file);
-        }
-        await transaction.delete(
-          'attachments',
-          where: 'id = ?',
-          whereArgs: [attachmentId],
-        );
-      });
-    } catch (_) {
-      if (staged case final staged?) await staged.rename(original!.path);
-      rethrow;
-    }
-    if (staged case final staged?) await storage.removeFiles([staged]);
+  Future<void> remove(String attachmentId) {
+    return _withStagedDeletes(
+      (transaction, staged) => _removePage(transaction, staged, attachmentId),
+    );
   }
 
-  Future<void> deleteOwner(AttachmentOwner owner, String id) async {
-    // Rename on the same volume so rollback never needs another copy of a large PDF.
-    final staged = <File, File>{};
-    try {
-      await db.transaction((transaction) async {
-        final args = [owner.type, id];
-        final rows = await transaction.query(
-          'attachments',
-          columns: ['file_path'],
-          where: _filter,
-          whereArgs: args,
-        );
-        for (final row in rows) {
-          final file = storage.resolve(row['file_path'] as String);
-          if (await file.exists()) {
-            staged[file] = await storage.stageDelete(file);
-          }
+  Future<void> _removePage(
+    Transaction transaction,
+    Map<File, File> staged,
+    String attachmentId, {
+    AttachmentOwner? owner,
+    String? ownerId,
+  }) async {
+    final rows = await transaction.query(
+      'attachments',
+      where: owner == null ? 'id = ?' : 'id = ? AND $_filter',
+      whereArgs: [
+        attachmentId,
+        if (owner != null) ...[owner.type, ownerId],
+      ],
+    );
+    if (rows.isEmpty) return;
+    final file = storage.resolve(rows.single['file_path'] as String);
+    if (await file.exists()) staged[file] = await storage.stageDelete(file);
+    await transaction.delete(
+      'attachments',
+      where: 'id = ?',
+      whereArgs: [attachmentId],
+    );
+  }
+
+  Future<void> deleteOwner(AttachmentOwner owner, String id) {
+    return _withStagedDeletes((transaction, staged) async {
+      final args = [owner.type, id];
+      final rows = await transaction.query(
+        'attachments',
+        columns: ['file_path'],
+        where: _filter,
+        whereArgs: args,
+      );
+      for (final row in rows) {
+        final file = storage.resolve(row['file_path'] as String);
+        if (await file.exists()) {
+          staged[file] = await storage.stageDelete(file);
         }
-        await transaction.delete(
-          'attachments',
-          where: _filter,
-          whereArgs: args,
-        );
-        await transaction.delete(owner.table, where: 'id = ?', whereArgs: [id]);
-      });
+      }
+      await transaction.delete('attachments', where: _filter, whereArgs: args);
+      await transaction.delete(owner.table, where: 'id = ?', whereArgs: [id]);
+    });
+  }
+
+  Future<T> _withStagedDeletes<T>(
+    Future<T> Function(Transaction transaction, Map<File, File> staged) change,
+  ) async {
+    // Stage by rename so rollback doesn't need a second copy of a large PDF.
+    final staged = <File, File>{};
+    final T result;
+    try {
+      result = await db.transaction(
+        (transaction) => change(transaction, staged),
+      );
     } catch (_) {
       for (final entry in staged.entries) {
         try {
@@ -205,5 +234,6 @@ class AttachmentRepository {
       rethrow;
     }
     await storage.removeFiles(staged.values);
+    return result;
   }
 }

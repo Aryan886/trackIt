@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/data/attachment_repository.dart';
 import 'package:trackit/data/database.dart';
+import 'package:trackit/data/work_notes_repository.dart';
+import 'package:trackit/models/local_date.dart';
 import 'package:trackit/models/attachment.dart';
 import 'package:trackit/models/entry_enums.dart';
 import 'package:trackit/services/attachment_storage.dart';
@@ -36,6 +38,32 @@ void main() {
   tearDown(() async {
     await db.close();
     await root.delete(recursive: true);
+  });
+
+  test('a failed import leaves no empty photo-only note', () async {
+    final notes = WorkNotesRepository(db);
+    const date = LocalDate(2026, 2, 16);
+    await expectLater(
+      notes.save('s', date, '', attachments: repository, photos: ['missing.pdf']),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect(await notes.forDay('s', date), isNull);
+  });
+
+  test('failed photo replacement leaves the original work note and photo intact', () async {
+    final notes = WorkNotesRepository(db);
+    const date = LocalDate(2026, 2, 15);
+    await repository.add(note, 'n', ['first.jpg']);
+    final original = (await repository.list(note, 'n')).single;
+    await db.execute("CREATE TRIGGER fail BEFORE DELETE ON attachments BEGIN SELECT RAISE(ABORT,'failed'); END");
+    await expectLater(
+      notes.save('s', date, 'Changed', editingId: 'n', attachments: repository,
+          photos: ['new.jpg'], removed: {original.id}),
+      throwsA(isA<DatabaseException>()),
+    );
+    expect((await notes.forDay('s', date))!.body, 'Work');
+    expect((await repository.list(note, 'n')).single.id, original.id);
+    expect(await original.file.exists(), isTrue);
   });
 
   test('appends compressed photos and unchanged PDFs in pick order', () async {

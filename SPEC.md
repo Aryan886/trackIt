@@ -102,7 +102,7 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 
 - **One note per date + site**, free text, e.g. "Slab casting 2nd floor done, curing started".
 - Opening it again the same day edits the same note; it is written to through the day.
-- Optional progress photos, stored like other attachments.
+- A note needs text, progress photos, or both. Photos are stored like other attachments.
 
 ### Quotations
 

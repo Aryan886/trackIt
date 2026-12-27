@@ -77,6 +77,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get futureDateConfirm => 'Use this date';
 
   @override
+  String get workNoteHint => 'What work was done?';
+
+  @override
+  String get mergeWorkHint =>
+      'If a note already exists there, your text and photos will be added to it.';
+
+  @override
   String get kindWorkDone => 'Work done';
 
   @override

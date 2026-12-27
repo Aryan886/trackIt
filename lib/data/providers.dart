@@ -16,6 +16,11 @@ import 'quotations_repository.dart';
 import 'sites_repository.dart';
 import 'trades_repository.dart';
 import 'vendors_repository.dart';
+import 'work_notes_repository.dart';
+
+final workNotesRepositoryProvider = Provider<WorkNotesRepository>(
+  (ref) => WorkNotesRepository(ref.watch(databaseProvider)),
+);
 
 /// The open database. `main` overrides this with the real one; tests
 /// override it with an in-memory ffi database.
