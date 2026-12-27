@@ -11,6 +11,7 @@ class LastUsed {
   static const _siteKey = 'last_site_id';
   static const _materialTypeKey = 'last_material_type';
   static const _paymentModeKey = 'last_payment_mode';
+  static const _gstIncludedKey = 'last_gst_included';
 
   String? get siteId => _prefs.getString(_siteKey);
   Future<void> setSiteId(String id) => _prefs.setString(_siteKey, id);
@@ -23,4 +24,8 @@ class LastUsed {
   PaymentMode? get paymentMode =>
       PaymentMode.values.asNameMap()[_prefs.getString(_paymentModeKey)];
   Future<void> setPaymentMode(PaymentMode mode) => _prefs.setString(_paymentModeKey, mode.name);
+
+  /// Whether the last quotation rate included GST; false the first time.
+  bool get gstIncluded => _prefs.getBool(_gstIncludedKey) ?? false;
+  Future<void> setGstIncluded(bool included) => _prefs.setBool(_gstIncludedKey, included);
 }

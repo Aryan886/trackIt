@@ -29,4 +29,15 @@ void main() {
       expect(formatPaise(-50), '-₹0.50');
     });
   });
+
+  group('editablePaise', () {
+    test('gives every paisa back with no grouping, so an untouched field saves the same rate', () {
+      expect(editablePaise(38000), '380');
+      expect(editablePaise(125050), '1250.50');
+      expect(editablePaise(5), '0.05');
+      for (final paise in [38000, 125050, 5]) {
+        expect(parsePaise(editablePaise(paise)), paise);
+      }
+    });
+  });
 }

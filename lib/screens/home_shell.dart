@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/day_state.dart';
 import '../data/providers.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'log_screen.dart';
 import 'manage_screen.dart';
+import 'pending_screen.dart';
 import 'placeholder_screen.dart';
 
 /// The four bottom tabs, in order. Log is home.
@@ -59,6 +61,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final pending = visiblePending(ref.watch(pendingQuotationsProvider).value, ref.watch(hiddenEntriesProvider))
+            ?.fold(0, (sum, group) => sum + group.entries.length) ??
+        0;
     return Scaffold(
       body: IndexedStack(
         index: _tab.index,
@@ -68,6 +73,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               key: tab.screenKey,
               child: switch (tab) {
                 HomeTab.log => const LogScreen(),
+                HomeTab.pending => const PendingScreen(),
                 HomeTab.manage => const ManageScreen(),
                 _ => PlaceholderScreen(title: tab.label(l10n), icon: tab.icon),
               },
@@ -80,12 +86,21 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         destinations: [
           for (final tab in HomeTab.values)
             NavigationDestination(
-              icon: Icon(tab.icon),
-              selectedIcon: Icon(tab.selectedIcon),
+              icon: _badged(l10n, tab, Icon(tab.icon), pending),
+              selectedIcon: _badged(l10n, tab, Icon(tab.selectedIcon), pending),
               label: tab.label(l10n),
             ),
         ],
       ),
+    );
+  }
+
+  /// The Pending tab's icon carries the pending count; other tabs as is.
+  static Widget _badged(AppLocalizations l10n, HomeTab tab, Widget icon, int pending) {
+    if (tab != HomeTab.pending || pending == 0) return icon;
+    return Semantics(
+      label: l10n.pendingBadge(pending),
+      child: Badge(label: Text('$pending'), child: icon),
     );
   }
 }

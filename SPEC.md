@@ -112,6 +112,13 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 - **Rate details:** rate per unit + one "incl. GST" switch; transport goes in remarks.
 - **Amount** = quantity x rate, computed on screen and in exports, never stored.
 - **Rate filled later** keeps the original date and records when the rate was added.
+- **Add sheet** (S8): one sheet after the material grid: quantity, unit chips, size chips, vendor chips (None, active vendors, "+ New vendor"), remarks, then the rate with a large **Skip** beside it and the "incl. GST" switch. Rate and GST stay disabled until a vendor is picked. **Skip** saves it pending (any typed rate is dropped); **Save** needs a rate above zero.
+- **Save + add another vendor** (S8) saves and reopens the sheet for the same material, quantity, unit and size, with vendor and rate cleared.
+- **incl. GST** (S8) starts at its last-used value (off the first time), on the add sheet and the Pending fill-in sheet.
+- **Unit default** (S8): a quotation never changes its material's default unit.
+- **`rate_filled_at`** (S8) is set when the rate goes from empty to filled (on save or later), kept when a filled rate is changed, and cleared with `gst_included` when the rate is cleared. Rates are above zero.
+- **Day page rows** (S8): material with quantity and unit as the title; vendor · rate per unit · amount · incl. GST below, or a "Rate pending" tag. Tapping opens the edit screen: every field, date and site included, plus Delete with Undo. Clearing the rate there makes it pending again; picking None as vendor clears the rate.
+- **Pending tab** (S8): every pending quotation of every site, archived sites included (tagged "Archived"). Groups by site, the site with the oldest pending quotation first; rows oldest first (log date, then saved time). The tab's badge shows the count. Tapping a row opens a sheet with vendor chips, rate and "incl. GST"; Save needs a vendor and a rate.
 
 ### Contractor bills
 

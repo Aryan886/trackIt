@@ -12,10 +12,13 @@ import '../theme/app_theme.dart';
 import '../widgets/day_section.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/material_rows.dart';
+import '../widgets/quotation_rows.dart';
 import 'add_grid.dart';
 import 'add_material_screen.dart';
+import 'add_quotation_screen.dart';
 import 'labour_sheet.dart';
 import 'material_log_screen.dart';
+import 'quotation_screen.dart';
 
 /// One date + site: the pinned selectors and a section per entry kind.
 class DayPage extends ConsumerWidget {
@@ -43,6 +46,13 @@ class DayPage extends ConsumerWidget {
       );
       return;
     }
+    if (kind == EntryKind.quotations) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => AddQuotationScreen(siteId: site.id, date: date)),
+      );
+      return;
+    }
     // Each kind's form arrives with its own slice.
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -59,6 +69,11 @@ class DayPage extends ConsumerWidget {
         .watch(dayMaterialLogsProvider((site.id, date)))
         .value
         ?.where((entry) => !hidden.contains(entry.log.id))
+        .toList();
+    final quotations = ref
+        .watch(dayQuotationsProvider((site.id, date)))
+        .value
+        ?.where((entry) => !hidden.contains(entry.quotation.id))
         .toList();
     return Scaffold(
       floatingActionButton: FloatingActionButton(
@@ -90,14 +105,20 @@ class DayPage extends ConsumerWidget {
                   for (final kind in EntryKind.values)
                     DaySection(
                       kind: kind,
-                      count: kind == EntryKind.materials && materials != null
-                          ? materials.length
-                          : counts[kind] ?? 0,
+                      count: switch (kind) {
+                        EntryKind.materials when materials != null => materials.length,
+                        EntryKind.quotations when quotations != null => quotations.length,
+                        _ => counts[kind] ?? 0,
+                      },
                       body: switch (kind) {
                         EntryKind.labour => LabourRows(siteId: site.id, date: date),
                         EntryKind.materials when materials != null => MaterialRows(
                             entries: materials,
                             onOpen: (entry) => openMaterialLog(context, entry),
+                          ),
+                        EntryKind.quotations when quotations != null => QuotationRows(
+                            entries: quotations,
+                            onOpen: (entry) => openQuotation(context, entry),
                           ),
                         _ => null,
                       },

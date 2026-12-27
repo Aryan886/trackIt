@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show ProviderOrFamily;
 import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/material_log.dart';
+import '../models/quotation.dart';
 import 'providers.dart';
 
 /// The day page's date. Starts on today each launch; not remembered.
@@ -39,6 +40,18 @@ final dayMaterialLogsProvider =
   (ref, day) => ref.watch(materialLogsRepositoryProvider).forDay(day.$1, day.$2),
 );
 
+/// A site's quotations on a date, in the order saved.
+final dayQuotationsProvider =
+    FutureProvider.family<List<QuotationEntry>, (String siteId, LocalDate date)>(
+  (ref, day) => ref.watch(quotationsRepositoryProvider).forDay(day.$1, day.$2),
+);
+
+/// Every pending quotation, grouped by site, for the Pending tab. Its
+/// entry count is the tab's badge.
+final pendingQuotationsProvider = FutureProvider<List<PendingSiteGroup>>(
+  (ref) => ref.watch(quotationsRepositoryProvider).pending(),
+);
+
 /// Entries deleted while their Undo snackbar is up: hidden from the day
 /// page, still in the database until the snackbar closes.
 final hiddenEntriesProvider = NotifierProvider<HiddenEntries, Set<String>>(HiddenEntries.new);
@@ -57,4 +70,6 @@ class HiddenEntries extends Notifier<Set<String>> {
 void refreshDay(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(dayCountsProvider);
   invalidate(dayMaterialLogsProvider);
+  invalidate(dayQuotationsProvider);
+  invalidate(pendingQuotationsProvider);
 }

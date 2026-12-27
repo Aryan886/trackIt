@@ -305,5 +305,61 @@
       "quantity": {"type": "String", "example": "80"},
       "unit": {"type": "String", "example": "bags"}
     }
+  },
+  "vendorLabel": "Vendor",
+  "@vendorLabel": {"description": "Label above a quotation's vendor chips."},
+  "rateLabel": "Rate per {unit} (₹)",
+  "@rateLabel": {
+    "description": "Label of a quotation's rate field.",
+    "placeholders": {"unit": {"type": "String", "example": "bags"}}
+  },
+  "rateNeedsVendor": "Pick a vendor first",
+  "@rateNeedsVendor": {"description": "Helper under the disabled rate field until a vendor is picked."},
+  "rateError": "Enter a rate above 0, or tap Skip",
+  "@rateError": {"description": "Shown under the rate field when Save is tapped without a valid rate on the add sheet."},
+  "rateRequired": "Enter a rate above 0",
+  "@rateRequired": {"description": "Shown under the rate field when a rate is required (Pending fill-in sheet)."},
+  "vendorRequired": "Pick a vendor",
+  "@vendorRequired": {"description": "Shown when a rate is saved without a vendor on the Pending fill-in sheet."},
+  "skipRate": "Skip",
+  "@skipRate": {"description": "Large button beside the rate: saves the quotation without a rate, as pending."},
+  "gstIncluded": "Rate includes GST",
+  "@gstIncluded": {"description": "Switch on a quotation: the rate already includes GST."},
+  "gstIncludedShort": "incl. GST",
+  "@gstIncludedShort": {"description": "Shown on a quotation row when its rate includes GST."},
+  "saveAndAddAnotherVendor": "Save + add another vendor",
+  "@saveAndAddAnotherVendor": {"description": "Saves the quotation and reopens the sheet for the same need, for the next vendor's quote."},
+  "quotationSaved": "Quote saved. Add the next vendor's.",
+  "@quotationSaved": {"description": "Snackbar after Save + add another vendor."},
+  "editQuotation": "Edit quotation",
+  "@editQuotation": {"description": "Title of the screen that edits a saved quotation."},
+  "ratePending": "Rate pending",
+  "@ratePending": {"description": "Tag on a quotation that has no rate yet."},
+  "ratePerUnit": "{rate}/{unit}",
+  "@ratePerUnit": {
+    "description": "A quotation's rate per unit on its row.",
+    "placeholders": {"rate": {"type": "String", "example": "₹380.00"}, "unit": {"type": "String", "example": "bags"}}
+  },
+  "noVendorYet": "No vendor yet",
+  "@noVendorYet": {"description": "Shown on a pending quotation that has no vendor."},
+  "pendingTitle": "Pending quotations",
+  "@pendingTitle": {"description": "Title of the Pending tab."},
+  "pendingEmpty": "No pending quotations. Quotes saved with Skip show up here until their rate is filled.",
+  "@pendingEmpty": {"description": "Empty state of the Pending tab."},
+  "pendingBadge": "{count, plural, =1{1 pending quotation} other{{count} pending quotations}}",
+  "@pendingBadge": {
+    "description": "Screen-reader label for the Pending tab's badge.",
+    "placeholders": {"count": {"type": "int", "example": "3"}}
+  },
+  "archivedTag": "Archived",
+  "@archivedTag": {"description": "Tag beside an archived site's name on the Pending tab."},
+  "fillRateTitle": "Fill in rate",
+  "@fillRateTitle": {"description": "Title of the Pending tab's sheet that adds a quotation's rate."},
+  "rateFilled": "Rate saved",
+  "@rateFilled": {"description": "Snackbar after a pending quotation's rate is filled."},
+  "pendingRowDate": "{date} · {details}",
+  "@pendingRowDate": {
+    "description": "Second line of a pending quotation row: its log date, then vendor and size.",
+    "placeholders": {"date": {"type": "String", "example": "Sat, 26 Dec 2026"}, "details": {"type": "String", "example": "No vendor yet"}}
   }
 }
