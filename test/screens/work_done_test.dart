@@ -61,7 +61,7 @@ void main() {
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     await tapVisible(tester, find.text(labels.save));
-    expect(find.text(labels.photoCount(1)), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(RegExp.escape(labels.photoCount(1)))), findsOneWidget);
   });
 
   testWidgets('a photo alone can be saved, edited from the grid and reopened from the day', (tester) async {
@@ -76,7 +76,7 @@ void main() {
     await tapVisible(tester, find.text(labels.addPhoto));
     await tapText(tester, labels.photoGallery);
     await tapVisible(tester, find.text(labels.save));
-    expect(find.text(labels.photoCount(1)), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(RegExp.escape(labels.photoCount(1)))), findsOneWidget);
     await tapVisible(tester, find.byKey(DayPage.addButtonKey));
     await tapText(tester, labels.editWorkDone);
     expect(find.byTooltip(labels.removePhoto), findsOneWidget);
@@ -87,6 +87,6 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Curing started');
     await tapVisible(tester, find.text(labels.save));
     expect(find.text('Curing started'), findsOneWidget);
-    expect(find.text(labels.photoCount(1)), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp(RegExp.escape(labels.photoCount(1)))), findsOneWidget);
   });
 }

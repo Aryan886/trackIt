@@ -70,15 +70,42 @@ Future<AppHarness> openOverview(WidgetTester tester, {Future<void> Function(Data
   return app;
 }
 
-/// Opens filter [button] and picks the option labelled [option].
-Future<void> pickFilter(WidgetTester tester, Key button, String option) async {
+/// Scrolls the one-line filter bar to [button] and opens its sheet.
+Future<void> openFilter(WidgetTester tester, Key button) async {
+  await tester.ensureVisible(find.byKey(button));
+  await tester.pumpAndSettle();
   await tester.tap(find.byKey(button));
   await tester.pumpAndSettle();
+}
+
+/// Opens filter [button] and picks the option labelled [option].
+Future<void> pickFilter(WidgetTester tester, Key button, String option) async {
+  await openFilter(tester, button);
   await tester.tap(find.widgetWithText(ListTile, option));
   await tester.pumpAndSettle();
 }
 
 double top(WidgetTester tester, Finder finder) => tester.getTopLeft(finder).dy;
+
+/// The collapsed totals card's one line.
+String summaryText(WidgetTester tester) => tester.widget<Text>(find.byKey(OverviewScreen.totalsSummaryKey)).data!;
+
+/// Expands the totals card, which starts collapsed.
+Future<void> openTotals(WidgetTester tester, AppHarness app) async {
+  await tester.tap(find.text(app.l10n.overviewTotals));
+  await tester.pumpAndSettle();
+}
+
+/// The totals card shows [name] with [figure] to its right, in the same row.
+void expectTotal(WidgetTester tester, String name, String figure) {
+  final nameFinder = inTotals(find.text(name));
+  expect(nameFinder, findsOneWidget, reason: name);
+  final row = find.ancestor(of: nameFinder, matching: find.byType(Row)).first;
+  final figureFinder = find.descendant(of: row, matching: find.text(figure));
+  expect(figureFinder, findsOneWidget, reason: '$name: $figure');
+  expect(tester.getTopLeft(figureFinder).dy, moreOrLessEquals(tester.getTopLeft(nameFinder).dy, epsilon: 1));
+  expect(tester.getCenter(figureFinder).dx, greaterThan(tester.getCenter(nameFinder).dx));
+}
 
 void main() {
   setUpAll(sqfliteFfiInit);
@@ -106,28 +133,46 @@ void main() {
   testWidgets('totals add up the range per kind, received apart from used', (tester) async {
     final app = await openOverview(tester);
     final l10n = app.l10n;
+    await openTotals(tester, app);
 
-    expect(inTotals(find.text(l10n.materialTotalLine('Cement', l10n.materialTypeReceived, '50', 'bags'))), findsOneWidget);
-    expect(inTotals(find.text(l10n.materialTotalLine('Cement', l10n.materialTypeUsed, '30', 'bags'))), findsOneWidget);
-    expect(inTotals(find.text(l10n.labourTotalLine('Mason', 7))), findsOneWidget);
-    expect(inTotals(find.text(l10n.billsTotalLine(2, formatPaise(500000)))), findsOneWidget);
+    expectTotal(tester, l10n.materialTotalName('Cement', l10n.materialTypeReceived), '50 bags');
+    expectTotal(tester, l10n.materialTotalName('Cement', l10n.materialTypeUsed), '30 bags');
+    expectTotal(tester, 'Mason', l10n.workerDays(7));
+    expectTotal(tester, l10n.billCount(2), formatPaise(500000));
     expect(inTotals(find.text(l10n.billsWithoutAmount(1))), findsOneWidget);
-    expect(inTotals(find.text(l10n.payeeTotalLine('Ramesh Patil', formatPaise(500000)))), findsOneWidget);
-    expect(inTotals(find.text(l10n.payeeTotalLine('Tea stall', formatPaise(6000)))), findsOneWidget);
-    expect(inTotals(find.text(l10n.paymentsTotalLine(formatPaise(506000)))), findsOneWidget);
+    expectTotal(tester, 'Ramesh Patil', formatPaise(500000));
+    expectTotal(tester, 'Tea stall', formatPaise(6000));
+    expectTotal(tester, l10n.totalPaid, formatPaise(506000));
   });
 
-  testWidgets('the totals card collapses and opens again', (tester) async {
+  testWidgets('the totals card opens collapsed on one summary line and expands to every line', (tester) async {
     final app = await openOverview(tester);
-    final line = inTotals(find.text(app.l10n.labourTotalLine('Mason', 7)));
+    final l10n = app.l10n;
+    final summary = find.byKey(OverviewScreen.totalsSummaryKey);
+    final masonLine = inTotals(find.text(l10n.workerDays(7)));
 
-    await tester.tap(find.text(app.l10n.overviewTotals));
-    await tester.pumpAndSettle();
-    expect(line, findsNothing);
+    expect(masonLine, findsNothing);
+    final text = summaryText(tester);
+    expect(text, contains(l10n.summaryMaterials(1)));
+    expect(text, contains(l10n.summaryWorkerDays(7)));
+    expect(text, contains(l10n.summaryBilled(formatPaise(500000))));
+    expect(text, contains(l10n.summaryPaid(formatPaise(506000))));
 
-    await tester.tap(find.text(app.l10n.overviewTotals));
+    await openTotals(tester, app);
+    expect(masonLine, findsOneWidget);
+    expect(summary, findsNothing);
+
+    await tester.tap(find.text(l10n.overviewTotals));
     await tester.pumpAndSettle();
-    expect(line, findsOneWidget);
+    expect(masonLine, findsNothing);
+  });
+
+  testWidgets('the summary leaves out kinds the filter hides', (tester) async {
+    final app = await openOverview(tester);
+    final l10n = app.l10n;
+    await pickFilter(tester, OverviewScreen.kindFilterKey, l10n.kindLabour);
+
+    expect(summaryText(tester), l10n.summaryWorkerDays(7));
   });
 
   testWidgets('a site and a kind combine; one site hides the site subheaders', (tester) async {
@@ -140,7 +185,8 @@ void main() {
     expect(find.byKey(PaymentRows.rowKey('ramesh-k')), findsOneWidget);
     expect(find.byKey(PaymentRows.rowKey('ramesh-b')), findsNothing);
     expect(find.byKey(OverviewScreen.siteHeaderKey(const LocalDate(2026, 12, 26), 'k')), findsNothing);
-    expect(inTotals(find.text(app.l10n.payeeTotalLine('Ramesh Patil', formatPaise(250000)))), findsOneWidget);
+    await openTotals(tester, app);
+    expectTotal(tester, 'Ramesh Patil', formatPaise(250000));
     expect(inTotals(find.textContaining('Cement')), findsNothing);
     expect(inTotals(find.textContaining('Mason')), findsNothing);
   });
@@ -152,7 +198,7 @@ void main() {
 
     expect(inOverview(find.text(app.l10n.rangeToday)), findsOneWidget);
     expect(find.byKey(OverviewScreen.dateHeaderKey(const LocalDate(2026, 12, 20))), findsNothing);
-    expect(inTotals(find.text(app.l10n.labourTotalLine('Mason', 3))), findsOneWidget);
+    expect(summaryText(tester), contains(app.l10n.summaryWorkerDays(3)));
   });
 
   testWidgets('This week runs Monday to Sunday, so last Sunday is left out', (tester) async {
@@ -167,8 +213,7 @@ void main() {
   testWidgets('the site filter lists archived sites tagged after active ones', (tester) async {
     final app = await openOverview(tester);
 
-    await tester.tap(find.byKey(OverviewScreen.siteFilterKey));
-    await tester.pumpAndSettle();
+    await openFilter(tester, OverviewScreen.siteFilterKey);
 
     final wakad = find.widgetWithText(ListTile, 'Wakad');
     expect(find.descendant(of: wakad, matching: find.text(app.l10n.archivedTag)), findsOneWidget);
@@ -185,7 +230,6 @@ void main() {
 
   testWidgets('tapping a payment opens its edit screen; delete hides it from rows and totals until Undo', (tester) async {
     final app = await openOverview(tester);
-    final teaTotal = inTotals(find.text(app.l10n.payeeTotalLine('Tea stall', formatPaise(6000))));
 
     await tester.tap(find.byKey(PaymentRows.rowKey('tea')));
     await tester.pumpAndSettle();
@@ -194,13 +238,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(PaymentRows.rowKey('tea')), findsNothing);
-    expect(teaTotal, findsNothing);
-    expect(inTotals(find.text(app.l10n.paymentsTotalLine(formatPaise(500000)))), findsOneWidget);
+    expect(summaryText(tester), contains(app.l10n.summaryPaid(formatPaise(500000))));
 
     await tester.tap(find.text(app.l10n.undo));
     await tester.pumpAndSettle();
     expect(find.byKey(PaymentRows.rowKey('tea')), findsOneWidget);
-    expect(teaTotal, findsOneWidget);
+    expect(summaryText(tester), contains(app.l10n.summaryPaid(formatPaise(506000))));
   });
 
   testWidgets('a delete left alone never shows the entry again while the Overview reloads', (tester) async {
@@ -246,10 +289,27 @@ void main() {
     }
   });
 
-  testWidgets('labour saved from the Overview updates its totals, and can be moved there', (tester) async {
+  testWidgets('labour is one line of chips with no Move icon; its sheet still moves a trade', (tester) async {
+    final app = await openOverview(tester, seed: (db) async {
+      await monthOfEntries(db);
+      await insertLabour(db, 'helper-b', siteId: 'b', date: today, tradeId: 'Helper', count: 2);
+    });
+    final mason = find.text(app.l10n.labourCount('Mason', 3));
+    final helper = find.text(app.l10n.labourCount('Helper', 2));
+
+    expect(top(tester, mason), top(tester, helper));
+    expect(find.byTooltip(app.l10n.moveLabour('Mason')), findsNothing);
+
+    await tester.tap(helper);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(app.l10n.moveLabour('Helper')));
+    await tester.pumpAndSettle();
+    expect(find.descendant(of: find.byType(AlertDialog), matching: find.text(app.l10n.move)), findsOneWidget);
+  });
+
+  testWidgets('labour saved from the Overview updates its totals', (tester) async {
     final app = await openOverview(tester);
     await pickFilter(tester, OverviewScreen.rangeFilterKey, app.l10n.rangeToday);
-    expect(find.byKey(OverviewScreen.moveLabourKey('b', const LocalDate(2026, 12, 26), 'Mason')), findsOneWidget);
 
     await tester.tap(find.text(app.l10n.labourCount('Mason', 3)));
     await tester.pumpAndSettle();
@@ -258,13 +318,12 @@ void main() {
     await tester.tap(find.text(app.l10n.save));
     await tester.pumpAndSettle();
 
-    expect(inTotals(find.text(app.l10n.labourTotalLine('Mason', 5))), findsOneWidget);
+    expect(summaryText(tester), contains(app.l10n.summaryWorkerDays(5)));
   });
 
   testWidgets('kind filter offers every kind', (tester) async {
     final app = await openOverview(tester);
-    await tester.tap(find.byKey(OverviewScreen.kindFilterKey));
-    await tester.pumpAndSettle();
+    await openFilter(tester, OverviewScreen.kindFilterKey);
     for (final label in [app.l10n.allKinds, app.l10n.kindWorkDone, app.l10n.kindLabour, app.l10n.kindMaterials,
         app.l10n.kindQuotations, app.l10n.kindBills, app.l10n.kindPayments]) {
       expect(find.widgetWithText(ListTile, label), findsOneWidget);

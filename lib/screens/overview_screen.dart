@@ -11,14 +11,14 @@ import '../models/date_range.dart';
 import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/site.dart';
-import '../models/trade.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../utils/money.dart';
 import '../utils/quantity.dart';
 import '../widgets/bill_row.dart';
-import '../widgets/day_section.dart' show kindTitle;
+import '../widgets/day_section.dart' show KindLabel, kindTitle;
 import '../widgets/empty_state.dart';
+import '../widgets/labour_chips.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/material_rows.dart';
 import '../widgets/material_type.dart';
@@ -29,7 +29,6 @@ import '../widgets/work_note_row.dart';
 import 'bill_screen.dart';
 import 'labour_sheet.dart';
 import 'material_log_screen.dart';
-import 'move_labour_dialog.dart';
 import 'payment_screen.dart';
 import 'quotation_screen.dart';
 import 'work_done_screen.dart';
@@ -44,9 +43,8 @@ class OverviewScreen extends ConsumerWidget {
   static const siteFilterKey = ValueKey('overview-site');
   static const kindFilterKey = ValueKey('overview-kind');
   static const totalsKey = ValueKey('overview-totals');
+  static const totalsSummaryKey = ValueKey('overview-totals-summary');
   static ValueKey<String> dateHeaderKey(LocalDate date) => ValueKey('overview-date-$date');
-  static ValueKey<String> moveLabourKey(String siteId, LocalDate date, String tradeId) =>
-      ValueKey('overview-move-$siteId-$date-$tradeId');
   static ValueKey<String> siteHeaderKey(LocalDate date, String siteId) => ValueKey('overview-site-$date-$siteId');
 
   @override
@@ -85,8 +83,7 @@ class OverviewScreen extends ConsumerWidget {
   }
 }
 
-/// The totals card, then a date header per date and each site's entries,
-/// built as they scroll into view.
+/// The totals card, then one card per date, built as they scroll into view.
 class _EntriesList extends StatelessWidget {
   const _EntriesList({required this.days, required this.totals, required this.oneSite});
 
@@ -99,13 +96,7 @@ class _EntriesList extends StatelessWidget {
     final totals = this.totals;
     final items = <Widget Function()>[
       if (totals != null && !totals.isEmpty) () => _TotalsCard(totals: totals),
-      for (final day in days) ...[
-        () => _DateHeader(date: day.date),
-        for (final siteDay in day.sites) ...[
-          if (!oneSite) () => _SiteHeader(siteDay: siteDay),
-          () => _SiteDayEntries(siteDay: siteDay),
-        ],
-      ],
+      for (final day in days) () => _DayCard(day: day, oneSite: oneSite),
     ];
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: AppSpacing.s2xl),
@@ -127,11 +118,11 @@ class _FilterBar extends ConsumerWidget {
     final notifier = ref.read(overviewChoiceProvider.notifier);
     final custom = choice.custom;
     final siteName = sites.where((site) => site.id == choice.siteId).firstOrNull?.name;
-    return Padding(
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.xs),
-      child: Wrap(
+      child: Row(
         spacing: AppSpacing.xs,
-        runSpacing: AppSpacing.xs,
         children: [
           _FilterButton(
             key: OverviewScreen.rangeFilterKey,
@@ -241,8 +232,11 @@ Future<_Picked<T>?> _pickOne<T>(
   );
 }
 
+/// A compact filter button; a long label (a site name) is cut with "…".
 class _FilterButton extends StatelessWidget {
   const _FilterButton({super.key, required this.icon, required this.label, required this.onPressed});
+
+  static const maxLabelWidth = 120.0;
 
   final IconData icon;
   final String label;
@@ -252,36 +246,64 @@ class _FilterButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return OutlinedButton.icon(
       onPressed: onPressed,
-      icon: Icon(icon, size: 18),
+      style: OutlinedButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      ),
+      icon: Icon(icon, size: 16),
       label: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
-          const Icon(Icons.expand_more, size: 18),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: maxLabelWidth),
+            child: Text(label, overflow: TextOverflow.ellipsis, maxLines: 1),
+          ),
+          const Icon(Icons.expand_more, size: 16),
         ],
       ),
     );
   }
 }
 
-/// The range's totals, one block per kind that has any. Starts open.
-class _TotalsCard extends StatelessWidget {
+/// The range's totals. Starts collapsed on one summary line, one figure per
+/// kind; opened, one block per kind with names left and bold figures right.
+class _TotalsCard extends StatefulWidget {
   const _TotalsCard({required this.totals});
 
   final OverviewTotals totals;
 
   @override
+  State<_TotalsCard> createState() => _TotalsCardState();
+}
+
+class _TotalsCardState extends State<_TotalsCard> {
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final body = textTheme.bodyMedium?.copyWith(color: AppColors.body);
-    Widget block(EntryKind kind, List<String> lines) => Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Column(
+    final totals = widget.totals;
+    final name = textTheme.bodyMedium?.copyWith(color: AppColors.body);
+    final figure = textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600);
+    Widget line(String label, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(kindTitle(l10n, kind), style: textTheme.labelMedium?.copyWith(color: AppColors.mute)),
-          for (final line in lines) Text(line, style: body),
+          Expanded(child: Text(label, style: name)),
+          const SizedBox(width: AppSpacing.md),
+          Text(value, style: figure, textAlign: TextAlign.end),
+        ],
+      ),
+    );
+    Widget block(EntryKind kind, List<Widget> lines) => Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          KindLabel(kind: kind),
+          ...lines,
         ],
       ),
     );
@@ -290,34 +312,42 @@ class _TotalsCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         key: OverviewScreen.totalsKey,
-        initiallyExpanded: true,
+        onExpansionChanged: (open) => setState(() => _open = open),
         title: Text(l10n.overviewTotals, style: textTheme.titleMedium),
+        subtitle: _open
+            ? null
+            : Text(
+                _summaryLine(l10n, totals),
+                key: OverviewScreen.totalsSummaryKey,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: figure,
+              ),
         childrenPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
         expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (totals.materials.isNotEmpty)
             block(EntryKind.materials, [
               for (final total in totals.materials)
-                l10n.materialTotalLine(
-                  total.materialName,
-                  materialTypeLabel(l10n, total.type),
-                  formatQuantity(total.quantity),
-                  total.unit,
+                line(
+                  l10n.materialTotalName(total.materialName, materialTypeLabel(l10n, total.type)),
+                  l10n.quantityWithUnit(formatQuantity(total.quantity), total.unit),
                 ),
             ]),
           if (totals.labour.isNotEmpty)
             block(EntryKind.labour, [
-              for (final total in totals.labour) l10n.labourTotalLine(total.tradeName, total.workerDays),
+              for (final total in totals.labour) line(total.tradeName, l10n.workerDays(total.workerDays)),
             ]),
           if (totals.billCount > 0)
             block(EntryKind.bills, [
-              l10n.billsTotalLine(totals.billCount, formatPaise(totals.billsPaise)),
-              if (totals.billsWithoutAmount > 0) l10n.billsWithoutAmount(totals.billsWithoutAmount),
+              line(l10n.billCount(totals.billCount), formatPaise(totals.billsPaise)),
+              if (totals.billsWithoutAmount > 0)
+                Text(l10n.billsWithoutAmount(totals.billsWithoutAmount), style: textTheme.bodySmall),
             ]),
           if (totals.payees.isNotEmpty)
             block(EntryKind.payments, [
-              for (final payee in totals.payees) l10n.payeeTotalLine(payee.name, formatPaise(payee.amountPaise)),
-              l10n.paymentsTotalLine(formatPaise(totals.paymentsPaise)),
+              for (final payee in totals.payees) line(payee.name, formatPaise(payee.amountPaise)),
+              line(l10n.totalPaid, formatPaise(totals.paymentsPaise)),
             ]),
         ],
       ),
@@ -325,17 +355,54 @@ class _TotalsCard extends StatelessWidget {
   }
 }
 
-class _DateHeader extends StatelessWidget {
-  const _DateHeader({required this.date});
+/// "6 materials · 10 worker-days · ₹1,20,000.00 billed · ₹80,000.00 paid",
+/// leaving out kinds with nothing in the range.
+String _summaryLine(AppLocalizations l10n, OverviewTotals totals) {
+  final summary = totals.summary;
+  return [
+    if (totals.materials.isNotEmpty) l10n.summaryMaterials(summary.materialCount),
+    if (totals.labour.isNotEmpty) l10n.summaryWorkerDays(summary.workerDays),
+    if (totals.billCount > 0) l10n.summaryBilled(formatPaise(summary.billedPaise)),
+    if (totals.payees.isNotEmpty) l10n.summaryPaid(formatPaise(summary.paidPaise)),
+  ].join(' · ');
+}
 
-  final LocalDate date;
+/// One date: the date in a soft header strip, then each site's entries,
+/// a hairline between sites.
+class _DayCard extends StatelessWidget {
+  const _DayCard({required this.day, required this.oneSite});
+
+  final OverviewDay day;
+  final bool oneSite;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      key: OverviewScreen.dateHeaderKey(date),
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.lg, AppSpacing.lg, AppSpacing.xxs),
-      child: Text(formatLogDate(context, date), style: Theme.of(context).textTheme.titleMedium),
+    return Card(
+      margin: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        side: const BorderSide(color: AppColors.hairline),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ColoredBox(
+            color: AppColors.canvasSoft,
+            child: Padding(
+              key: OverviewScreen.dateHeaderKey(day.date),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+              child: Text(formatLogDate(context, day.date), style: Theme.of(context).textTheme.titleMedium),
+            ),
+          ),
+          for (final (i, siteDay) in day.sites.indexed) ...[
+            if (i > 0) const Divider(height: 1, color: AppColors.hairline),
+            if (!oneSite) _SiteHeader(siteDay: siteDay),
+            _SiteDayEntries(siteDay: siteDay),
+          ],
+          const SizedBox(height: AppSpacing.md),
+        ],
+      ),
     );
   }
 }
@@ -350,7 +417,7 @@ class _SiteHeader extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     return Padding(
       key: OverviewScreen.siteHeaderKey(siteDay.date, siteDay.site.id),
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, 0),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
       child: Row(
         children: [
           const Icon(Icons.location_on_outlined, size: 18, color: AppColors.body),
@@ -380,8 +447,6 @@ class _SiteDayEntries extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final textTheme = Theme.of(context).textTheme;
     final site = siteDay.site;
     final date = siteDay.date;
     final note = siteDay.workNote;
@@ -389,28 +454,9 @@ class _SiteDayEntries extends StatelessWidget {
       if (note != null)
         EntryKind.workDone: WorkNoteRow(note: note, onTap: () => openWorkDone(context, site, date, view: true)),
       if (siteDay.labour.isNotEmpty)
-        EntryKind.labour: Column(
-          children: [
-            for (final line in siteDay.labour)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.labourCount(line.tradeName, line.count)),
-                trailing: IconButton(
-                  key: OverviewScreen.moveLabourKey(site.id, date, line.tradeId),
-                  tooltip: l10n.moveLabour(line.tradeName),
-                  icon: const Icon(Icons.drive_file_move_outline),
-                  onPressed: () => showDialog<void>(
-                    context: context,
-                    builder: (context) => MoveLabourDialog(
-                      siteId: site.id,
-                      date: date,
-                      trade: Trade(id: line.tradeId, name: line.tradeName),
-                    ),
-                  ),
-                ),
-                onTap: () => showLabourDay(context, site.id, date),
-              ),
-          ],
+        EntryKind.labour: LabourChips(
+          counts: [for (final line in siteDay.labour) (line.tradeName, line.count)],
+          onTap: () => showLabourDay(context, site.id, date),
         ),
       if (siteDay.materials.isNotEmpty)
         EntryKind.materials: MaterialRows(
@@ -443,8 +489,8 @@ class _SiteDayEntries extends StatelessWidget {
           for (final kind in EntryKind.values)
             if (bodies[kind] case final body?) ...[
               Padding(
-                padding: const EdgeInsets.only(top: AppSpacing.xs),
-                child: Text(kindTitle(l10n, kind), style: textTheme.labelMedium?.copyWith(color: AppColors.mute)),
+                padding: const EdgeInsets.only(top: AppSpacing.md),
+                child: KindLabel(kind: kind),
               ),
               body,
             ],

@@ -45,7 +45,19 @@ class OverviewTotals {
   int get paymentsPaise => payees.fold(0, (sum, payee) => sum + payee.amountPaise);
 
   bool get isEmpty => materials.isEmpty && labour.isEmpty && billCount == 0 && payees.isEmpty;
+
+  /// One figure per kind, for the collapsed Totals line.
+  TotalsSummary get summary => (
+    materialCount: {for (final total in materials) total.materialId}.length,
+    workerDays: labour.fold(0, (sum, total) => sum + total.workerDays),
+    billedPaise: billsPaise,
+    paidPaise: paymentsPaise,
+  );
 }
+
+/// The collapsed Totals line: distinct materials, all worker-days, the
+/// billed sum and the paid sum.
+typedef TotalsSummary = ({int materialCount, int workerDays, int billedPaise, int paidPaise});
 
 /// Adds up [days]. Materials follow [materialOrder] (material ids), then
 /// received, used, returned, then the order units first appear; labour

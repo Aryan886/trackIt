@@ -467,30 +467,52 @@
   "@kindFilterLabel": {"description": "Title of the Overview's kind picker sheet."},
   "overviewTotals": "Totals",
   "@overviewTotals": {"description": "Header of the Overview's collapsible totals card."},
-  "labourTotalLine": "{trade} · {days, plural, =1{1 worker-day} other{{days} worker-days}}",
-  "@labourTotalLine": {
-    "description": "One trade's worker-days over the Overview range.",
-    "placeholders": {"trade": {"type": "String", "example": "Mason"}, "days": {"type": "int", "example": "7"}}
+  "materialTotalName": "{material} · {type}",
+  "@materialTotalName": {
+    "description": "Left column of one Overview material total: the material and its type.",
+    "placeholders": {"material": {"type": "String", "example": "Cement"}, "type": {"type": "String", "example": "Received"}}
   },
-  "billsTotalLine": "{count, plural, =1{1 bill} other{{count} bills}} · {amount}",
-  "@billsTotalLine": {
-    "description": "Bill count and the sum of their amounts over the Overview range.",
-    "placeholders": {"count": {"type": "int", "example": "3"}, "amount": {"type": "String", "example": "₹6,250.50"}}
+  "quantityWithUnit": "{quantity} {unit}",
+  "@quantityWithUnit": {
+    "description": "Right column of one Overview material total.",
+    "placeholders": {"quantity": {"type": "String", "example": "50"}, "unit": {"type": "String", "example": "bags"}}
+  },
+  "workerDays": "{days, plural, =1{1 worker-day} other{{days} worker-days}}",
+  "@workerDays": {
+    "description": "Right column of one trade's Overview total.",
+    "placeholders": {"days": {"type": "int", "example": "7"}}
+  },
+  "billCount": "{count, plural, =1{1 bill} other{{count} bills}}",
+  "@billCount": {
+    "description": "Left column of the Overview bill total; the sum sits on the right.",
+    "placeholders": {"count": {"type": "int", "example": "3"}}
   },
   "billsWithoutAmount": "{count, plural, =1{1 bill has no amount} other{{count} bills have no amount}}",
   "@billsWithoutAmount": {
     "description": "Warns that the bill sum leaves out bills with no amount entered.",
     "placeholders": {"count": {"type": "int", "example": "1"}}
   },
-  "payeeTotalLine": "{payee} · {amount}",
-  "@payeeTotalLine": {
-    "description": "Money paid to one payee over the Overview range.",
-    "placeholders": {"payee": {"type": "String", "example": "Ramesh Patil"}, "amount": {"type": "String", "example": "₹5,000.00"}}
+  "totalPaid": "Total paid",
+  "@totalPaid": {"description": "Left column of the Overview's line summing every payment."},
+  "summaryMaterials": "{count, plural, =1{1 material} other{{count} materials}}",
+  "@summaryMaterials": {
+    "description": "Collapsed Overview totals: how many different materials moved in the range.",
+    "placeholders": {"count": {"type": "int", "example": "6"}}
   },
-  "paymentsTotalLine": "Total paid · {amount}",
-  "@paymentsTotalLine": {
-    "description": "Sum of every payment over the Overview range.",
-    "placeholders": {"amount": {"type": "String", "example": "₹5,060.00"}}
+  "summaryWorkerDays": "{days, plural, =1{1 worker-day} other{{days} worker-days}}",
+  "@summaryWorkerDays": {
+    "description": "Collapsed Overview totals: all worker-days in the range.",
+    "placeholders": {"days": {"type": "int", "example": "10"}}
+  },
+  "summaryBilled": "{amount} billed",
+  "@summaryBilled": {
+    "description": "Collapsed Overview totals: sum of bill amounts.",
+    "placeholders": {"amount": {"type": "String", "example": "₹1,20,000.00"}}
+  },
+  "summaryPaid": "{amount} paid",
+  "@summaryPaid": {
+    "description": "Collapsed Overview totals: sum of payments.",
+    "placeholders": {"amount": {"type": "String", "example": "₹80,000.00"}}
   },
   "overviewEmpty": "Nothing logged for these filters.",
   "@overviewEmpty": {"description": "Overview message when no entry matches the filters."}

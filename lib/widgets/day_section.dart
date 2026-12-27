@@ -14,6 +14,37 @@ String kindTitle(AppLocalizations l10n, EntryKind kind) => switch (kind) {
   EntryKind.payments => l10n.kindPayments,
 };
 
+/// The small grey icon that marks [kind] on Log and Overview.
+IconData kindIcon(EntryKind kind) => switch (kind) {
+  EntryKind.workDone => Icons.construction_outlined,
+  EntryKind.labour => Icons.groups_outlined,
+  EntryKind.materials => Icons.local_shipping_outlined,
+  EntryKind.quotations => Icons.request_quote_outlined,
+  EntryKind.bills => Icons.receipt_long_outlined,
+  EntryKind.payments => Icons.payments_outlined,
+};
+
+/// A kind's subheader on the Overview: its icon, then its title.
+class KindLabel extends StatelessWidget {
+  const KindLabel({super.key, required this.kind});
+
+  final EntryKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(kindIcon(kind), size: 16, color: AppColors.mute),
+        const SizedBox(width: AppSpacing.xxs),
+        Text(
+          kindTitle(AppLocalizations.of(context), kind),
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(color: AppColors.mute),
+        ),
+      ],
+    );
+  }
+}
+
 /// One kind's section on the Log page: a header with the count and, when
 /// [open] and there are entries, a body below it. Tapping the header calls
 /// [onToggle]; empty sections stay one line and do not open.
@@ -58,6 +89,8 @@ class DaySection extends StatelessWidget {
             ),
             child: Row(
               children: [
+                Icon(kindIcon(kind), size: 20, color: AppColors.mute),
+                const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
                     kindTitle(l10n, kind),
