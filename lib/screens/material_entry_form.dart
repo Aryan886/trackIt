@@ -16,8 +16,8 @@ import '../utils/quantity.dart';
 import '../widgets/entry_form_parts.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/material_type.dart';
-import '../widgets/vendor_chips.dart';
 import '../widgets/photo_strip.dart';
+import '../widgets/vendor_chips.dart';
 
 /// How an entry sheet or edit screen closed.
 enum MaterialEntryResult { saved, savedAddAnother, deleted }
@@ -241,11 +241,10 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
           decoration: InputDecoration(labelText: l10n.remarksLabel, hintText: l10n.remarksHint),
         ),
         const SizedBox(height: AppSpacing.md),
-        
         FieldLabel(l10n.photosLabel),
         PhotoStrip(
-           addKey: MaterialEntryForm.addPhotoKey,
-           removeKey: MaterialEntryForm.removeSavedPhotoKey,
+          addKey: MaterialEntryForm.addPhotoKey,
+          removeKey: MaterialEntryForm.removeSavedPhotoKey,
           saved: _savedPhotos,
           removed: _removed,
           picked: _picked,
