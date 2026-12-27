@@ -29,6 +29,12 @@ class LocalDate implements Comparable<LocalDate> {
   final int month;
   final int day;
 
+  /// The date [days] later (or earlier, if negative).
+  LocalDate addDays(int days) => LocalDate.fromDateTime(DateTime(year, month, day + days));
+
+  /// Local midnight at the start of this date, for date pickers and formatting.
+  DateTime toDateTime() => DateTime(year, month, day);
+
   bool isBefore(LocalDate other) => compareTo(other) < 0;
   bool isAfter(LocalDate other) => compareTo(other) > 0;
 

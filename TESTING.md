@@ -56,18 +56,13 @@ Check structure through `sqlite_master`; check rules by inserting rows and expec
 
 ### Widget
 
-Pump `TrackItApp` (or a screen) inside a `ProviderScope` that overrides the database and preferences providers with an in-memory ffi database and mock preferences; never touch the real file system. Open them inside `tester.runAsync`, since real I/O does not finish in the widget test's fake-async zone. Find widgets by the localised string read from `AppLocalizations`, not a hardcoded literal, so a copy change does not break tests. See `test/screens/home_shell_test.dart`.
+Pump the app with `pumpApp` from `test/helpers/app_harness.dart`. It overrides the database, preferences and clock with an in-memory database, mock preferences and a `TestClock` that starts on Sat 26 Dec 2026; set `app.clock.now` to move time (for example past midnight, then send `AppLifecycleState.resumed`). Never touch the real file system. The database uses `databaseFactoryFfiNoIsolate`, which runs SQLite on the test's own isolate, so the app's queries finish inside the widget test's fake-async zone and `pumpAndSettle` sees their results. The isolate-backed `databaseFactoryFfi` hangs there. Arrange data with the `seed` callback and the inserts in `test/helpers/seed.dart`. Find widgets by the localised string from `app.l10n` or by a widget's public `ValueKey`, not a hardcoded literal, so a copy change does not break tests. Formatted dates (`Sat, 26 Dec 2026`) are the exception: they are checked as literals.
 
 ```dart
-await tester.pumpWidget(ProviderScope(
-  overrides: [
-    databaseProvider.overrideWithValue(db),
-    lastUsedProvider.overrideWithValue(LastUsed(prefs)),
-  ],
-  child: const TrackItApp(),
-));
-final l10n = await AppLocalizations.delegate.load(const Locale('en'));
-await tester.tap(find.text(l10n.navManage));
+final app = await pumpApp(tester, seed: (db) => insertSite(db, 'a', 'Kothrud'));
+await tester.tap(find.byKey(DayPage.addButtonKey));
+await tester.pumpAndSettle();
+expect(find.text(app.l10n.addMaterial), findsOneWidget);
 ```
 
 ## Coverage targets
@@ -89,4 +84,4 @@ Run on the developer's Android phone (no Android 9 check needed), installed with
 
 ## Current gaps
 
-Slice 1 covers money, dates, ids, last-used preferences, the schema and wipe, and the four-tab shell. Repository rules and totals arrive with Milestone 2.
+Slice 1 covers money, dates, ids, last-used preferences, the schema and wipe, and the four-tab shell. Slice 2 adds the sites repository (duplicates, archive, reorder, delete-or-archive), per-kind day counts, the first-launch gate, the date and site selectors, the add grid and Manage > Sites. The other repositories and totals are still to come. The calendar picker is only checked to open; choosing a day from it is not tested. Last-used site across a restart is covered in two halves (saving writes the preference; launching reads it), not by relaunching one app.

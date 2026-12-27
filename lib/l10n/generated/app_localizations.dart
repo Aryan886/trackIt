@@ -130,6 +130,276 @@ abstract class AppLocalizations {
   /// **'This screen is still being built.'**
   String get placeholderMessage;
 
+  /// Button that saves a form.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// Button that closes a dialog without changing anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
+
+  /// Snackbar when a form could not be written to the database for a reason other than a field error.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save. Try again.'**
+  String get saveFailed;
+
+  /// Title when the database could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your data'**
+  String get loadErrorTitle;
+
+  /// Body when the database could not be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Close TrackIt and open it again. Your entries are still on the phone.'**
+  String get loadErrorMessage;
+
+  /// Heading of the Log tab on first launch, or when every site is archived.
+  ///
+  /// In en, this message translates to:
+  /// **'Add your first site'**
+  String get firstSiteTitle;
+
+  /// Explains why a site is needed before logging anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Every entry belongs to a site. You can add more sites later in Manage.'**
+  String get firstSiteMessage;
+
+  /// Label of the site name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Site name'**
+  String get siteNameLabel;
+
+  /// Label of the optional site address or area field.
+  ///
+  /// In en, this message translates to:
+  /// **'Location (optional)'**
+  String get siteLocationLabel;
+
+  /// Error under a name field left blank.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name'**
+  String get nameRequired;
+
+  /// Tooltip on the day page's back arrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous day'**
+  String get previousDay;
+
+  /// Tooltip on the day page's forward arrow.
+  ///
+  /// In en, this message translates to:
+  /// **'Next day'**
+  String get nextDay;
+
+  /// Dialog title when the engineer moves the day page onto a date after today.
+  ///
+  /// In en, this message translates to:
+  /// **'Log a future date?'**
+  String get futureDateTitle;
+
+  /// Dialog body for the future-date confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} hasn\'t happened yet. Entries will be saved on that date.'**
+  String futureDateMessage(String date);
+
+  /// Confirms moving the day page onto a future date.
+  ///
+  /// In en, this message translates to:
+  /// **'Use this date'**
+  String get futureDateConfirm;
+
+  /// Day page section title: the day's work note.
+  ///
+  /// In en, this message translates to:
+  /// **'Work done'**
+  String get kindWorkDone;
+
+  /// Day page section title: worker counts per trade.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour'**
+  String get kindLabour;
+
+  /// Day page section title: material received, used, returned.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials'**
+  String get kindMaterials;
+
+  /// Day page section title: rate quotes from vendors.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotations'**
+  String get kindQuotations;
+
+  /// Day page section title: contractor bills.
+  ///
+  /// In en, this message translates to:
+  /// **'Bills'**
+  String get kindBills;
+
+  /// Day page section title: money paid out.
+  ///
+  /// In en, this message translates to:
+  /// **'Payments'**
+  String get kindPayments;
+
+  /// Temporary body of a day page section that has entries (trial builds only, until entry rows are built).
+  ///
+  /// In en, this message translates to:
+  /// **'Entries will be listed here.'**
+  String get sectionEntriesSoon;
+
+  /// Tooltip on the day page's + button.
+  ///
+  /// In en, this message translates to:
+  /// **'Add entry'**
+  String get addEntry;
+
+  /// Add grid button: new material entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Material'**
+  String get addMaterial;
+
+  /// Add grid button: labour counts for the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Labour'**
+  String get addLabour;
+
+  /// Add grid button when the day already has labour counts.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit labour'**
+  String get editLabour;
+
+  /// Add grid button: the day's work note.
+  ///
+  /// In en, this message translates to:
+  /// **'Work done'**
+  String get addWorkDone;
+
+  /// Add grid button when the day already has a work note.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit work done'**
+  String get editWorkDone;
+
+  /// Add grid button: new quotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation'**
+  String get addQuotation;
+
+  /// Add grid button: new contractor bill.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill'**
+  String get addBill;
+
+  /// Add grid button: new payment.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment'**
+  String get addPayment;
+
+  /// Snackbar when an add grid button has no form yet (trial builds only).
+  ///
+  /// In en, this message translates to:
+  /// **'Not built yet. Coming in a later trial.'**
+  String get comingSoon;
+
+  /// Button that deletes a pick-list item.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get delete;
+
+  /// Button that hides a pick-list item from pickers, keeping its entries.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get archive;
+
+  /// Button that brings an archived pick-list item back into pickers.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive'**
+  String get unarchive;
+
+  /// Header of the collapsed group of archived items at the bottom of a Manage list.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived ({count})'**
+  String archivedGroup(int count);
+
+  /// Manage tab row and screen title for the sites list.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites'**
+  String get manageSites;
+
+  /// Button and screen title for adding a site.
+  ///
+  /// In en, this message translates to:
+  /// **'Add site'**
+  String get addSite;
+
+  /// Screen title for editing a site.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit site'**
+  String get editSite;
+
+  /// Manage > Sites when no site is active.
+  ///
+  /// In en, this message translates to:
+  /// **'No active sites. Add one to start logging.'**
+  String get sitesEmpty;
+
+  /// Confirm dialog title before deleting an unused pick-list item (site, material, trade, contractor, vendor).
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {name}?'**
+  String deleteItemTitle(String name);
+
+  /// Confirm dialog body before deleting an unused pick-list item.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing uses it yet. This can\'t be undone.'**
+  String get deleteItemMessage;
+
+  /// Dialog title when deleting a pick-list item that entries use.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is in use'**
+  String itemInUseTitle(String name);
+
+  /// Dialog body offering archive instead of delete for a pick-list item.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} can\'t be deleted because entries use it. Archive it to hide it from pickers. Its entries stay in the Overview and reports.'**
+  String itemInUseMessage(String name);
+
+  /// Error when a site name matches another site's, ignoring case and spaces. Archived sites count.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s already a site called {name}'**
+  String siteNameTaken(String name);
+
   /// Current attachment in the full-screen viewer.
   ///
   /// In en, this message translates to:

@@ -127,12 +127,15 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 - **Finished sites** are archived: hidden from the picker, still in the overview and exports.
 - **Delete** is allowed only when nothing uses the item; otherwise the app offers archive.
 - **Duplicates** are blocked ignoring case and spaces ("Shivaji Nagar" = "shivaji  nagar").
-- **First launch** has no sites, so the Log tab opens the Add site form before anything else.
+- **First launch** has no sites, so the Log tab opens the Add site form before anything else. The same form shows whenever no site is active (every site archived).
+- **Archived items** sit in a collapsed "Archived" group at the bottom of their Manage list and can be unarchived.
+- **Reorder** uses a drag handle at the end of each row; tapping the row opens its edit form (rename, archive, delete).
 
 ### Dates
 
-- Date defaults to today; past dates are allowed for catching up. A future date asks once to confirm.
-- The last-used site is remembered, so a normal day needs zero taps on the selectors.
+- Date defaults to today; past dates are allowed for catching up. A future date asks once to confirm: one confirm each time the engineer moves onto a future date; cancel keeps the previous date.
+- The date selector opens a calendar on tap and has ‹ › arrows to step one day back or forward.
+- The last-used site is remembered, so a normal day needs zero taps on the selectors. If it has been archived, the first active site (by sort order) is picked instead.
 - Dates are stored as local calendar dates (2026-12-26), so an entry at 11:58 pm never slips to the next day.
 
 ### Offline, storage and data loss
@@ -166,7 +169,7 @@ Bottom bar:  Log (home)            Overview            Pending              Mana
 
 ### Screens
 
-1. **Log (home): day page.** Two big selectors pinned at the top: date (defaults to today) and site (defaults to last used). Below them, one scrolling page with a section per kind in this order: Work done, Labour, Materials, Quotations, Bills, Payments. Each section header shows a count; empty sections collapse to a single line. Tapping an entry opens it.
+1. **Log (home): day page.** Two big selectors pinned at the top: date (defaults to today) and site (defaults to last used). Below them, one scrolling page with a section per kind in this order: Work done, Labour, Materials, Quotations, Bills, Payments. Each section header shows a count; empty sections collapse to a single line, and sections with entries are always open. Tapping an entry opens it.
 2. **Add grid.** The "+" button opens a sheet of six large buttons: Material, Labour, Work done, Quotation, Bill, Payment. Labour and Work done read "Edit" when that day already has one.
 3. **Add material.** A grid of large material buttons (built-in first, then custom, then "+ New material"). Tapping one opens a sheet: type chips (received / used / returned), quantity on a number pad, unit chips with the default picked, size / grade chips, supplier (received and returned only), remarks and photos. Buttons: **Save** and **Save + add another**.
 4. **Labour.** Every active trade as a row with − / + and a number field, prefilled with that day's counts. One **Save**.
@@ -226,14 +229,16 @@ CREATE TABLE contractors (
   name TEXT NOT NULL,
   trade_id TEXT REFERENCES trades(id),
   phone TEXT,
-  archived INTEGER NOT NULL DEFAULT 0
+  archived INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL   -- added in S3 (schema version 2)
 );
 
 CREATE TABLE vendors (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   phone TEXT,
-  archived INTEGER NOT NULL DEFAULT 0
+  archived INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL   -- added in S3 (schema version 2)
 );
 
 -- Entries: every one has site_id + log_date
@@ -352,6 +357,7 @@ Rules the code follows:
 - **Deleting an entry** deletes its attachment rows and files in one go. The file rule from BillBox applies: file first, database second, undo the file if the database fails.
 - **Units are stored on each entry**, not looked up from the material, so changing a material's default unit never rewrites history.
 - One `attachments` table keeps material photos, work photos and bill pages the same in code; the viewer and export need only one query.
+- **Every pick list has `sort_order`**, so all five Manage lists reorder the same way. Contractors and vendors gain the column in S3, which bumps `schemaVersion` to 2 (a trial wipe).
 - **Schema versions.** Until the release APK the database may be wiped on a schema change (the trial runs beside the paper diary). From the release APK on, every change ships as a migration.
 
 ## Export

@@ -2,9 +2,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../models/local_date.dart';
 import '../services/attachment_storage.dart';
 import 'attachment_repository.dart';
+import 'day_repository.dart';
 import 'last_used.dart';
+import 'sites_repository.dart';
 
 /// The open database. `main` overrides this with the real one; tests
 /// override it with an in-memory ffi database.
@@ -15,6 +18,31 @@ final databaseProvider = Provider<Database>(
 /// Last-used site, material type and payment mode.
 final lastUsedProvider = Provider<LastUsed>(
   (ref) => throw UnimplementedError('lastUsedProvider must be overridden'),
+);
+
+/// The wall clock. Tests override it to move time by hand.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Today's local date. The app calls [Today.refresh] when it comes back to
+/// the foreground, so a phone left open overnight moves on to the new day.
+final todayProvider = NotifierProvider<Today, LocalDate>(Today.new);
+
+class Today extends Notifier<LocalDate> {
+  @override
+  LocalDate build() => LocalDate.fromDateTime(ref.watch(clockProvider)());
+
+  void refresh() {
+    final now = LocalDate.fromDateTime(ref.read(clockProvider)());
+    if (now != state) state = now;
+  }
+}
+
+final sitesRepositoryProvider = Provider<SitesRepository>(
+  (ref) => SitesRepository(ref.watch(databaseProvider)),
+);
+
+final dayRepositoryProvider = Provider<DayRepository>(
+  (ref) => DayRepository(ref.watch(databaseProvider)),
 );
 
 final attachmentRepositoryProvider = FutureProvider<AttachmentRepository>((

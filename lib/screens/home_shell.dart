@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/providers.dart';
 import '../l10n/generated/app_localizations.dart';
+import 'log_screen.dart';
+import 'manage_screen.dart';
 import 'placeholder_screen.dart';
 
 /// The four bottom tabs, in order. Log is home.
@@ -27,15 +31,30 @@ enum HomeTab {
 }
 
 /// Bottom nav shell. Each tab keeps its state while another is shown.
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   HomeTab _tab = HomeTab.log;
+
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back in the foreground after midnight: move on to the new day.
+    _lifecycle = AppLifecycleListener(onResume: () => ref.read(todayProvider.notifier).refresh());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +66,11 @@ class _HomeShellState extends State<HomeShell> {
           for (final tab in HomeTab.values)
             KeyedSubtree(
               key: tab.screenKey,
-              child: PlaceholderScreen(title: tab.label(l10n), icon: tab.icon),
+              child: switch (tab) {
+                HomeTab.log => const LogScreen(),
+                HomeTab.manage => const ManageScreen(),
+                _ => PlaceholderScreen(title: tab.label(l10n), icon: tab.icon),
+              },
             ),
         ],
       ),
