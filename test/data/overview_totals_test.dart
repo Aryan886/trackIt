@@ -139,4 +139,24 @@ void main() {
     expect(totals.isEmpty, isTrue);
     expect((totals.billCount, totals.paymentsPaise), (0, 0));
   });
+
+  test('the summary gives one figure per kind: distinct materials, worker-days, billed and paid', () {
+    final first = siteDay(day1)
+      ..materials.addAll([
+        material('a', 'dust', MaterialLogType.received, 12, 'brass'),
+        material('b', 'dust', MaterialLogType.used, 5, 'brass'),
+        material('c', 'cement', MaterialLogType.received, 50, 'bags'),
+      ])
+      ..labour.addAll([labour('mason', 2), labour('helper', 3)])
+      ..bills.addAll([bill('x', 1000000), bill('y', null)])
+      ..payments.add(payment('p', const NamedPayee('Ramesh'), 'Ramesh', 500000));
+    final second = siteDay(day2)..labour.add(labour('mason', 4));
+
+    final summary = totalsOf([first, second]).summary;
+
+    expect(summary.materialCount, 2);
+    expect(summary.workerDays, 9);
+    expect(summary.billedPaise, 1000000);
+    expect(summary.paidPaise, 500000);
+  });
 }

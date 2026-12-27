@@ -53,6 +53,24 @@ void main() {
     expect(find.text(app.l10n.labourCount('Helper', 8)), findsOneWidget);
   });
 
+  testWidgets('the Log shows the day\'s labour as chips on one line, with no Move icon', (tester) async {
+    final app = await pumpApp(
+      tester,
+      openSections: const [EntryKind.labour],
+      seed: (db) async {
+        await insertSite(db, 'a', 'Baner');
+        await insertLabour(db, 'one', siteId: 'a', tradeId: 'Steel');
+        await insertLabour(db, 'two', siteId: 'a', tradeId: 'Tiles', count: 2);
+      },
+    );
+
+    expect(
+      tester.getTopLeft(find.text(app.l10n.labourCount('Steel', 3))).dy,
+      tester.getTopLeft(find.text(app.l10n.labourCount('Tiles', 2))).dy,
+    );
+    expect(find.byTooltip(app.l10n.moveLabour('Steel')), findsNothing);
+  });
+
   testWidgets('move a single trade to another site and merge', (tester) async {
     final app = await pumpApp(
       tester,

@@ -1323,17 +1323,29 @@ abstract class AppLocalizations {
   /// **'Totals'**
   String get overviewTotals;
 
-  /// One trade's worker-days over the Overview range.
+  /// Left column of one Overview material total: the material and its type.
   ///
   /// In en, this message translates to:
-  /// **'{trade} · {days, plural, =1{1 worker-day} other{{days} worker-days}}'**
-  String labourTotalLine(String trade, int days);
+  /// **'{material} · {type}'**
+  String materialTotalName(String material, String type);
 
-  /// Bill count and the sum of their amounts over the Overview range.
+  /// Right column of one Overview material total.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 bill} other{{count} bills}} · {amount}'**
-  String billsTotalLine(int count, String amount);
+  /// **'{quantity} {unit}'**
+  String quantityWithUnit(String quantity, String unit);
+
+  /// Right column of one trade's Overview total.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 worker-day} other{{days} worker-days}}'**
+  String workerDays(int days);
+
+  /// Left column of the Overview bill total; the sum sits on the right.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bill} other{{count} bills}}'**
+  String billCount(int count);
 
   /// Warns that the bill sum leaves out bills with no amount entered.
   ///
@@ -1341,17 +1353,35 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 bill has no amount} other{{count} bills have no amount}}'**
   String billsWithoutAmount(int count);
 
-  /// Money paid to one payee over the Overview range.
+  /// Left column of the Overview's line summing every payment.
   ///
   /// In en, this message translates to:
-  /// **'{payee} · {amount}'**
-  String payeeTotalLine(String payee, String amount);
+  /// **'Total paid'**
+  String get totalPaid;
 
-  /// Sum of every payment over the Overview range.
+  /// Collapsed Overview totals: how many different materials moved in the range.
   ///
   /// In en, this message translates to:
-  /// **'Total paid · {amount}'**
-  String paymentsTotalLine(String amount);
+  /// **'{count, plural, =1{1 material} other{{count} materials}}'**
+  String summaryMaterials(int count);
+
+  /// Collapsed Overview totals: all worker-days in the range.
+  ///
+  /// In en, this message translates to:
+  /// **'{days, plural, =1{1 worker-day} other{{days} worker-days}}'**
+  String summaryWorkerDays(int days);
+
+  /// Collapsed Overview totals: sum of bill amounts.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} billed'**
+  String summaryBilled(String amount);
+
+  /// Collapsed Overview totals: sum of payments.
+  ///
+  /// In en, this message translates to:
+  /// **'{amount} paid'**
+  String summaryPaid(String amount);
 
   /// Overview message when no entry matches the filters.
   ///

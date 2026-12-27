@@ -165,13 +165,14 @@ class _Removable extends StatelessWidget {
 final _pdfPreview = FutureProvider.autoDispose.family((ref, String path) => renderPdfThumbnail(path));
 
 class PageThumbnail extends ConsumerWidget {
-  const PageThumbnail({super.key, required this.file, required this.pdf, this.onTap});
+  const PageThumbnail({super.key, required this.file, required this.pdf, this.onTap, this.size = defaultSize});
 
-  static const size = 64.0;
+  static const defaultSize = 64.0;
 
   final File file;
   final bool pdf;
   final VoidCallback? onTap;
+  final double size;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

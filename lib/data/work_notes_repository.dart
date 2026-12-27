@@ -8,12 +8,29 @@ import 'attachment_repository.dart';
 import 'range_query.dart';
 
 class WorkNote {
-  const WorkNote(this.id, this.body, this.photoCount);
+  const WorkNote(this.id, this.body, this.photoCount, {this.firstPath});
+
+  WorkNote.fromRow(Map<String, Object?> row)
+    : this(
+        row['id']! as String,
+        row['body']! as String,
+        row['photo_count']! as int,
+        firstPath: row['first_path'] as String?,
+      );
 
   final String id;
   final String body;
   final int photoCount;
+
+  /// The first photo's stored path, for the row's thumbnail.
+  final String? firstPath;
 }
+
+/// The photo count and first photo path of the note aliased [alias].
+String _photoColumns(String alias) => """
+  (SELECT COUNT(*) FROM attachments WHERE owner_type = ? AND owner_id = $alias.id) AS photo_count,
+  (SELECT file_path FROM attachments WHERE owner_type = ? AND owner_id = $alias.id
+    ORDER BY page_order LIMIT 1) AS first_path""";
 
 /// A [WorkNote] with the site and date it belongs to.
 typedef DatedWorkNote = ({String siteId, LocalDate date, WorkNote note});
@@ -27,15 +44,14 @@ class WorkNotesRepository {
   Future<WorkNote?> forDay(String siteId, LocalDate date) async {
     final rows = await _db.rawQuery(
       '''
-      SELECT id, body, (SELECT COUNT(*) FROM attachments
-        WHERE owner_type = ? AND owner_id = work_notes.id) AS photo_count
+      SELECT id, body, ${_photoColumns('work_notes')}
       FROM work_notes WHERE $_day
     ''',
-      [AttachmentOwner.workNote.type, siteId, '$date'],
+      [AttachmentOwner.workNote.type, AttachmentOwner.workNote.type, siteId, '$date'],
     );
     if (rows.isEmpty) return null;
     final row = rows.single;
-    return WorkNote(row['id'] as String, row['body'] as String, row['photo_count'] as int);
+    return WorkNote.fromRow(row);
   }
 
   /// Notes dated in [range], on [siteId] or every site, by date.
@@ -43,18 +59,17 @@ class WorkNotesRepository {
     final (where, args) = rangeWhere('n', range, siteId);
     final rows = await _db.rawQuery(
       '''
-      SELECT n.*, (SELECT COUNT(*) FROM attachments
-        WHERE owner_type = ? AND owner_id = n.id) AS photo_count
+      SELECT n.*, ${_photoColumns('n')}
       FROM work_notes n WHERE $where ORDER BY n.log_date
     ''',
-      [AttachmentOwner.workNote.type, ...args],
+      [AttachmentOwner.workNote.type, AttachmentOwner.workNote.type, ...args],
     );
     return [
       for (final row in rows)
         (
           siteId: row['site_id']! as String,
           date: LocalDate.parse(row['log_date']! as String),
-          note: WorkNote(row['id']! as String, row['body']! as String, row['photo_count']! as int),
+          note: WorkNote.fromRow(row),
         ),
     ];
   }

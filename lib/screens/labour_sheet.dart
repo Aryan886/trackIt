@@ -14,6 +14,7 @@ import '../models/trade.dart';
 import '../theme/app_theme.dart';
 import '../widgets/entry_view_sheet.dart';
 import '../widgets/log_date_picker.dart';
+import '../widgets/labour_chips.dart';
 import 'move_labour_dialog.dart';
 
 class LabourRows extends ConsumerWidget {
@@ -53,16 +54,12 @@ class LabourRows extends ConsumerWidget {
       return LabourSheet(siteId: siteId, date: date, trades: editable, counts: counts.requireValue);
     }
 
-    return Column(
-      children: [
+    return LabourChips(
+      counts: [
         for (final trade in trades.requireValue)
-          if (counts.requireValue[trade.id] case final int count)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(labels.labourCount(trade.name, count)),
-              onTap: () => showLabourDay(context, siteId, date),
-            ),
+          if (counts.requireValue[trade.id] case final int count) (trade.name, count),
       ],
+      onTap: () => showLabourDay(context, siteId, date),
     );
   }
 }
@@ -72,8 +69,12 @@ class LabourRows extends ConsumerWidget {
 Future<void> showLabourDay(BuildContext context, String siteId, LocalDate date) async {
   final container = ProviderScope.containerOf(context, listen: false);
   final labels = AppLocalizations.of(context);
-  final trades = container.read(tradesProvider).value ?? const <Trade>[];
-  final counts = container.read(labourCountsProvider((siteId, date))).value ?? const <String, int>{};
+  // Await both: on the Overview, or with the Log's labour section closed,
+  // nothing on screen has loaded them yet.
+  final countsFuture = container.read(labourCountsProvider((siteId, date)).future);
+  final trades = await container.read(tradesProvider.future);
+  final counts = await countsFuture;
+  if (!context.mounted) return;
   final view = await showEntryView(
     context,
     title: labels.kindLabour,
@@ -87,16 +88,19 @@ Future<void> showLabourDay(BuildContext context, String siteId, LocalDate date) 
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(labels.labourCount(trade.name, count)),
-                trailing: IconButton(
-                  tooltip: labels.moveLabour(trade.name),
-                  icon: const Icon(Icons.drive_file_move_outline),
-                  onPressed: () {
-                    Navigator.pop(sheet);
-                    showDialog<void>(
-                      context: context,
-                      builder: (_) => MoveLabourDialog(siteId: siteId, date: date, trade: trade),
-                    );
-                  },
+                trailing: Tooltip(
+                  message: labels.moveLabour(trade.name),
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.drive_file_move_outline),
+                    label: Text(labels.move),
+                    onPressed: () {
+                      Navigator.pop(sheet);
+                      showDialog<void>(
+                        context: context,
+                        builder: (_) => MoveLabourDialog(siteId: siteId, date: date, trade: trade),
+                      );
+                    },
+                  ),
                 ),
               ),
         ],

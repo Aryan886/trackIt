@@ -719,25 +719,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get overviewTotals => 'Totals';
 
   @override
-  String labourTotalLine(String trade, int days) {
+  String materialTotalName(String material, String type) {
+    return '$material · $type';
+  }
+
+  @override
+  String quantityWithUnit(String quantity, String unit) {
+    return '$quantity $unit';
+  }
+
+  @override
+  String workerDays(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,
       locale: localeName,
       other: '$days worker-days',
       one: '1 worker-day',
     );
-    return '$trade · $_temp0';
+    return '$_temp0';
   }
 
   @override
-  String billsTotalLine(int count, String amount) {
+  String billCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
       other: '$count bills',
       one: '1 bill',
     );
-    return '$_temp0 · $amount';
+    return '$_temp0';
   }
 
   @override
@@ -752,13 +762,38 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String payeeTotalLine(String payee, String amount) {
-    return '$payee · $amount';
+  String get totalPaid => 'Total paid';
+
+  @override
+  String summaryMaterials(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count materials',
+      one: '1 material',
+    );
+    return '$_temp0';
   }
 
   @override
-  String paymentsTotalLine(String amount) {
-    return 'Total paid · $amount';
+  String summaryWorkerDays(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days worker-days',
+      one: '1 worker-day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String summaryBilled(String amount) {
+    return '$amount billed';
+  }
+
+  @override
+  String summaryPaid(String amount) {
+    return '$amount paid';
   }
 
   @override
