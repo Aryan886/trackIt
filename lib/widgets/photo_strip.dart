@@ -8,9 +8,46 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/attachment.dart';
 import '../models/entry_enums.dart';
 import '../screens/attachment_viewer_screen.dart';
+import '../services/pdf_thumbnail.dart';
 import '../services/pickers.dart';
 import '../theme/app_theme.dart';
 import '../utils/file_types.dart';
+
+Future<({BillSource source, List<String> paths})?> pickPages(BuildContext context, PhotoPickers pickers) async {
+  final l10n = AppLocalizations.of(context);
+
+  final picker = await showModalBottomSheet<(BillSource, FilesPicker)>(
+    context: context,
+    builder: (context) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (icon, label, source, pick) in [
+            (Icons.photo_camera_outlined, l10n.photoCamera, BillSource.camera, pickers.camera),
+            (Icons.photo_library_outlined, l10n.photoGallery, BillSource.gallery, pickers.gallery),
+            (Icons.folder_outlined, l10n.photoFiles, BillSource.file, pickers.files),
+          ])
+            ListTile(leading: Icon(icon), title: Text(label), onTap: () => Navigator.pop(context, (source, pick))),
+        ],
+      ),
+    ),
+  );
+  if (picker == null) return null;
+  try {
+    final paths = await picker.$2();
+    if (paths.isNotEmpty) return (source: picker.$1, paths: paths);
+  } on CameraAccessDeniedException {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.cameraDenied)));
+    }
+  } catch (error) {
+    debugPrint('Picking photos failed: $error');
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.loadErrorTitle)));
+    }
+  }
+  return null;
+}
 
 /// Saved photos (tap to view) and picked ones, each removable until the
 /// entry is saved, then the Add photo button.
@@ -33,45 +70,10 @@ class PhotoStrip extends ConsumerWidget {
   final Set<String> removed;
   final List<String> picked;
   final ValueChanged<String> onRemoveSaved;
-  final ValueChanged<String> onRemove;
+  final ValueChanged<int> onRemove;
   final ValueChanged<List<String>> onAdd;
   final Key? addKey;
   final Key Function(String)? removeKey;
-
-  Future<void> _addPhotos(BuildContext context, WidgetRef ref) async {
-    final l10n = AppLocalizations.of(context);
-    final pickers = ref.read(photoPickersProvider);
-    final picker = await showModalBottomSheet<FilesPicker>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (icon, label, pick) in [
-              (Icons.photo_camera_outlined, l10n.photoCamera, pickers.camera),
-              (Icons.photo_library_outlined, l10n.photoGallery, pickers.gallery),
-              (Icons.folder_outlined, l10n.photoFiles, pickers.files),
-            ])
-              ListTile(leading: Icon(icon), title: Text(label), onTap: () => Navigator.pop(context, pick)),
-          ],
-        ),
-      ),
-    );
-    if (picker == null) return;
-    try {
-      final paths = await picker();
-      if (context.mounted) onAdd(paths);
-    } on CameraAccessDeniedException {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.cameraDenied)));
-      }
-    } catch (error) {
-      debugPrint('Picking photos failed: $error');
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.loadErrorTitle)));
-      }
-    }
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -97,7 +99,7 @@ class PhotoStrip extends ConsumerWidget {
                 removeKey: removeKey?.call(page.id),
                 tooltip: l10n.removePhoto,
                 onRemove: () => onRemoveSaved(page.id),
-                child: _Thumb(
+                child: PageThumbnail(
                   file: page.file,
                   pdf: page.fileType == AttachmentFileType.pdf,
                   onTap: () => Navigator.push(
@@ -106,15 +108,18 @@ class PhotoStrip extends ConsumerWidget {
                   ),
                 ),
               ),
-            for (final path in picked)
+            for (final (index, path) in picked.indexed)
               _Removable(
                 tooltip: l10n.removePhoto,
-                onRemove: () => onRemove(path),
-                child: _Thumb(file: File(path), pdf: attachmentFileTypeFor(path) == AttachmentFileType.pdf),
+                onRemove: () => onRemove(index),
+                child: PageThumbnail(file: File(path), pdf: attachmentFileTypeFor(path) == AttachmentFileType.pdf),
               ),
             OutlinedButton.icon(
               key: addKey,
-              onPressed: () => _addPhotos(context, ref),
+              onPressed: () async {
+                final result = await pickPages(context, ref.read(photoPickersProvider));
+                if (result != null && context.mounted) onAdd(result.paths);
+              },
               icon: const Icon(Icons.add_a_photo_outlined),
               label: Text(l10n.addPhoto),
             ),
@@ -157,8 +162,10 @@ class _Removable extends StatelessWidget {
   }
 }
 
-class _Thumb extends StatelessWidget {
-  const _Thumb({required this.file, required this.pdf, this.onTap});
+final _pdfPreview = FutureProvider.autoDispose.family((ref, String path) => renderPdfThumbnail(path));
+
+class PageThumbnail extends ConsumerWidget {
+  const PageThumbnail({super.key, required this.file, required this.pdf, this.onTap});
 
   static const size = 64.0;
 
@@ -167,7 +174,7 @@ class _Thumb extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     Widget placeholder(IconData icon) => ColoredBox(
       color: AppColors.canvasSoft,
       child: Center(child: Icon(icon, color: AppColors.body)),
@@ -180,7 +187,18 @@ class _Thumb extends StatelessWidget {
         child: SizedBox.square(
           dimension: size,
           child: pdf
-              ? placeholder(Icons.picture_as_pdf_outlined)
+              ? ref
+                    .watch(_pdfPreview(file.path))
+                    .when(
+                      data: (bytes) => bytes == null
+                          ? placeholder(Icons.picture_as_pdf_outlined)
+                          : Image.memory(bytes, fit: BoxFit.cover),
+                      loading: () => placeholder(Icons.picture_as_pdf_outlined),
+                      error: (error, stack) {
+                        debugPrint('PDF preview failed: $error');
+                        return placeholder(Icons.picture_as_pdf_outlined);
+                      },
+                    )
               : Image.file(
                   file,
                   fit: BoxFit.cover,

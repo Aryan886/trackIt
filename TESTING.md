@@ -80,6 +80,8 @@ Run on the developer's Android phone (no Android 9 check needed), installed with
 - [ ] Four bottom tabs switch; back button exits from Log.
 - [ ] Data survives killing the app and reopening.
 - [ ] (From Milestone 5) camera, gallery, file picker and WhatsApp share-in work.
+- [ ] Share multiple WhatsApp images with TrackIt closed and again with it open. Check the site, date, page order and separate bills. Delete one and check the other still opens.
+- [ ] Share before creating a site. Add a site and confirm the bill still needs Save. Try a PDF and check its first-page preview.
 - [ ] (From Milestone 7) a large PDF export completes without running out of memory; low-storage warning shows.
 
 ## Current gaps

@@ -9,6 +9,7 @@ import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/site.dart';
 import '../theme/app_theme.dart';
+import '../widgets/bill_row.dart';
 import '../widgets/day_section.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/material_rows.dart';
@@ -16,6 +17,7 @@ import '../widgets/quotation_rows.dart';
 import 'add_grid.dart';
 import 'add_material_screen.dart';
 import 'add_quotation_screen.dart';
+import 'bill_screen.dart';
 import 'labour_sheet.dart';
 import 'material_log_screen.dart';
 import 'quotation_screen.dart';
@@ -36,6 +38,10 @@ class DayPage extends ConsumerWidget {
   Future<void> _openAddGrid(BuildContext context, LocalDate date, Map<EntryKind, int> counts) async {
     final kind = await AddGrid.show(context, counts);
     if (kind == null || !context.mounted) return;
+    if (kind == EntryKind.bills) {
+      await openBill(context, site, date);
+      return;
+    }
     if (kind == EntryKind.workDone) {
       await openWorkDone(context, site, date);
       return;
@@ -74,6 +80,10 @@ class DayPage extends ConsumerWidget {
       if (note != null) EntryKind.workDone: hidden.contains(note.id) ? 0 : 1,
     };
     // Entries waiting on Undo are left out of the rows and the count.
+    final dayBills = ref.watch(dayBillsProvider((site.id, date)));
+    if (dayBills.hasError) debugPrint('Loading bills failed: ${dayBills.error}');
+    final bills = dayBills.value
+        ?.where((bill) => !hidden.contains(bill.id)).toList();
     final materials = ref
         .watch(dayMaterialLogsProvider((site.id, date)))
         .value
@@ -115,11 +125,17 @@ class DayPage extends ConsumerWidget {
                     DaySection(
                       kind: kind,
                       count: switch (kind) {
+                        EntryKind.bills when bills != null => bills.length,
                         EntryKind.materials when materials != null => materials.length,
                         EntryKind.quotations when quotations != null => quotations.length,
                         _ => counts[kind] ?? 0,
                       },
                       body: switch (kind) {
+                        EntryKind.bills when dayBills.hasError => Text(AppLocalizations.of(context).loadErrorTitle),
+                        EntryKind.bills when bills != null => Column(children: [
+                          for (final bill in bills)
+                            BillRow(bill: bill, onTap: () => openBill(context, site, date, bill: bill)),
+                        ]),
                         EntryKind.workDone when note != null => InkWell(
                             onTap: () => openWorkDone(context, site, date),
                             child: Column(

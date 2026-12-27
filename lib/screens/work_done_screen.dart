@@ -192,7 +192,7 @@ class _WorkDoneScreenState extends ConsumerState<WorkDoneScreen> {
                   picked: _picked,
                   removed: _removed,
                   onAdd: (paths) => setState(() => _picked.addAll(paths)),
-                  onRemove: (path) => setState(() => _picked.remove(path)),
+                  onRemove: (index) => setState(() => _picked.removeAt(index)),
                   onRemoveSaved: (id) => setState(() => _removed.add(id)),
                 ),
                 const SizedBox(height: AppSpacing.lg),

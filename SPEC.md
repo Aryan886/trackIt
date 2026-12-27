@@ -127,7 +127,7 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 - **Fields:** contractor from a pick list, trade (prefilled from the contractor, editable), bill number, amount, notes. All optional except at least one attachment.
 - **Paid / unpaid status** is not tracked on the bill. Money paid is a separate payment entry.
 - **Duplicate imports.** The same WhatsApp image shared twice creates two bills. v1 allows it; the bill list shows thumbnails so a duplicate is easy to spot and delete.
-- **Share-in from WhatsApp** opens the bill form with today's date and the last-used site, which the engineer confirms before saving.
+- **Share-in from WhatsApp** opens the bill form with today's date and the last-used site, which the engineer confirms before saving. Each share becomes one bill, keeping its images and PDFs in the order received. Separate shares wait their turn. With no active site, the Log tab keeps the pages in memory during site setup and opens the bill form once a site is available. Closing the app before saving can discard a pending share.
 
 ### Payments
 

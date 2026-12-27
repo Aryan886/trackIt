@@ -154,6 +154,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addQuotation => 'Quotation';
 
   @override
+  String get billNumber => 'Bill number';
+
+  @override
+  String get clearBillDate => 'Clear bill date';
+
+  @override
+  String get billDate => 'Bill date';
+
+  @override
+  String get billAmount => 'Amount (₹)';
+
+  @override
+  String get billNotes => 'Notes';
+
+  @override
+  String get billContractor => 'Contractor (optional)';
+
+  @override
+  String get billAmountError =>
+      'Enter an amount above zero with up to two decimal places.';
+
+  @override
+  String get billShareFailed =>
+      'Couldn’t open the bill. Share images or PDFs and try again.';
+
+  @override
+  String get billNeedsSite =>
+      'Your shared bill is ready. Add a site to review it.';
+
+  @override
+  String billPages(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get addBill => 'Bill';
 
   @override

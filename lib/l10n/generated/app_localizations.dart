@@ -358,6 +358,66 @@ abstract class AppLocalizations {
   /// **'Quotation'**
   String get addQuotation;
 
+  /// No description provided for @billNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill number'**
+  String get billNumber;
+
+  /// No description provided for @clearBillDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear bill date'**
+  String get clearBillDate;
+
+  /// No description provided for @billDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Bill date'**
+  String get billDate;
+
+  /// No description provided for @billAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (₹)'**
+  String get billAmount;
+
+  /// No description provided for @billNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get billNotes;
+
+  /// No description provided for @billContractor.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractor (optional)'**
+  String get billContractor;
+
+  /// No description provided for @billAmountError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount above zero with up to two decimal places.'**
+  String get billAmountError;
+
+  /// No description provided for @billShareFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open the bill. Share images or PDFs and try again.'**
+  String get billShareFailed;
+
+  /// No description provided for @billNeedsSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Your shared bill is ready. Add a site to review it.'**
+  String get billNeedsSite;
+
+  /// Number of files on a bill.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String billPages(int count);
+
   /// Add grid button: new contractor bill.
   ///
   /// In en, this message translates to:
