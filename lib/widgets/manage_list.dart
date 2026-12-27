@@ -2,31 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_theme.dart';
-import 'confirm_dialog.dart';
-
-/// Delete for any pick-list item: an unused item is deleted after a
-/// confirm; one that entries use can only be archived, so that is offered
-/// instead. Resolves to true when the item was deleted or archived.
-Future<bool> confirmDeleteOrArchive(
-  BuildContext context, {
-  required String name,
-  required Future<bool> Function() isUsed,
-  required Future<void> Function() delete,
-  required Future<void> Function() archive,
-}) async {
-  final l10n = AppLocalizations.of(context);
-  final used = await isUsed();
-  if (!context.mounted) return false;
-  final confirmed = await showConfirmDialog(
-    context,
-    title: used ? l10n.itemInUseTitle(name) : l10n.deleteItemTitle(name),
-    message: used ? l10n.itemInUseMessage(name) : l10n.deleteItemMessage,
-    confirmLabel: used ? l10n.archive : l10n.delete,
-  );
-  if (!confirmed) return false;
-  await (used ? archive() : delete());
-  return true;
-}
 
 /// The list every Manage pick list uses (sites, materials, trades,
 /// contractors, vendors): active items in order with a drag handle each,

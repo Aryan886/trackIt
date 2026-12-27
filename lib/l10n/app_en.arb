@@ -17,6 +17,8 @@
   "@save": { "description": "Button that saves a form." },
   "cancel": "Cancel",
   "@cancel": { "description": "Button that closes a dialog without changing anything." },
+  "saveFailed": "Couldn't save. Try again.",
+  "@saveFailed": { "description": "Snackbar when a form could not be written to the database for a reason other than a field error." },
   "loadErrorTitle": "Couldn't load your data",
   "@loadErrorTitle": { "description": "Title when the database could not be read." },
   "loadErrorMessage": "Close TrackIt and open it again. Your entries are still on the phone.",

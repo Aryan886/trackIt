@@ -34,6 +34,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cancel => 'Cancel';
 
   @override
+  String get saveFailed => 'Couldn\'t save. Try again.';
+
+  @override
   String get loadErrorTitle => 'Couldn\'t load your data';
 
   @override

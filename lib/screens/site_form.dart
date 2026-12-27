@@ -52,6 +52,10 @@ class _SiteFormState extends State<SiteForm> {
       _nameError = l10n.nameRequired;
     } on DuplicateNameException catch (e) {
       _nameError = l10n.siteNameTaken(e.name);
+    } on Exception {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

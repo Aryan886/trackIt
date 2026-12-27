@@ -63,7 +63,7 @@ class AddGrid extends StatelessWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(_icon(kind), size: 32),
+                  Icon(_icon(kind), size: AppIconSize.large),
                   const SizedBox(height: AppSpacing.xs),
                   Text(_label(l10n, kind), textAlign: TextAlign.center),
                 ],

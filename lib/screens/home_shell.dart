@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/providers.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'log_screen.dart';
 import 'manage_screen.dart';
@@ -29,15 +31,30 @@ enum HomeTab {
 }
 
 /// Bottom nav shell. Each tab keeps its state while another is shown.
-class HomeShell extends StatefulWidget {
+class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
   @override
-  State<HomeShell> createState() => _HomeShellState();
+  ConsumerState<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends ConsumerState<HomeShell> {
   HomeTab _tab = HomeTab.log;
+
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    // Back in the foreground after midnight: move on to the new day.
+    _lifecycle = AppLifecycleListener(onResume: () => ref.read(todayProvider.notifier).refresh());
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

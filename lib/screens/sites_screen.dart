@@ -5,6 +5,7 @@ import '../data/sites_state.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/site.dart';
 import '../theme/app_theme.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/manage_list.dart';
 import 'site_form.dart';

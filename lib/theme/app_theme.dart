@@ -67,6 +67,11 @@ abstract final class AppSpacing {
   static const fabClearance = 88.0;
 }
 
+abstract final class AppIconSize {
+  /// Icons on large tap targets, such as the add grid's buttons.
+  static const large = 32.0;
+}
+
 /// The card shadow: a tight dark contact edge plus a faint wide glow.
 /// Never a single heavy drop shadow.
 const cardShadow = [

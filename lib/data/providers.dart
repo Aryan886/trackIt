@@ -17,8 +17,22 @@ final lastUsedProvider = Provider<LastUsed>(
   (ref) => throw UnimplementedError('lastUsedProvider must be overridden'),
 );
 
-/// Today's local date, read once at start. Tests override it with a fixed day.
-final todayProvider = Provider<LocalDate>((ref) => LocalDate.today());
+/// The wall clock. Tests override it to move time by hand.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+/// Today's local date. The app calls [Today.refresh] when it comes back to
+/// the foreground, so a phone left open overnight moves on to the new day.
+final todayProvider = NotifierProvider<Today, LocalDate>(Today.new);
+
+class Today extends Notifier<LocalDate> {
+  @override
+  LocalDate build() => LocalDate.fromDateTime(ref.watch(clockProvider)());
+
+  void refresh() {
+    final now = LocalDate.fromDateTime(ref.read(clockProvider)());
+    if (now != state) state = now;
+  }
+}
 
 final sitesRepositoryProvider = Provider<SitesRepository>(
   (ref) => SitesRepository(ref.watch(databaseProvider)),

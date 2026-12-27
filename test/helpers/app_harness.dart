@@ -14,18 +14,25 @@ export 'seed.dart';
 
 /// The pumped app's database and preferences, for arranging and checking state.
 class AppHarness {
-  AppHarness(this.db, this.prefs, this.l10n);
+  AppHarness(this.db, this.prefs, this.l10n, this.clock);
 
   final Database db;
+  /// The app's clock. Set `clock.now` to move time, e.g. past midnight.
+  final TestClock clock;
   final SharedPreferences prefs;
   final AppLocalizations l10n;
 
   LastUsed get lastUsed => LastUsed(prefs);
 }
 
-/// The widget tests' fixed "today": Saturday 26 Dec 2026, the same day as
-/// `seedDate`.
+/// The widget tests' "today" at start: Saturday 26 Dec 2026, the same day
+/// as `seedDate`.
 const testToday = LocalDate(2026, 12, 26);
+
+/// A clock the test moves by hand.
+class TestClock {
+  DateTime now = DateTime(2026, 12, 26, 9);
+}
 
 /// Pumps [TrackItApp] on a fresh in-memory database.
 ///
@@ -43,17 +50,18 @@ Future<AppHarness> pumpApp(
   addTearDown(db.close);
   if (seed != null) await seed(db);
   final l10n = await AppLocalizations.delegate.load(const Locale('en'));
+  final clock = TestClock();
 
   await tester.pumpWidget(ProviderScope(
     overrides: [
       databaseProvider.overrideWithValue(db),
       lastUsedProvider.overrideWithValue(LastUsed(prefs)),
-      todayProvider.overrideWithValue(testToday),
+      clockProvider.overrideWithValue(() => clock.now),
     ],
     child: const TrackItApp(),
   ));
   await tester.pumpAndSettle();
-  return AppHarness(db, prefs, l10n);
+  return AppHarness(db, prefs, l10n, clock);
 }
 
 /// The bottom-nav tab labelled [label].

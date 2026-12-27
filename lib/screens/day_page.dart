@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../data/day_state.dart';
 import '../data/providers.dart';
@@ -10,6 +9,7 @@ import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/site.dart';
 import '../theme/app_theme.dart';
+import '../utils/dates.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/day_section.dart';
 import 'add_grid.dart';
@@ -84,6 +84,7 @@ class _DateSelector extends ConsumerWidget {
   const _DateSelector();
 
   Future<void> _goTo(BuildContext context, WidgetRef ref, LocalDate date) async {
+    if (date == ref.read(selectedDateProvider)) return;
     final today = ref.read(todayProvider);
     if (date.isAfter(today) && !await _confirmFuture(context, date)) return;
     ref.read(selectedDateProvider.notifier).select(date);
@@ -94,7 +95,7 @@ class _DateSelector extends ConsumerWidget {
     return showConfirmDialog(
       context,
       title: l10n.futureDateTitle,
-      message: l10n.futureDateMessage(formatDayDate(context, date)),
+      message: l10n.futureDateMessage(_formatDate(context, date)),
       confirmLabel: l10n.futureDateConfirm,
     );
   }
@@ -132,7 +133,7 @@ class _DateSelector extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 child: Text(
-                  formatDayDate(context, date),
+                  _formatDate(context, date),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
@@ -222,8 +223,5 @@ class _SelectorBox extends StatelessWidget {
   }
 }
 
-/// "Sat, 26 Dec 2026": day before month, as Indian diaries write it.
-String formatDayDate(BuildContext context, LocalDate date) {
-  final locale = Localizations.localeOf(context).toLanguageTag();
-  return DateFormat('EEE, d MMM y', locale).format(date.toDateTime());
-}
+String _formatDate(BuildContext context, LocalDate date) =>
+    formatDayDate(date, Localizations.localeOf(context).toLanguageTag());

@@ -138,6 +138,23 @@ void main() {
       expect(dateText('Sat, 26 Dec 2026'), findsOneWidget);
     });
 
+    testWidgets('coming back after midnight moves to the new today without asking', (tester) async {
+      final app = await pumpApp(tester, seed: oneSite);
+      app.clock.now = DateTime(2026, 12, 27, 0, 5);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pumpAndSettle();
+      expect(dateText('Sun, 27 Dec 2026'), findsOneWidget);
+
+      // The new today is not a future date.
+      await tester.tap(find.byKey(DayPage.previousDayKey));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(DayPage.nextDayKey));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(dateText('Sun, 27 Dec 2026'), findsOneWidget);
+    });
+
     testWidgets('tapping the date opens a calendar', (tester) async {
       await pumpApp(tester, seed: oneSite);
       await tester.tap(find.byKey(DayPage.dateSelectorKey));

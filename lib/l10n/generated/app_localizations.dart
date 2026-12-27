@@ -142,6 +142,12 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
+  /// Snackbar when a form could not be written to the database for a reason other than a field error.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t save. Try again.'**
+  String get saveFailed;
+
   /// Title when the database could not be read.
   ///
   /// In en, this message translates to:
