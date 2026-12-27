@@ -15,6 +15,7 @@ import '../widgets/log_date_picker.dart';
 import '../widgets/material_rows.dart';
 import '../widgets/payment_rows.dart';
 import '../widgets/quotation_rows.dart';
+import '../widgets/work_note_row.dart';
 import 'add_grid.dart';
 import 'add_material_screen.dart';
 import 'add_quotation_screen.dart';
@@ -149,17 +150,8 @@ class DayPage extends ConsumerWidget {
                           for (final bill in bills)
                             BillRow(bill: bill, onTap: () => openBill(context, site, date, bill: bill)),
                         ]),
-                        EntryKind.workDone when note != null => InkWell(
-                            onTap: () => openWorkDone(context, site, date),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (note.body.isNotEmpty) Text(note.body),
-                                if (note.photoCount > 0)
-                                  Text(AppLocalizations.of(context).photoCount(note.photoCount)),
-                              ],
-                            ),
-                          ),
+                        EntryKind.workDone when note != null =>
+                          WorkNoteRow(note: note, onTap: () => openWorkDone(context, site, date)),
                         EntryKind.labour => LabourRows(siteId: site.id, date: date),
                         EntryKind.materials when materials != null => MaterialRows(
                             entries: materials,

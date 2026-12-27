@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../data/overview_repository.dart';
 import '../data/overview_state.dart';
@@ -13,6 +12,7 @@ import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/site.dart';
 import '../theme/app_theme.dart';
+import '../utils/dates.dart';
 import '../utils/money.dart';
 import '../utils/quantity.dart';
 import '../widgets/bill_row.dart';
@@ -24,6 +24,7 @@ import '../widgets/material_type.dart';
 import '../widgets/outline_tag.dart';
 import '../widgets/payment_rows.dart';
 import '../widgets/quotation_rows.dart';
+import '../widgets/work_note_row.dart';
 import 'bill_screen.dart';
 import 'labour_sheet.dart';
 import 'material_log_screen.dart';
@@ -51,7 +52,6 @@ class OverviewScreen extends ConsumerWidget {
     final days = ref.watch(visibleOverviewProvider);
     final totals = ref.watch(overviewTotalsProvider);
     final oneSite = ref.watch(overviewFilterProvider.select((filter) => filter.siteId != null));
-    final sites = {for (final site in ref.watch(sitesProvider).value ?? const <Site>[]) site.id: site};
     return Scaffold(
       appBar: AppBar(title: Text(l10n.overviewTitle)),
       body: Column(
@@ -72,23 +72,41 @@ class OverviewScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-              final days => ListView(
-                padding: const EdgeInsets.only(bottom: AppSpacing.s2xl),
-                children: [
-                  if (totals != null && !totals.isEmpty) _TotalsCard(totals: totals),
-                  for (final day in days) ...[
-                    _DateHeader(date: day.date),
-                    for (final siteDay in day.sites) ...[
-                      if (!oneSite) _SiteHeader(siteDay: siteDay),
-                      if (sites[siteDay.siteId] case final site?) _SiteDayEntries(site: site, siteDay: siteDay),
-                    ],
-                  ],
-                ],
-              ),
+              final days => _EntriesList(days: days, totals: totals, oneSite: oneSite),
             },
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The totals card, then a date header per date and each site's entries,
+/// built as they scroll into view.
+class _EntriesList extends StatelessWidget {
+  const _EntriesList({required this.days, required this.totals, required this.oneSite});
+
+  final List<OverviewDay> days;
+  final OverviewTotals? totals;
+  final bool oneSite;
+
+  @override
+  Widget build(BuildContext context) {
+    final totals = this.totals;
+    final items = <Widget Function()>[
+      if (totals != null && !totals.isEmpty) () => _TotalsCard(totals: totals),
+      for (final day in days) ...[
+        () => _DateHeader(date: day.date),
+        for (final siteDay in day.sites) ...[
+          if (!oneSite) () => _SiteHeader(siteDay: siteDay),
+          () => _SiteDayEntries(siteDay: siteDay),
+        ],
+      ],
+    ];
+    return ListView.builder(
+      padding: const EdgeInsets.only(bottom: AppSpacing.s2xl),
+      itemCount: items.length,
+      itemBuilder: (context, index) => items[index](),
     );
   }
 }
@@ -180,10 +198,10 @@ String _presetLabel(AppLocalizations l10n, RangePreset preset) => switch (preset
 };
 
 String _customLabel(BuildContext context, DateRange range) {
-  final format = DateFormat('d MMM y', Localizations.localeOf(context).toLanguageTag());
+  final locale = Localizations.localeOf(context).toLanguageTag();
   return AppLocalizations.of(context).rangeCustomLabel(
-    format.format(range.start.toDateTime()),
-    format.format(range.end.toDateTime()),
+    formatShortDate(range.start, locale),
+    formatShortDate(range.end, locale),
   );
 }
 
@@ -324,7 +342,7 @@ class _SiteHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Padding(
-      key: OverviewScreen.siteHeaderKey(siteDay.date, siteDay.siteId),
+      key: OverviewScreen.siteHeaderKey(siteDay.date, siteDay.site.id),
       padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.xs, AppSpacing.lg, 0),
       child: Row(
         children: [
@@ -332,11 +350,11 @@ class _SiteHeader extends StatelessWidget {
           const SizedBox(width: AppSpacing.xxs),
           Flexible(
             child: Text(
-              siteDay.siteName,
+              siteDay.site.name,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(color: AppColors.body),
             ),
           ),
-          if (siteDay.archived) ...[
+          if (siteDay.site.archived) ...[
             const SizedBox(width: AppSpacing.xs),
             OutlineTag(label: l10n.archivedTag, icon: Icons.inventory_outlined),
           ],
@@ -349,29 +367,20 @@ class _SiteHeader extends StatelessWidget {
 /// One site's entries on one date, kinds in day-page order, with the day
 /// page's rows. Empty kinds are left out.
 class _SiteDayEntries extends StatelessWidget {
-  const _SiteDayEntries({required this.site, required this.siteDay});
+  const _SiteDayEntries({required this.siteDay});
 
-  final Site site;
   final OverviewSiteDay siteDay;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
+    final site = siteDay.site;
     final date = siteDay.date;
     final note = siteDay.workNote;
     final bodies = <EntryKind, Widget>{
       if (note != null)
-        EntryKind.workDone: InkWell(
-          onTap: () => openWorkDone(context, site, date),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (note.body.isNotEmpty) Text(note.body),
-              if (note.photoCount > 0) Text(l10n.photoCount(note.photoCount)),
-            ],
-          ),
-        ),
+        EntryKind.workDone: WorkNoteRow(note: note, onTap: () => openWorkDone(context, site, date)),
       if (siteDay.labour.isNotEmpty)
         EntryKind.labour: Column(
           children: [

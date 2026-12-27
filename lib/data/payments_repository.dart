@@ -74,17 +74,12 @@ class PaymentsRepository {
 
   /// [siteId]'s payments on [date], in the order they were saved, with each
   /// payee's current name.
-  Future<List<PaymentEntry>> forDay(String siteId, LocalDate date) =>
-      _list('p.site_id = ? AND p.log_date = ?', [siteId, '$date']);
+  Future<List<PaymentEntry>> forDay(String siteId, LocalDate date) => inRange(DateRange(date, date), siteId: siteId);
 
   /// Payments dated in [range], on [siteId] or every site, by date and then
   /// the order they were saved.
-  Future<List<PaymentEntry>> inRange(DateRange range, {String? siteId}) {
+  Future<List<PaymentEntry>> inRange(DateRange range, {String? siteId}) async {
     final (where, args) = rangeWhere('p', range, siteId);
-    return _list(where, args);
-  }
-
-  Future<List<PaymentEntry>> _list(String where, List<Object?> args) async {
     final rows = await _db.rawQuery(
       '''
       SELECT p.*, COALESCE(c.name, v.name, p.payee_name) AS display_name

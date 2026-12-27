@@ -48,17 +48,12 @@ class BillsRepository {
   final Database _db;
   static const _owner = AttachmentOwner.contractorBill;
 
-  Future<List<Bill>> forDay(String siteId, LocalDate date) =>
-      _list('b.site_id = ? AND b.log_date = ?', [siteId, '$date']);
+  Future<List<Bill>> forDay(String siteId, LocalDate date) => inRange(DateRange(date, date), siteId: siteId);
 
   /// Bills logged in [range], on [siteId] or every site, by log date and
   /// then the order they were saved.
-  Future<List<Bill>> inRange(DateRange range, {String? siteId}) {
+  Future<List<Bill>> inRange(DateRange range, {String? siteId}) async {
     final (where, args) = rangeWhere('b', range, siteId);
-    return _list(where, args);
-  }
-
-  Future<List<Bill>> _list(String where, List<Object?> args) async {
     final rows = await _db.rawQuery(
       '''
       SELECT b.*, c.name AS contractor, t.name AS trade,

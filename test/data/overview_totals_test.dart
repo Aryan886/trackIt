@@ -8,12 +8,13 @@ import 'package:trackit/models/local_date.dart';
 import 'package:trackit/models/material_log.dart';
 import 'package:trackit/models/payee.dart';
 import 'package:trackit/models/payment.dart';
+import 'package:trackit/models/site.dart';
 
 const day1 = LocalDate(2026, 12, 20);
 const day2 = LocalDate(2026, 12, 21);
 
 OverviewSiteDay siteDay(LocalDate date, {String siteId = 'k'}) =>
-    OverviewSiteDay(siteId: siteId, siteName: siteId, archived: false, date: date);
+    OverviewSiteDay(Site(id: siteId, name: siteId), date);
 
 MaterialLogEntry material(String id, String materialId, MaterialLogType type, double quantity, String unit) =>
     MaterialLogEntry(

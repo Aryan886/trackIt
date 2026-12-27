@@ -56,34 +56,45 @@ class MaterialLogEntry {
   final int photoCount;
 }
 
-/// The sum of one material, type and unit over a day.
+/// The sum of one material, type and unit.
 class MaterialTotal {
-  const MaterialTotal(this.materialName, this.type, this.unit, this.quantity);
+  const MaterialTotal(this.materialId, this.materialName, this.type, this.unit, this.quantity, this.entryCount);
 
+  final String materialId;
   final String materialName;
   final MaterialLogType type;
   final String unit;
   final double quantity;
+
+  /// How many entries were added up.
+  final int entryCount;
 }
 
-/// The day's totals per material, type and unit, in order of each group's
-/// first entry. Received is never netted against used, and unlike units
-/// stay apart. Empty when no group has two or more entries, since the
-/// totals would only repeat the rows.
-List<MaterialTotal> dayMaterialTotals(List<MaterialLogEntry> entries) {
+/// [entries] added up per material, type and unit, in order of each
+/// group's first entry. Received is never netted against used, and unlike
+/// units stay apart.
+List<MaterialTotal> materialTotals(Iterable<MaterialLogEntry> entries) {
   final groups = <(String, MaterialLogType, String), List<MaterialLogEntry>>{};
   for (final entry in entries) {
     final log = entry.log;
     groups.putIfAbsent((log.materialId, log.type, log.unit), () => []).add(entry);
   }
-  if (groups.values.every((group) => group.length < 2)) return const [];
   return [
     for (final group in groups.values)
       MaterialTotal(
+        group.first.log.materialId,
         group.first.materialName,
         group.first.log.type,
         group.first.log.unit,
         group.fold(0, (sum, entry) => sum + entry.log.quantity),
+        group.length,
       ),
   ];
+}
+
+/// The day's [materialTotals]. Empty when no group has two or more
+/// entries, since the totals would only repeat the rows.
+List<MaterialTotal> dayMaterialTotals(List<MaterialLogEntry> entries) {
+  final totals = materialTotals(entries);
+  return totals.every((total) => total.entryCount < 2) ? const [] : totals;
 }

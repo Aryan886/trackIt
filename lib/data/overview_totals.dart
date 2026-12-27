@@ -1,4 +1,3 @@
-import '../models/entry_enums.dart';
 import '../models/material_log.dart';
 import '../models/payee.dart';
 import '../utils/names.dart';
@@ -29,7 +28,6 @@ class OverviewTotals {
     required this.billsPaise,
     required this.billsWithoutAmount,
     required this.payees,
-    required this.paymentsPaise,
   });
 
   /// Per material, type and unit; received is never netted against used.
@@ -43,7 +41,8 @@ class OverviewTotals {
 
   /// Largest first.
   final List<PayeeTotal> payees;
-  final int paymentsPaise;
+
+  int get paymentsPaise => payees.fold(0, (sum, payee) => sum + payee.amountPaise);
 
   bool get isEmpty => materials.isEmpty && labour.isEmpty && billCount == 0 && payees.isEmpty;
 }
@@ -58,39 +57,26 @@ OverviewTotals overviewTotals(
   required List<String> tradeOrder,
 }) {
   final siteDays = [for (final day in days) ...day.sites];
+  final materialRank = _ranks(materialOrder);
+  final tradeRank = _ranks(tradeOrder);
 
-  final materialGroups = <(String, MaterialLogType, String), List<MaterialLogEntry>>{};
-  for (final entry in siteDays.expand((s) => s.materials)) {
-    final log = entry.log;
-    materialGroups.putIfAbsent((log.materialId, log.type, log.unit), () => []).add(entry);
-  }
-  final materialKeys = materialGroups.keys.indexed.toList()
+  final materials = materialTotals(siteDays.expand((s) => s.materials)).indexed.toList()
     ..sort((a, b) {
-      final (ai, (aMaterial, aType, _)) = a;
-      final (bi, (bMaterial, bType, _)) = b;
-      final byMaterial = _rank(materialOrder, aMaterial).compareTo(_rank(materialOrder, bMaterial));
+      final (ai, at) = a;
+      final (bi, bt) = b;
+      final byMaterial = materialRank(at.materialId).compareTo(materialRank(bt.materialId));
       if (byMaterial != 0) return byMaterial;
-      final byType = aType.index.compareTo(bType.index);
+      final byType = at.type.index.compareTo(bt.type.index);
+      // Index last keeps units in the order they first appear.
       return byType != 0 ? byType : ai.compareTo(bi);
     });
-  final materials = [
-    for (final (_, key) in materialKeys)
-      if (materialGroups[key]! case final group)
-        MaterialTotal(
-          group.first.materialName,
-          group.first.log.type,
-          group.first.log.unit,
-          group.fold(0.0, (sum, entry) => sum + entry.log.quantity),
-        ),
-  ];
 
-  final trades = <String, (String, int)>{};
+  final trades = <String, LabourTotal>{};
   for (final line in siteDays.expand((s) => s.labour)) {
-    final (name, days) = trades[line.tradeId] ?? (line.tradeName, 0);
-    trades[line.tradeId] = (name, days + line.count);
+    final sum = trades[line.tradeId];
+    trades[line.tradeId] = LabourTotal(line.tradeName, (sum?.workerDays ?? 0) + line.count);
   }
-  final tradeIds = trades.keys.toList()
-    ..sort((a, b) => _rank(tradeOrder, a).compareTo(_rank(tradeOrder, b)));
+  final tradeIds = trades.keys.toList()..sort((a, b) => tradeRank(a).compareTo(tradeRank(b)));
 
   final bills = [...siteDays.expand((s) => s.bills)];
 
@@ -101,25 +87,23 @@ OverviewTotals overviewTotals(
     final sum = payees[key];
     payees[key] = PayeeTotal(sum?.name ?? tidyName(entry.payeeName), (sum?.amountPaise ?? 0) + entry.payment.amountPaise);
   }
-  final payeeTotals = payees.values.toList()
-    ..sort((a, b) {
-      final byAmount = b.amountPaise.compareTo(a.amountPaise);
-      return byAmount != 0 ? byAmount : a.name.compareTo(b.name);
-    });
 
   return OverviewTotals(
-    materials: materials,
-    labour: [for (final id in tradeIds) LabourTotal(trades[id]!.$1, trades[id]!.$2)],
+    materials: [for (final (_, total) in materials) total],
+    labour: [for (final id in tradeIds) trades[id]!],
     billCount: bills.length,
     billsPaise: bills.fold(0, (sum, bill) => sum + (bill.amountPaise ?? 0)),
     billsWithoutAmount: bills.where((bill) => bill.amountPaise == null).length,
-    payees: payeeTotals,
-    paymentsPaise: payeeTotals.fold(0, (sum, payee) => sum + payee.amountPaise),
+    payees: payees.values.toList()
+      ..sort((a, b) {
+        final byAmount = b.amountPaise.compareTo(a.amountPaise);
+        return byAmount != 0 ? byAmount : a.name.compareTo(b.name);
+      }),
   );
 }
 
-/// [id]'s place in [order]; ids not in it go after every listed one.
-int _rank(List<String> order, String id) {
-  final index = order.indexOf(id);
-  return index < 0 ? order.length : index;
+/// Each id's place in [order]; ids not in it go after every listed one.
+int Function(String id) _ranks(List<String> order) {
+  final ranks = {for (final (i, id) in order.indexed) id: i};
+  return (id) => ranks[id] ?? order.length;
 }

@@ -11,4 +11,8 @@ void main() {
     expect(formatDayDate(const LocalDate(2026, 12, 26), 'en'), 'Sat, 26 Dec 2026');
     expect(formatDayDate(const LocalDate(2027, 1, 4), 'en'), 'Mon, 4 Jan 2027');
   });
+
+  test('range dates read day, month, year with no weekday', () {
+    expect(formatShortDate(const LocalDate(2026, 12, 1), 'en'), '1 Dec 2026');
+  });
 }

@@ -6,11 +6,13 @@ import '../models/local_date.dart';
 import '../models/material_log.dart';
 import '../models/payment.dart';
 import '../models/quotation.dart';
+import '../models/site.dart';
 import 'bills_repository.dart';
 import 'labour_repository.dart';
 import 'material_logs_repository.dart';
 import 'payments_repository.dart';
 import 'quotations_repository.dart';
+import 'sites_repository.dart';
 import 'work_notes_repository.dart';
 
 /// What the Overview shows: a date range, one site or all (null), one kind
@@ -24,13 +26,6 @@ class OverviewFilter {
 
   bool shows(EntryKind kind) => this.kind == null || this.kind == kind;
 
-  OverviewFilter copyWith({DateRange? range, String? Function()? siteId, EntryKind? Function()? kind}) =>
-      OverviewFilter(
-        range: range ?? this.range,
-        siteId: siteId == null ? this.siteId : siteId(),
-        kind: kind == null ? this.kind : kind(),
-      );
-
   @override
   bool operator ==(Object other) =>
       other is OverviewFilter && other.range == range && other.siteId == siteId && other.kind == kind;
@@ -41,11 +36,9 @@ class OverviewFilter {
 
 /// One site's entries on one date, each kind in the order saved.
 class OverviewSiteDay {
-  OverviewSiteDay({required this.siteId, required this.siteName, required this.archived, required this.date});
+  OverviewSiteDay(this.site, this.date);
 
-  final String siteId;
-  final String siteName;
-  final bool archived;
+  final Site site;
   final LocalDate date;
   WorkNote? workNote;
   final List<LabourLine> labour = [];
@@ -53,6 +46,22 @@ class OverviewSiteDay {
   final List<QuotationEntry> quotations = [];
   final List<Bill> bills = [];
   final List<PaymentEntry> payments = [];
+
+  bool get isEmpty =>
+      workNote == null && labour.isEmpty && materials.isEmpty && quotations.isEmpty && bills.isEmpty && payments.isEmpty;
+
+  /// A copy without the entries whose ids are in [hidden] (waiting on a
+  /// delete's Undo). Labour has no Undo of its own, so it is kept.
+  OverviewSiteDay without(Set<String> hidden) {
+    final note = workNote;
+    return OverviewSiteDay(site, date)
+      ..workNote = note != null && hidden.contains(note.id) ? null : note
+      ..labour.addAll(labour)
+      ..materials.addAll(materials.where((e) => !hidden.contains(e.log.id)))
+      ..quotations.addAll(quotations.where((e) => !hidden.contains(e.quotation.id)))
+      ..bills.addAll(bills.where((b) => !hidden.contains(b.id)))
+      ..payments.addAll(payments.where((e) => !hidden.contains(e.payment.id)));
+  }
 }
 
 /// One date of the Overview: the sites with entries that day, in site order.
@@ -65,15 +74,16 @@ class OverviewDay {
 
 /// Reads every entry a filter matches, for the Overview.
 class OverviewRepository {
-  OverviewRepository(this._db)
-    : _workNotes = WorkNotesRepository(_db),
-      _labour = LabourRepository(_db),
-      _materials = MaterialLogsRepository(_db),
-      _quotations = QuotationsRepository(_db),
-      _bills = BillsRepository(_db),
-      _payments = PaymentsRepository(_db);
+  OverviewRepository(Database db)
+    : _sites = SitesRepository(db),
+      _workNotes = WorkNotesRepository(db),
+      _labour = LabourRepository(db),
+      _materials = MaterialLogsRepository(db),
+      _quotations = QuotationsRepository(db),
+      _bills = BillsRepository(db),
+      _payments = PaymentsRepository(db);
 
-  final Database _db;
+  final SitesRepository _sites;
   final WorkNotesRepository _workNotes;
   final LabourRepository _labour;
   final MaterialLogsRepository _materials;
@@ -86,19 +96,10 @@ class OverviewRepository {
   Future<List<OverviewDay>> load(OverviewFilter filter) async {
     final range = filter.range;
     final siteId = filter.siteId;
-    final sites = {
-      for (final row in await _db.query('sites', orderBy: 'sort_order, rowid')) row['id']! as String: row,
-    };
+    final sites = {for (final site in await _sites.all()) site.id: site};
     final groups = <(LocalDate, String), OverviewSiteDay>{};
-    OverviewSiteDay group(LocalDate date, String siteId) => groups.putIfAbsent((date, siteId), () {
-      final site = sites[siteId]!;
-      return OverviewSiteDay(
-        siteId: siteId,
-        siteName: site['name']! as String,
-        archived: site['archived'] == 1,
-        date: date,
-      );
-    });
+    OverviewSiteDay group(LocalDate date, String siteId) =>
+        groups.putIfAbsent((date, siteId), () => OverviewSiteDay(sites[siteId]!, date));
 
     if (filter.shows(EntryKind.workDone)) {
       for (final n in await _workNotes.inRange(range, siteId: siteId)) {
@@ -131,15 +132,9 @@ class OverviewRepository {
       }
     }
 
-    final siteOrder = {for (final (i, id) in sites.keys.indexed) id: i};
-    final byDate = <LocalDate, List<OverviewSiteDay>>{};
-    for (final g in groups.values) {
-      byDate.putIfAbsent(g.date, () => []).add(g);
-    }
-    final dates = byDate.keys.toList()..sort((a, b) => b.compareTo(a));
+    final dates = {for (final (date, _) in groups.keys) date}.toList()..sort((a, b) => b.compareTo(a));
     return [
-      for (final date in dates)
-        OverviewDay(date, byDate[date]!..sort((a, b) => siteOrder[a.siteId]!.compareTo(siteOrder[b.siteId]!))),
+      for (final date in dates) OverviewDay(date, [for (final id in sites.keys) ?groups[(date, id)]]),
     ];
   }
 }

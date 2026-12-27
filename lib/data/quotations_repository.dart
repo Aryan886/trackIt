@@ -129,17 +129,12 @@ class QuotationsRepository {
   Future<void> delete(String id) => _db.delete('quotations', where: 'id = ?', whereArgs: [id]);
 
   /// [siteId]'s quotations on [date], in the order they were saved.
-  Future<List<QuotationEntry>> forDay(String siteId, LocalDate date) =>
-      _list('q.site_id = ? AND q.log_date = ?', [siteId, '$date']);
+  Future<List<QuotationEntry>> forDay(String siteId, LocalDate date) => inRange(DateRange(date, date), siteId: siteId);
 
   /// Quotations dated in [range], on [siteId] or every site, by date and
   /// then the order they were saved.
-  Future<List<QuotationEntry>> inRange(DateRange range, {String? siteId}) {
+  Future<List<QuotationEntry>> inRange(DateRange range, {String? siteId}) async {
     final (where, args) = rangeWhere('q', range, siteId);
-    return _list(where, args);
-  }
-
-  Future<List<QuotationEntry>> _list(String where, List<Object?> args) async {
     final rows = await _db.rawQuery('$_select WHERE $where ORDER BY q.log_date, q.created_at, q.rowid', args);
     return rows.map(_entry).toList();
   }

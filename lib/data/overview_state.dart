@@ -21,6 +21,14 @@ class OverviewChoice {
   final DateRange? custom;
   final String? siteId;
   final EntryKind? kind;
+
+  /// Wrap [siteId] and [kind] in a function so null ("all") can be passed.
+  OverviewChoice copyWith({String? Function()? siteId, EntryKind? Function()? kind}) => OverviewChoice(
+    preset: preset,
+    custom: custom,
+    siteId: siteId == null ? this.siteId : siteId(),
+    kind: kind == null ? this.kind : kind(),
+  );
 }
 
 /// Starts on This month, all sites, all kinds each launch (SPEC Screens 9).
@@ -30,17 +38,14 @@ class OverviewChoiceNotifier extends Notifier<OverviewChoice> {
   @override
   OverviewChoice build() => const OverviewChoice();
 
-  void preset(RangePreset preset) =>
-      state = OverviewChoice(preset: preset, siteId: state.siteId, kind: state.kind);
+  void preset(RangePreset preset) => state = OverviewChoice(preset: preset, siteId: state.siteId, kind: state.kind);
 
   void custom(DateRange range) =>
       state = OverviewChoice(preset: RangePreset.custom, custom: range, siteId: state.siteId, kind: state.kind);
 
-  void site(String? siteId) =>
-      state = OverviewChoice(preset: state.preset, custom: state.custom, siteId: siteId, kind: state.kind);
+  void site(String? siteId) => state = state.copyWith(siteId: () => siteId);
 
-  void kind(EntryKind? kind) =>
-      state = OverviewChoice(preset: state.preset, custom: state.custom, siteId: state.siteId, kind: kind);
+  void kind(EntryKind? kind) => state = state.copyWith(kind: () => kind);
 }
 
 final overviewFilterProvider = Provider<OverviewFilter>((ref) {
@@ -54,14 +59,15 @@ final overviewRepositoryProvider = Provider<OverviewRepository>(
 );
 
 /// Every entry the filter matches. Reloads when an entry is written (see
-/// [refreshDay]) and when a pick list changes, so renames show.
+/// `refreshDay`) and when a pick list changes, so renames show.
 final overviewProvider = FutureProvider<List<OverviewDay>>((ref) {
+  // The futures change only when a list reloads, not on each loading step.
   ref
-    ..watch(sitesProvider)
-    ..watch(materialsProvider)
-    ..watch(tradesProvider)
-    ..watch(contractorsProvider)
-    ..watch(vendorsProvider);
+    ..watch(sitesProvider.future)
+    ..watch(materialsProvider.future)
+    ..watch(tradesProvider.future)
+    ..watch(contractorsProvider.future)
+    ..watch(vendorsProvider.future);
   return ref.watch(overviewRepositoryProvider).load(ref.watch(overviewFilterProvider));
 });
 
@@ -71,15 +77,12 @@ final visibleOverviewProvider = Provider<List<OverviewDay>?>((ref) {
   final days = ref.watch(overviewProvider).value;
   final hidden = ref.watch(hiddenEntriesProvider);
   if (days == null || hidden.isEmpty) return days;
-  final visible = <OverviewDay>[];
-  for (final day in days) {
-    final sites = [
-      for (final site in day.sites)
-        if (_withoutHidden(site, hidden) case final shown when !_isEmpty(shown)) shown,
-    ];
-    if (sites.isNotEmpty) visible.add(OverviewDay(day.date, sites));
-  }
-  return visible;
+  return [
+    for (final day in days)
+      if ([for (final site in day.sites) site.without(hidden)].where((site) => !site.isEmpty).toList()
+          case final sites when sites.isNotEmpty)
+        OverviewDay(day.date, sites),
+  ];
 });
 
 /// The totals of what the Overview shows.
@@ -92,22 +95,3 @@ final overviewTotalsProvider = Provider<OverviewTotals?>((ref) {
     tradeOrder: [for (final t in ref.watch(tradesProvider).value ?? const []) t.id],
   );
 });
-
-OverviewSiteDay _withoutHidden(OverviewSiteDay site, Set<String> hidden) {
-  final note = site.workNote;
-  return OverviewSiteDay(siteId: site.siteId, siteName: site.siteName, archived: site.archived, date: site.date)
-    ..workNote = note != null && hidden.contains(note.id) ? null : note
-    ..labour.addAll(site.labour)
-    ..materials.addAll(site.materials.where((e) => !hidden.contains(e.log.id)))
-    ..quotations.addAll(site.quotations.where((e) => !hidden.contains(e.quotation.id)))
-    ..bills.addAll(site.bills.where((b) => !hidden.contains(b.id)))
-    ..payments.addAll(site.payments.where((e) => !hidden.contains(e.payment.id)));
-}
-
-bool _isEmpty(OverviewSiteDay site) =>
-    site.workNote == null &&
-    site.labour.isEmpty &&
-    site.materials.isEmpty &&
-    site.quotations.isEmpty &&
-    site.bills.isEmpty &&
-    site.payments.isEmpty;

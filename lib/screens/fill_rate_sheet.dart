@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/day_state.dart';
+import '../data/entry_refresh.dart';
 import '../data/providers.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/quotation.dart';

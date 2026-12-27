@@ -73,17 +73,12 @@ class MaterialLogsRepository {
   }
 
   /// [siteId]'s entries on [date], in the order they were saved.
-  Future<List<MaterialLogEntry>> forDay(String siteId, LocalDate date) =>
-      _list('l.site_id = ? AND l.log_date = ?', [siteId, '$date']);
+  Future<List<MaterialLogEntry>> forDay(String siteId, LocalDate date) => inRange(DateRange(date, date), siteId: siteId);
 
   /// Entries dated in [range], on [siteId] or every site, by date and then
   /// the order they were saved.
-  Future<List<MaterialLogEntry>> inRange(DateRange range, {String? siteId}) {
+  Future<List<MaterialLogEntry>> inRange(DateRange range, {String? siteId}) async {
     final (where, args) = rangeWhere('l', range, siteId);
-    return _list(where, args);
-  }
-
-  Future<List<MaterialLogEntry>> _list(String where, List<Object?> args) async {
     final rows = await _db.rawQuery(
       '''
       SELECT l.*, m.name AS material_name, v.name AS vendor_name,

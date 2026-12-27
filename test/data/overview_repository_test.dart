@@ -35,8 +35,8 @@ void main() {
     final days = await repository.load(OverviewFilter(range: december));
 
     expect([for (final d in days) d.date], const [LocalDate(2026, 12, 20), LocalDate(2026, 12, 2)]);
-    expect([for (final s in days.first.sites) s.siteName], ['Baner', 'Kothrud']);
-    expect([for (final s in days.last.sites) s.siteName], ['Kothrud']);
+    expect([for (final s in days.first.sites) s.site.name], ['Baner', 'Kothrud']);
+    expect([for (final s in days.last.sites) s.site.name], ['Kothrud']);
   });
 
   test('the range includes both ends and nothing outside', () async {
@@ -80,7 +80,7 @@ void main() {
     final days = await repository.load(OverviewFilter(range: december, siteId: 'k', kind: EntryKind.payments));
 
     final site = days.single.sites.single;
-    expect(site.siteId, 'k');
+    expect(site.site.id, 'k');
     expect([for (final p in site.payments) p.payment.id], ['k-pay']);
     expect(site.materials, isEmpty);
   });
@@ -99,7 +99,7 @@ void main() {
 
     final site = (await repository.load(OverviewFilter(range: december))).single.sites.single;
 
-    expect((site.siteName, site.archived), ('Old site', true));
+    expect((site.site.name, site.site.archived), ('Old site', true));
   });
 
   test('an empty range loads nothing', () async {

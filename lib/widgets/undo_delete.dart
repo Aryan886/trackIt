@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/day_state.dart';
+import '../data/entry_refresh.dart';
 import '../l10n/generated/app_localizations.dart';
 
 /// Deletes entry [id] with Undo instead of a confirm: the entry is hidden at
