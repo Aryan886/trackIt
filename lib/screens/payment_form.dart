@@ -19,7 +19,7 @@ import '../utils/money.dart';
 import '../utils/names.dart';
 import '../widgets/entry_form_parts.dart';
 import '../widgets/log_date_picker.dart';
-import '../widgets/payment_rows.dart';
+import '../widgets/payment_labels.dart';
 
 /// How a payment sheet or edit screen closed.
 enum PaymentEntryResult { saved, deleted }
@@ -37,35 +37,35 @@ class PaymentForm extends ConsumerStatefulWidget {
   static const notesKey = ValueKey('payment-notes');
   static const saveKey = ValueKey('payment-save');
   static ValueKey<String> modeChipKey(PaymentMode mode) => ValueKey('payment-mode-${mode.name}');
-  static ValueKey<String> suggestionKey(Payee payee) => ValueKey('payment-suggestion-${switch (payee) {
-    ContractorPayee(:final id) => 'contractor-$id',
-    VendorPayee(:final id) => 'vendor-$id',
-    NamedPayee(:final name) => 'name-${nameKey(name)}',
-  }}');
+  static ValueKey<String> suggestionKey(Payee payee) => ValueKey(
+    'payment-suggestion-${switch (payee) {
+      ContractorPayee(:final id) => 'contractor-$id',
+      VendorPayee(:final id) => 'vendor-$id',
+      NamedPayee(:final name) => 'name-${nameKey(name)}',
+    }}',
+  );
 
   final String siteId;
   final LocalDate date;
   final PaymentEntry? entry;
 
   /// Opens the add sheet.
-  static Future<PaymentEntryResult?> showSheet(BuildContext context, {required String siteId, required LocalDate date}) =>
-      showFormSheet(context, PaymentForm(siteId: siteId, date: date));
+  static Future<PaymentEntryResult?> showSheet(
+    BuildContext context, {
+    required String siteId,
+    required LocalDate date,
+  }) => showFormSheet(context, PaymentForm(siteId: siteId, date: date));
 
   @override
   ConsumerState<PaymentForm> createState() => _PaymentFormState();
 }
 
 /// One row of the payee search.
-class _PayeeOption {
-  const _PayeeOption(this.payee, this.name);
-
-  final Payee payee;
-  final String name;
-}
+typedef _PayeeOption = ({Payee payee, String name});
 
 class _PaymentFormState extends ConsumerState<PaymentForm> {
   Payment? get _payment => widget.entry?.payment;
-  bool get _editing => widget.entry != null;
+  bool get _editing => _payment != null;
 
   late String _siteId = widget.siteId;
   late LocalDate _date = widget.date;
@@ -73,7 +73,7 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
 
   /// The suggestion last tapped, kept while the field still reads its name.
   late _PayeeOption? _picked = switch (widget.entry) {
-    final entry? => _PayeeOption(entry.payment.payee, entry.payeeName),
+    final entry? => (payee: entry.payment.payee, name: entry.payeeName),
     null => null,
   };
   late final _payee = TextEditingController(text: widget.entry?.payeeName);
@@ -111,26 +111,17 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
     final (contractors, vendors) = _pickLists();
     final typed = ref.read(typedPayeeNamesProvider).value ?? const <String>[];
     return [
-      for (final c in contractors) _PayeeOption(ContractorPayee(c.id), c.name),
-      for (final v in vendors) _PayeeOption(VendorPayee(v.id), v.name),
-      for (final name in typed) _PayeeOption(NamedPayee(name), name),
+      for (final c in contractors) (payee: ContractorPayee(c.id), name: c.name),
+      for (final v in vendors) (payee: VendorPayee(v.id), name: v.name),
+      for (final name in typed) (payee: NamedPayee(name), name: name),
     ].where((option) => nameKey(option.name).contains(query));
   }
 
-  /// The payee the field stands for, or null after showing why there is none.
-  Payee? _resolvePayee(AppLocalizations l10n) {
+  /// The payee the field stands for, or why there is none.
+  PayeeResolution _resolvePayee() {
     if (_picked case final picked? when nameKey(picked.name) == nameKey(_payee.text)) return picked.payee;
     final (contractors, vendors) = _pickLists();
-    switch (resolvePayee(_payee.text, contractors: contractors, vendors: vendors)) {
-      case ResolvedPayee(:final payee):
-        _payeeError = null;
-        return payee;
-      case AmbiguousPayee():
-        _payeeError = l10n.payeeAmbiguous;
-      case NoPayee():
-        _payeeError = l10n.payeeRequired;
-    }
-    return null;
+    return resolvePayee(_payee.text, contractors: contractors, vendors: vendors);
   }
 
   Future<void> _pickDate() async {
@@ -141,17 +132,24 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
   Future<void> _save() async {
     if (_saving) return;
     final l10n = AppLocalizations.of(context);
-    final payee = _resolvePayee(l10n);
+    final resolution = _resolvePayee();
     final amount = parsePaise(_amount.text);
     final amountValid = amount != null && amount > 0;
-    setState(() => _amountError = amountValid ? null : l10n.amountError);
-    if (payee == null || !amountValid) return;
+    setState(() {
+      _payeeError = switch (resolution) {
+        Payee() => null,
+        AmbiguousPayee() => l10n.payeeAmbiguous,
+        NoPayee() => l10n.payeeRequired,
+      };
+      _amountError = amountValid ? null : l10n.amountError;
+    });
+    if (resolution is! Payee || !amountValid) return;
 
     setState(() => _saving = true);
     final draft = PaymentDraft(
       siteId: _siteId,
       date: _date,
-      payee: payee,
+      payee: resolution,
       amountPaise: amount,
       mode: _mode,
       notes: _notes.text,
@@ -214,7 +212,8 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
             textInputAction: TextInputAction.next,
             decoration: InputDecoration(labelText: l10n.payeeLabel, hintText: l10n.payeeHint, errorText: _payeeError),
           ),
-          optionsViewBuilder: (context, onSelected, options) => _PayeeSuggestions(options: options, onSelected: onSelected),
+          optionsViewBuilder: (context, onSelected, options) =>
+              _PayeeSuggestions(options: options, onSelected: onSelected),
         ),
         const SizedBox(height: AppSpacing.md),
         TextField(
@@ -279,10 +278,7 @@ class _PayeeSuggestions extends StatelessWidget {
                 ListTile(
                   key: PaymentForm.suggestionKey(option.payee),
                   title: Text(option.name),
-                  subtitle: Text(switch (option.payee) {
-                    NamedPayee() => l10n.payeeEarlier,
-                    final payee => payeeKindLabel(l10n, payee)!,
-                  }),
+                  subtitle: Text(payeeKindLabel(l10n, option.payee) ?? l10n.payeeEarlier),
                   onTap: () => onSelected(option),
                 ),
             ],

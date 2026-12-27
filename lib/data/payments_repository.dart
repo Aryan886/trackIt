@@ -9,8 +9,7 @@ import '../utils/names.dart';
 
 /// The amount is not above zero.
 class InvalidAmountException implements Exception {
-  const InvalidAmountException(this.amountPaise);
-  final int amountPaise;
+  const InvalidAmountException();
 }
 
 /// A typed payee name is blank.
@@ -98,15 +97,11 @@ class PaymentsRepository {
       where: "payee_type = 'other'",
       orderBy: 'created_at DESC, rowid DESC',
     );
-    final seen = <String>{};
-    return [
-      for (final row in rows)
-        if (row['payee_name'] case final String name when seen.add(nameKey(name))) name,
-    ];
+    return tidyChips(rows.map((row) => row['payee_name']).whereType<String>());
   }
 
   static Map<String, Object?> _columns(PaymentDraft draft) {
-    if (draft.amountPaise <= 0) throw InvalidAmountException(draft.amountPaise);
+    if (draft.amountPaise <= 0) throw const InvalidAmountException();
     final (type, contractorId, vendorId, name) = switch (draft.payee) {
       ContractorPayee(:final id) => ('contractor', id, null, null),
       VendorPayee(:final id) => ('vendor', null, id, null),

@@ -209,14 +209,16 @@ class _QuotationFormState extends ConsumerState<QuotationForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (_editing)
-          EntryPlaceFields(
-            date: _date,
-            siteId: _siteId,
-            material: _material,
-            onPickDate: _pickDate,
-            onSite: (id) => setState(() => _siteId = id),
-            onMaterial: _setMaterial,
-          )
+          ...[
+            EntryPlaceFields(
+              date: _date,
+              siteId: _siteId,
+              onPickDate: _pickDate,
+              onSite: (id) => setState(() => _siteId = id),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            MaterialField(material: _material, onMaterial: _setMaterial),
+          ]
         else Text(_material.name, style: textTheme.titleLarge),
         const SizedBox(height: AppSpacing.md),
         TextField(

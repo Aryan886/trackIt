@@ -10,15 +10,15 @@ void main() {
   PayeeResolution resolve(String text) => resolvePayee(text, contractors: contractors, vendors: vendors);
 
   test('a name matching one contractor, ignoring case and spaces, is that contractor', () {
-    expect(resolve('  ramesh   PATIL '), const ResolvedPayee(ContractorPayee('c1')));
+    expect(resolve('  ramesh   PATIL '), const ContractorPayee('c1'));
   });
 
   test('a name matching one vendor is that vendor', () {
-    expect(resolve('shree traders'), const ResolvedPayee(VendorPayee('v1')));
+    expect(resolve('shree traders'), const VendorPayee('v1'));
   });
 
   test('any other name is a typed payee, tidied', () {
-    expect(resolve('  Tea   stall '), const ResolvedPayee(NamedPayee('Tea stall')));
+    expect(resolve('  Tea   stall '), const NamedPayee('Tea stall'));
   });
 
   test('a name matching both a contractor and a vendor is ambiguous', () {

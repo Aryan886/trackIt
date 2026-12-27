@@ -4,7 +4,7 @@ import 'vendor.dart';
 
 /// Who a payment went to: a contractor, a vendor, or anyone else by a typed
 /// name. Each kind fills exactly one `payments` payee column.
-sealed class Payee {
+sealed class Payee extends PayeeResolution {
   const Payee();
 }
 
@@ -45,21 +45,9 @@ class NamedPayee extends Payee {
   int get hashCode => Object.hash(NamedPayee, name);
 }
 
-/// What typed payee text stands for.
+/// What typed payee text stands for: a [Payee], or why there is none.
 sealed class PayeeResolution {
   const PayeeResolution();
-}
-
-class ResolvedPayee extends PayeeResolution {
-  const ResolvedPayee(this.payee);
-
-  final Payee payee;
-
-  @override
-  bool operator ==(Object other) => other is ResolvedPayee && other.payee == payee;
-
-  @override
-  int get hashCode => payee.hashCode;
 }
 
 /// The text names both a contractor and a vendor.
@@ -87,8 +75,8 @@ PayeeResolution resolvePayee(
   final vendor = vendors.where((v) => nameKey(v.name) == key).firstOrNull;
   return switch ((contractor, vendor)) {
     (_?, _?) => const AmbiguousPayee(),
-    (final c?, null) => ResolvedPayee(ContractorPayee(c.id)),
-    (null, final v?) => ResolvedPayee(VendorPayee(v.id)),
-    (null, null) => ResolvedPayee(NamedPayee(name)),
+    (final c?, null) => ContractorPayee(c.id),
+    (null, final v?) => VendorPayee(v.id),
+    (null, null) => NamedPayee(name),
   };
 }

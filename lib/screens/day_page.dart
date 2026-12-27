@@ -153,7 +153,7 @@ class DayPage extends ConsumerWidget {
                             entries: quotations,
                             onOpen: (entry) => openQuotation(context, entry),
                           ),
-                        EntryKind.payments when payments != null && payments.isNotEmpty => PaymentRows(
+                        EntryKind.payments when payments != null => PaymentRows(
                             entries: payments,
                             onOpen: (entry) => openPayment(context, entry),
                           ),

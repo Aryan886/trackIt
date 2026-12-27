@@ -126,8 +126,7 @@ class SpecField extends StatelessWidget {
   }
 }
 
-/// Date, site and (when given) material of an entry being edited, so it
-/// can move.
+/// Date and site of an entry being edited, so it can move.
 class EntryPlaceFields extends ConsumerWidget {
   const EntryPlaceFields({
     super.key,
@@ -135,8 +134,6 @@ class EntryPlaceFields extends ConsumerWidget {
     required this.siteId,
     required this.onPickDate,
     required this.onSite,
-    this.material,
-    this.onMaterial,
     this.siteKey,
   });
 
@@ -145,16 +142,12 @@ class EntryPlaceFields extends ConsumerWidget {
   final VoidCallback onPickDate;
   final ValueChanged<String> onSite;
 
-  /// Null for kinds without a material, such as payments.
-  final BuildingMaterial? material;
-  final ValueChanged<BuildingMaterial>? onMaterial;
   final Key? siteKey;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final sites = pickable(ref.watch(sitesProvider).value ?? const <Site>[], keepId: siteId);
-    final material = this.material;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -174,20 +167,18 @@ class EntryPlaceFields extends ConsumerWidget {
             if (id != null) onSite(id);
           },
         ),
-        if (material != null) ...[
-          const SizedBox(height: AppSpacing.md),
-          _MaterialDropdown(material: material, onMaterial: onMaterial),
-        ],
       ],
     );
   }
 }
 
-class _MaterialDropdown extends ConsumerWidget {
-  const _MaterialDropdown({required this.material, required this.onMaterial});
+/// The material of an entry being edited, so it can change; shown under
+/// [EntryPlaceFields].
+class MaterialField extends ConsumerWidget {
+  const MaterialField({super.key, required this.material, required this.onMaterial});
 
   final BuildingMaterial material;
-  final ValueChanged<BuildingMaterial>? onMaterial;
+  final ValueChanged<BuildingMaterial> onMaterial;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -198,7 +189,7 @@ class _MaterialDropdown extends ConsumerWidget {
       items: [for (final m in materials) DropdownMenuItem(value: m.id, child: Text(m.name))],
       onChanged: (id) {
         final picked = materials.where((m) => m.id == id).firstOrNull;
-        if (picked != null) onMaterial?.call(picked);
+        if (picked != null) onMaterial(picked);
       },
     );
   }
