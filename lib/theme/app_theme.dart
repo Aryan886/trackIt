@@ -62,6 +62,9 @@ abstract final class AppSpacing {
   static const lg = 16.0;
   static const s2xl = 24.0;
   static const s5xl = 48.0;
+
+  /// Space under a scrolling list so a floating action button never covers its last row.
+  static const fabClearance = 88.0;
 }
 
 /// The card shadow: a tight dark contact edge plus a faint wide glow.

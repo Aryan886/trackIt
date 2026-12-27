@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../data/providers.dart';
 import '../data/sites_state.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/site.dart';
@@ -41,11 +40,7 @@ class SitesScreen extends ConsumerWidget {
             onUnarchive: (s) => notifier.setArchived(s.id, archived: false),
             emptyMessage: l10n.sitesEmpty,
           ),
-        AsyncError() => EmptyState(
-            icon: Icons.error_outline,
-            title: l10n.loadErrorTitle,
-            message: l10n.loadErrorMessage,
-          ),
+        AsyncError() => const LoadErrorState(),
         _ => const Center(child: CircularProgressIndicator()),
       },
     );
@@ -59,28 +54,15 @@ class SiteEditScreen extends ConsumerWidget {
   final Site? site;
 
   Future<void> _delete(BuildContext context, WidgetRef ref, Site site) async {
-    final l10n = AppLocalizations.of(context);
     final notifier = ref.read(sitesProvider.notifier);
-    final used = await ref.read(sitesRepositoryProvider).isUsed(site.id);
-    if (!context.mounted) return;
-
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(used ? l10n.siteInUseTitle : l10n.deleteSiteTitle(site.name)),
-        content: Text(used ? l10n.siteInUseMessage(site.name) : l10n.deleteSiteMessage),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(used ? l10n.archive : l10n.delete),
-          ),
-        ],
-      ),
+    final deleted = await confirmDeleteOrArchive(
+      context,
+      name: site.name,
+      isUsed: () => notifier.isUsed(site.id),
+      delete: () => notifier.delete(site.id),
+      archive: () => notifier.setArchived(site.id, archived: true),
     );
-    if (confirmed != true) return;
-    await (used ? notifier.setArchived(site.id, archived: true) : notifier.delete(site.id));
-    if (context.mounted) Navigator.pop(context);
+    if (deleted && context.mounted) Navigator.pop(context);
   }
 
   @override

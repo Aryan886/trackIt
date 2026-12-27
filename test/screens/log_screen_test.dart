@@ -70,7 +70,6 @@ void main() {
       final app = await pumpApp(tester, seed: twoSites);
       await tester.tap(siteSelector());
       await tester.pumpAndSettle();
-      // Archived sites are not offered.
       await tester.tap(find.text('Baner').last);
       await tester.pumpAndSettle();
 
@@ -150,13 +149,8 @@ void main() {
   group('sections', () {
     Future<void> siteWithEntries(Database db) async {
       await insertSite(db, 'a', 'Kothrud');
-      for (final id in ['p1', 'p2']) {
-        await db.insert('payments', {
-          'id': id, 'site_id': 'a', 'log_date': '$testToday', 'payee_type': 'other',
-          'payee_name': 'Tea stall', 'amount_paise': 100, 'mode': 'cash',
-          'created_at': 0, 'updated_at': 0,
-        });
-      }
+      await insertPayment(db, 'p1', siteId: 'a');
+      await insertPayment(db, 'p2', siteId: 'a');
     }
 
     Finder header(EntryKind kind) => find.byKey(DaySection.headerKey(kind));
@@ -210,11 +204,7 @@ void main() {
     testWidgets('Labour and Work done read Edit when the day has them', (tester) async {
       final app = await pumpApp(tester, seed: (db) async {
         await oneSite(db);
-        await db.insert('trades', {'id': 't1', 'name': 'Mason', 'is_builtin': 1, 'sort_order': 0});
-        await db.insert('labour_counts', {
-          'id': 'l1', 'site_id': 'a', 'log_date': '$testToday', 'trade_id': 't1',
-          'count': 4, 'created_at': 0, 'updated_at': 0,
-        });
+        await insertLabour(db, 'l1', siteId: 'a', tradeId: 't1');
       });
       await tester.tap(find.byKey(DayPage.addButtonKey));
       await tester.pumpAndSettle();

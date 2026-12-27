@@ -364,29 +364,29 @@ abstract class AppLocalizations {
   /// **'No active sites. Add one to start logging.'**
   String get sitesEmpty;
 
-  /// Confirm dialog title before deleting an unused site.
+  /// Confirm dialog title before deleting an unused pick-list item (site, material, trade, contractor, vendor).
   ///
   /// In en, this message translates to:
   /// **'Delete {name}?'**
-  String deleteSiteTitle(String name);
+  String deleteItemTitle(String name);
 
-  /// Confirm dialog body before deleting an unused site.
+  /// Confirm dialog body before deleting an unused pick-list item.
   ///
   /// In en, this message translates to:
-  /// **'It has no entries. This can\'t be undone.'**
-  String get deleteSiteMessage;
+  /// **'Nothing uses it yet. This can\'t be undone.'**
+  String get deleteItemMessage;
 
-  /// Dialog title when deleting a site that entries use.
+  /// Dialog title when deleting a pick-list item that entries use.
   ///
   /// In en, this message translates to:
-  /// **'This site has entries'**
-  String get siteInUseTitle;
+  /// **'{name} is in use'**
+  String itemInUseTitle(String name);
 
-  /// Dialog body offering archive instead of delete.
+  /// Dialog body offering archive instead of delete for a pick-list item.
   ///
   /// In en, this message translates to:
-  /// **'{name} can\'t be deleted because entries use it. Archive it to hide it from the picker. Its entries stay in the Overview and reports.'**
-  String siteInUseMessage(String name);
+  /// **'{name} can\'t be deleted because entries use it. Archive it to hide it from pickers. Its entries stay in the Overview and reports.'**
+  String itemInUseMessage(String name);
 
   /// Error when a site name matches another site's, ignoring case and spaces. Archived sites count.
   ///

@@ -151,19 +151,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sitesEmpty => 'No active sites. Add one to start logging.';
 
   @override
-  String deleteSiteTitle(String name) {
+  String deleteItemTitle(String name) {
     return 'Delete $name?';
   }
 
   @override
-  String get deleteSiteMessage => 'It has no entries. This can\'t be undone.';
+  String get deleteItemMessage => 'Nothing uses it yet. This can\'t be undone.';
 
   @override
-  String get siteInUseTitle => 'This site has entries';
+  String itemInUseTitle(String name) {
+    return '$name is in use';
+  }
 
   @override
-  String siteInUseMessage(String name) {
-    return '$name can\'t be deleted because entries use it. Archive it to hide it from the picker. Its entries stay in the Overview and reports.';
+  String itemInUseMessage(String name) {
+    return '$name can\'t be deleted because entries use it. Archive it to hide it from pickers. Its entries stay in the Overview and reports.';
   }
 
   @override

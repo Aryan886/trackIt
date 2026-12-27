@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:trackit/models/site.dart';
 
 void main() {
-  const a = Site(id: 'a', name: 'A', sortOrder: 0);
-  const b = Site(id: 'b', name: 'B', sortOrder: 1);
-  const archived = Site(id: 'x', name: 'X', sortOrder: 2, archived: true);
+  const a = Site(id: 'a', name: 'A');
+  const b = Site(id: 'b', name: 'B');
+  const archived = Site(id: 'x', name: 'X', archived: true);
 
   test('picks the last-used site when it is active', () {
     expect(pickActiveSite([a, b], lastUsedId: 'b'), b);

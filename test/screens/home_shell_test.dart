@@ -8,9 +8,6 @@ import '../helpers/app_harness.dart';
 void main() {
   setUpAll(sqfliteFfiInit);
 
-  Finder navTab(String label) =>
-      find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
-
   testWidgets('shows four tabs labelled from the ARB file', (tester) async {
     final app = await pumpApp(tester);
     final l10n = app.l10n;

@@ -98,18 +98,21 @@
   "@editSite": { "description": "Screen title for editing a site." },
   "sitesEmpty": "No active sites. Add one to start logging.",
   "@sitesEmpty": { "description": "Manage > Sites when no site is active." },
-  "deleteSiteTitle": "Delete {name}?",
-  "@deleteSiteTitle": {
-    "description": "Confirm dialog title before deleting an unused site.",
+  "deleteItemTitle": "Delete {name}?",
+  "@deleteItemTitle": {
+    "description": "Confirm dialog title before deleting an unused pick-list item (site, material, trade, contractor, vendor).",
     "placeholders": { "name": { "type": "String", "example": "Wakad" } }
   },
-  "deleteSiteMessage": "It has no entries. This can't be undone.",
-  "@deleteSiteMessage": { "description": "Confirm dialog body before deleting an unused site." },
-  "siteInUseTitle": "This site has entries",
-  "@siteInUseTitle": { "description": "Dialog title when deleting a site that entries use." },
-  "siteInUseMessage": "{name} can't be deleted because entries use it. Archive it to hide it from the picker. Its entries stay in the Overview and reports.",
-  "@siteInUseMessage": {
-    "description": "Dialog body offering archive instead of delete.",
+  "deleteItemMessage": "Nothing uses it yet. This can't be undone.",
+  "@deleteItemMessage": { "description": "Confirm dialog body before deleting an unused pick-list item." },
+  "itemInUseTitle": "{name} is in use",
+  "@itemInUseTitle": {
+    "description": "Dialog title when deleting a pick-list item that entries use.",
+    "placeholders": { "name": { "type": "String", "example": "Wakad" } }
+  },
+  "itemInUseMessage": "{name} can't be deleted because entries use it. Archive it to hide it from pickers. Its entries stay in the Overview and reports.",
+  "@itemInUseMessage": {
+    "description": "Dialog body offering archive instead of delete for a pick-list item.",
     "placeholders": { "name": { "type": "String", "example": "Wakad" } }
   },
   "siteNameTaken": "There's already a site called {name}",

@@ -27,8 +27,22 @@ class SitesNotifier extends AsyncNotifier<List<Site>> {
   Future<void> setArchived(String id, {required bool archived}) =>
       _change(() => ref.read(sitesRepositoryProvider).setArchived(id, archived: archived));
 
-  Future<void> reorder(List<String> ids) =>
-      _change(() => ref.read(sitesRepositoryProvider).reorder(ids));
+  /// Shows the new order at once (the dragged row must not snap back), then
+  /// saves it. A failed write reloads the stored order.
+  Future<void> reorder(List<String> ids) async {
+    if (state.value case final sites?) {
+      final byId = {for (final site in sites) site.id: site};
+      state = AsyncData([for (final id in ids) byId[id]!]);
+    }
+    try {
+      await ref.read(sitesRepositoryProvider).reorder(ids);
+    } catch (_) {
+      ref.invalidateSelf();
+      rethrow;
+    }
+  }
+
+  Future<bool> isUsed(String id) => ref.read(sitesRepositoryProvider).isUsed(id);
 
   Future<void> delete(String id) => _change(() => ref.read(sitesRepositoryProvider).delete(id));
 }

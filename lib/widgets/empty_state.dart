@@ -1,6 +1,22 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/generated/app_localizations.dart';
 import '../theme/app_theme.dart';
+
+/// The database could not be read.
+class LoadErrorState extends StatelessWidget {
+  const LoadErrorState({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return EmptyState(
+      icon: Icons.error_outline,
+      title: l10n.loadErrorTitle,
+      message: l10n.loadErrorMessage,
+    );
+  }
+}
 
 /// A soft card in the middle of a screen that has nothing to show: an
 /// icon, a [title], a [message] and, optionally, an [action] button.

@@ -13,7 +13,6 @@ class Site {
     required this.name,
     this.location,
     this.archived = false,
-    required this.sortOrder,
   });
 
   factory Site.fromRow(Map<String, Object?> row) => Site(
@@ -21,7 +20,6 @@ class Site {
         name: row['name']! as String,
         location: row['location'] as String?,
         archived: row['archived'] == 1,
-        sortOrder: row['sort_order']! as int,
       );
 
   final String id;
@@ -32,5 +30,4 @@ class Site {
 
   /// Archived sites leave the picker but stay valid for old entries.
   final bool archived;
-  final int sortOrder;
 }

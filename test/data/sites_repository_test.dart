@@ -1,7 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/data/database.dart';
+import 'package:trackit/data/pick_list_errors.dart';
 import 'package:trackit/data/sites_repository.dart';
+
+import '../helpers/seed.dart';
 
 void main() {
   setUpAll(sqfliteFfiInit);
@@ -88,11 +91,7 @@ void main() {
 
   test('a site used by an entry cannot be deleted, only archived', () async {
     final site = await sites.add(name: 'Baner');
-    await db.insert('payments', {
-      'id': 'p1', 'site_id': site.id, 'log_date': '2026-12-26', 'payee_type': 'other',
-      'payee_name': 'Tea stall', 'amount_paise': 5000, 'mode': 'cash',
-      'created_at': 0, 'updated_at': 0,
-    });
+    await insertPayment(db, 'p1', siteId: site.id);
     expect(await sites.isUsed(site.id), isTrue);
     await expectLater(sites.delete(site.id), throwsA(isA<ItemInUseException>()));
     expect(await sites.all(), hasLength(1));

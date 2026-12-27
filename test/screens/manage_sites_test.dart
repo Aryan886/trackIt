@@ -19,8 +19,7 @@ void main() {
   /// Pumps the app and opens Manage > Sites.
   Future<AppHarness> openSites(WidgetTester tester, {Future<void> Function(Database)? seed}) async {
     final app = await pumpApp(tester, seed: seed ?? threeSites);
-    await tester.tap(find.descendant(
-        of: find.byType(NavigationBar), matching: find.text(app.l10n.navManage)));
+    await tester.tap(navTab(app.l10n.navManage));
     await tester.pumpAndSettle();
     await tester.tap(find.text(app.l10n.manageSites));
     await tester.pumpAndSettle();
@@ -73,8 +72,7 @@ void main() {
 
     await tester.pageBack();
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(
-        of: find.byType(NavigationBar), matching: find.text(app.l10n.navLog)));
+    await tester.tap(navTab(app.l10n.navLog));
     await tester.pumpAndSettle();
     expect(find.descendant(of: find.byKey(DayPage.siteSelectorKey), matching: find.text('Kothrud Phase 2')),
         findsOneWidget);
@@ -113,16 +111,13 @@ void main() {
   testWidgets('a site with entries offers archive instead of delete', (tester) async {
     final app = await openSites(tester, seed: (db) async {
       await threeSites(db);
-      await db.insert('work_notes', {
-        'id': 'w1', 'site_id': 'c', 'log_date': '2026-12-20', 'body': 'Plinth done',
-        'created_at': 0, 'updated_at': 0,
-      });
+      await insertWorkNote(db, 'w1', siteId: 'c', date: '2026-12-20');
     });
     await tester.tap(find.text('Wakad'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(app.l10n.delete));
     await tester.pumpAndSettle();
-    expect(find.text(app.l10n.siteInUseTitle), findsOneWidget);
+    expect(find.text(app.l10n.itemInUseTitle("Wakad")), findsOneWidget);
 
     await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(app.l10n.archive)));
     await tester.pumpAndSettle();

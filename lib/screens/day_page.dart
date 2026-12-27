@@ -10,6 +10,7 @@ import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/site.dart';
 import '../theme/app_theme.dart';
+import '../widgets/confirm_dialog.dart';
 import '../widgets/day_section.dart';
 import 'add_grid.dart';
 
@@ -21,10 +22,9 @@ class DayPage extends ConsumerWidget {
   static const previousDayKey = ValueKey('previous-day');
   static const nextDayKey = ValueKey('next-day');
   static const siteSelectorKey = ValueKey('site-selector');
+  static const addButtonKey = ValueKey('add-entry');
 
   final Site site;
-
-  static const addButtonKey = ValueKey('add-entry');
 
   Future<void> _openAddGrid(BuildContext context, Map<EntryKind, int> counts) async {
     final kind = await AddGrid.show(context, counts);
@@ -64,8 +64,7 @@ class DayPage extends ConsumerWidget {
             const SizedBox(height: AppSpacing.xs),
             Expanded(
               child: ListView(
-                // Room under the last section so the + button never covers it.
-                padding: const EdgeInsets.only(bottom: 88),
+                padding: const EdgeInsets.only(bottom: AppSpacing.fabClearance),
                 children: [
                   for (final kind in EntryKind.values)
                     DaySection(kind: kind, count: counts[kind] ?? 0),
@@ -90,20 +89,14 @@ class _DateSelector extends ConsumerWidget {
     ref.read(selectedDateProvider.notifier).select(date);
   }
 
-  Future<bool> _confirmFuture(BuildContext context, LocalDate date) async {
+  Future<bool> _confirmFuture(BuildContext context, LocalDate date) {
     final l10n = AppLocalizations.of(context);
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.futureDateTitle),
-        content: Text(l10n.futureDateMessage(formatDayDate(context, date))),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l10n.futureDateConfirm)),
-        ],
-      ),
+    return showConfirmDialog(
+      context,
+      title: l10n.futureDateTitle,
+      message: l10n.futureDateMessage(formatDayDate(context, date)),
+      confirmLabel: l10n.futureDateConfirm,
     );
-    return confirmed ?? false;
   }
 
   Future<void> _pick(BuildContext context, WidgetRef ref, LocalDate current) async {

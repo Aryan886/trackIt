@@ -14,17 +14,12 @@ class LogScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
+    // Match on the kept value, so a reload after a sites write keeps the
+    // day page mounted instead of flashing the spinner.
     return switch (ref.watch(activeSiteProvider)) {
-      AsyncData(value: final site?) => DayPage(site: site),
-      AsyncData() => const _FirstSite(),
-      AsyncError() => Scaffold(
-          body: EmptyState(
-            icon: Icons.error_outline,
-            title: l10n.loadErrorTitle,
-            message: l10n.loadErrorMessage,
-          ),
-        ),
+      AsyncValue(value: final site?) => DayPage(site: site),
+      AsyncValue(hasValue: true) => const _FirstSite(),
+      AsyncError() => const Scaffold(body: LoadErrorState()),
       _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
     };
   }

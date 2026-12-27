@@ -5,6 +5,8 @@ import 'package:trackit/data/day_repository.dart';
 import 'package:trackit/models/entry_kind.dart';
 import 'package:trackit/models/local_date.dart';
 
+import '../helpers/seed.dart';
+
 void main() {
   setUpAll(sqfliteFfiInit);
 
@@ -13,27 +15,12 @@ void main() {
   setUp(() async {
     db = await openAppDatabase(databaseFactoryFfi, inMemoryDatabasePath);
     day = DayRepository(db);
-    for (final id in ['s1', 's2']) {
-      await db.insert('sites', {'id': id, 'name': id, 'sort_order': 0, 'created_at': 0});
-    }
-    await db.insert('trades', {'id': 't1', 'name': 'Mason', 'is_builtin': 1, 'sort_order': 0});
-    await db.insert('trades', {'id': 't2', 'name': 'Helper', 'is_builtin': 1, 'sort_order': 1});
+    await insertSite(db, 's1', 'Kothrud');
+    await insertSite(db, 's2', 'Baner');
   });
   tearDown(() => db.close());
 
-  const today = LocalDate(2026, 12, 26);
-  var nextId = 0;
-
-  Future<void> payment(String siteId, String date) => db.insert('payments', {
-        'id': 'p${nextId++}', 'site_id': siteId, 'log_date': date, 'payee_type': 'other',
-        'payee_name': 'Tea stall', 'amount_paise': 100, 'mode': 'cash',
-        'created_at': 0, 'updated_at': 0,
-      });
-
-  Future<void> labour(String tradeId) => db.insert('labour_counts', {
-        'id': 'l${nextId++}', 'site_id': 's1', 'log_date': '$today', 'trade_id': tradeId,
-        'count': 3, 'created_at': 0, 'updated_at': 0,
-      });
+  final today = LocalDate.parse(seedDate);
 
   test('an empty day counts zero of every kind', () async {
     final counts = await day.counts('s1', today);
@@ -42,16 +29,13 @@ void main() {
   });
 
   test('counts only entries for that site and date', () async {
-    await payment('s1', '2026-12-26');
-    await payment('s1', '2026-12-26');
-    await payment('s1', '2026-12-25');
-    await payment('s2', '2026-12-26');
-    await labour('t1');
-    await labour('t2');
-    await db.insert('work_notes', {
-      'id': 'w1', 'site_id': 's1', 'log_date': '$today', 'body': 'Slab cast',
-      'created_at': 0, 'updated_at': 0,
-    });
+    await insertPayment(db, 'p1', siteId: 's1');
+    await insertPayment(db, 'p2', siteId: 's1');
+    await insertPayment(db, 'p3', siteId: 's1', date: '2026-12-25');
+    await insertPayment(db, 'p4', siteId: 's2');
+    await insertLabour(db, 'l1', siteId: 's1', tradeId: 'mason');
+    await insertLabour(db, 'l2', siteId: 's1', tradeId: 'helper');
+    await insertWorkNote(db, 'w1', siteId: 's1');
 
     final counts = await day.counts('s1', today);
     expect(counts[EntryKind.payments], 2);
