@@ -5,6 +5,7 @@ import '../data/sites_state.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/share_in_listener.dart';
 import 'day_page.dart';
 import 'site_form.dart';
 
@@ -16,19 +17,22 @@ class LogScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Match on the kept value, so a reload after a sites write keeps the
     // day page mounted instead of flashing the spinner.
-    return switch (ref.watch(activeSiteProvider)) {
+    final site = ref.watch(activeSiteProvider);
+    return ShareInListener(builder: (pending) => switch (site) {
       AsyncValue(value: final site?) => DayPage(site: site),
-      AsyncValue(hasValue: true) => const _FirstSite(),
+      AsyncValue(hasValue: true) => _FirstSite(pending),
       AsyncError() => const Scaffold(body: LoadErrorState()),
       _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
-    };
+    });
   }
 }
 
 /// Shown on first launch, or when every site is archived: nothing else on
 /// the Log tab works without a site.
 class _FirstSite extends ConsumerWidget {
-  const _FirstSite();
+  const _FirstSite(this.pending);
+
+  final bool pending;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,7 +45,7 @@ class _FirstSite extends ConsumerWidget {
           children: [
             Text(l10n.firstSiteTitle, style: textTheme.displayMedium),
             const SizedBox(height: AppSpacing.xs),
-            Text(l10n.firstSiteMessage, style: textTheme.bodyLarge),
+            Text(pending ? l10n.billNeedsSite : l10n.firstSiteMessage, style: textTheme.bodyLarge),
             const SizedBox(height: AppSpacing.s2xl),
             SiteForm(
               onSave: (name, location) async {

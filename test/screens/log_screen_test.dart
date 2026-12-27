@@ -234,13 +234,15 @@ void main() {
       expect(inGrid(app.l10n.addWorkDone), findsOneWidget);
     });
 
-    testWidgets('a button not built yet closes the grid and says so', (tester) async {
+    testWidgets('Bill opens the source picker before the form', (tester) async {
       final app = await pumpApp(tester, seed: oneSite);
       await tester.tap(find.byKey(DayPage.addButtonKey));
       await tester.pumpAndSettle();
       await tapVisible(tester, find.descendant(of: find.byType(AddGrid), matching: find.text(app.l10n.addBill)));
       expect(find.byType(AddGrid), findsNothing);
-      expect(find.text(app.l10n.comingSoon), findsOneWidget);
+      expect(find.text(app.l10n.photoCamera), findsOneWidget);
+      expect(find.text(app.l10n.photoGallery), findsOneWidget);
+      expect(find.text(app.l10n.photoFiles), findsOneWidget);
     });
   });
 }

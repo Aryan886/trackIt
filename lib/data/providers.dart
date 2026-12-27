@@ -1,4 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_sharing_intent/flutter_sharing_intent.dart';
+import 'package:flutter_sharing_intent/model/sharing_file.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -6,6 +8,7 @@ import '../models/local_date.dart';
 import '../services/attachment_storage.dart';
 import '../services/pickers.dart';
 import 'attachment_repository.dart';
+import 'bills_repository.dart';
 import 'contractors_repository.dart';
 import 'day_repository.dart';
 import 'labour_repository.dart';
@@ -17,6 +20,16 @@ import 'sites_repository.dart';
 import 'trades_repository.dart';
 import 'vendors_repository.dart';
 import 'work_notes_repository.dart';
+
+final shareCacheProvider = Provider<String?>((ref) => null);
+
+final sharedFilesProvider = Provider<Stream<List<SharedFile>>>(
+  (ref) => FlutterSharingIntent.instance.sharedFiles,
+);
+
+final billsRepositoryProvider = Provider<BillsRepository>(
+  (ref) => BillsRepository(ref.watch(databaseProvider)),
+);
 
 final workNotesRepositoryProvider = Provider<WorkNotesRepository>(
   (ref) => WorkNotesRepository(ref.watch(databaseProvider)),

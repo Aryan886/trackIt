@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/data/attachment_repository.dart';
 import 'package:trackit/data/database.dart';
+import 'package:trackit/data/bills_repository.dart';
 import 'package:trackit/data/work_notes_repository.dart';
 import 'package:trackit/models/local_date.dart';
 import 'package:trackit/models/attachment.dart';
@@ -38,6 +39,37 @@ void main() {
   tearDown(() async {
     await db.close();
     await root.delete(recursive: true);
+  });
+
+  test('bill keeps pages in order and separates printed and log dates', () async {
+    final bills = BillsRepository(db);
+    const day = LocalDate(2026, 2, 15);
+    final id = await bills.save(repository, siteId: 's', logDate: day,
+        source: BillSource.file, pages: [pdf.path, 'photo.jpg'],
+        billDate: day.addDays(-5), amountPaise: 12345);
+    final bill = (await bills.forDay('s', day)).single;
+    expect(bill.billDate, day.addDays(-5));
+    expect(bill.amountPaise, 12345);
+    expect(bill.source, BillSource.file);
+    expect(bill.pageCount, 2);
+    final pages = await repository.list(AttachmentOwner.contractorBill, id);
+    expect(pages.map((page) => page.fileType), [AttachmentFileType.pdf, AttachmentFileType.image]);
+    expect(bill.firstPath, pages.first.filePath);
+  });
+
+  test('cannot create an empty bill or remove its last page', () async {
+    final bills = BillsRepository(db);
+    const day = LocalDate(2026, 2, 15);
+    Future<String> save(List<String> pages, {String? id, Set<String> removed = const {}}) =>
+        bills.save(repository, siteId: 's', logDate: day, source: BillSource.camera,
+            pages: pages, editingId: id, removed: removed);
+
+    await expectLater(save([]), throwsArgumentError);
+    final id = await save(['photo.jpg']);
+    final page = (await repository.list(AttachmentOwner.contractorBill, id)).single;
+    await expectLater(save([], id: id, removed: {page.id}), throwsArgumentError);
+    expect((await bills.forDay('s', day)).single.firstPath, page.filePath);
+    expect(await page.file.exists(), isTrue);
   });
 
   test('a failed import leaves no empty photo-only note', () async {

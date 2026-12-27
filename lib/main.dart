@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -17,14 +18,16 @@ Future<void> main() async {
   registerFontLicences();
 
   // Independent disk reads: run them side by side.
-  final (db, prefs) = await (
+  final (db, prefs, cache) = await (
     getDatabasesPath().then((dir) => openAppDatabase(databaseFactory, p.join(dir, 'trackit.db'))),
     SharedPreferences.getInstance(),
+    getTemporaryDirectory(),
   ).wait;
 
   runApp(
     ProviderScope(
       overrides: [
+        shareCacheProvider.overrideWithValue(p.join(cache.path, 'fsi')),
         databaseProvider.overrideWithValue(db),
         lastUsedProvider.overrideWithValue(LastUsed(prefs)),
       ],

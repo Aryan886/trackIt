@@ -5,8 +5,13 @@ import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/material_log.dart';
 import '../models/quotation.dart';
+import 'bills_repository.dart';
 import 'providers.dart';
 import 'work_notes_repository.dart';
+
+final dayBillsProvider = FutureProvider.autoDispose.family<List<Bill>, (String, LocalDate)>(
+  (ref, day) => ref.watch(billsRepositoryProvider).forDay(day.$1, day.$2),
+);
 
 final workNoteProvider = FutureProvider.autoDispose.family<WorkNote?, (String, LocalDate)>(
   (ref, day) => ref.watch(workNotesRepositoryProvider).forDay(day.$1, day.$2),
@@ -96,6 +101,7 @@ final pendingCountProvider = Provider<int>(
 /// a ref's or container's `invalidate`.
 void refreshDay(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(dayCountsProvider);
+  invalidate(dayBillsProvider);
   invalidate(workNoteProvider);
   invalidate(dayMaterialLogsProvider);
   invalidate(dayQuotationsProvider);

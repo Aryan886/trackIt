@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/bills_repository.dart';
 import '../data/day_state.dart';
 import '../data/providers.dart';
 import '../data/sites_state.dart';
@@ -9,13 +10,16 @@ import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/site.dart';
 import '../theme/app_theme.dart';
+import '../utils/money.dart';
 import '../widgets/day_section.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/material_rows.dart';
+import '../widgets/photo_strip.dart';
 import '../widgets/quotation_rows.dart';
 import 'add_grid.dart';
 import 'add_material_screen.dart';
 import 'add_quotation_screen.dart';
+import 'bill_screen.dart';
 import 'labour_sheet.dart';
 import 'material_log_screen.dart';
 import 'quotation_screen.dart';
@@ -58,6 +62,10 @@ class DayPage extends ConsumerWidget {
       );
       return;
     }
+    if (kind == EntryKind.bills) {
+      await openBill(context, site, date);
+      return;
+    }
     // Each kind's form arrives with its own slice.
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -74,6 +82,8 @@ class DayPage extends ConsumerWidget {
       if (note != null) EntryKind.workDone: hidden.contains(note.id) ? 0 : 1,
     };
     // Entries waiting on Undo are left out of the rows and the count.
+    final bills = ref.watch(dayBillsProvider((site.id, date))).value
+        ?.where((bill) => !hidden.contains(bill.id)).toList();
     final materials = ref
         .watch(dayMaterialLogsProvider((site.id, date)))
         .value
@@ -115,11 +125,16 @@ class DayPage extends ConsumerWidget {
                     DaySection(
                       kind: kind,
                       count: switch (kind) {
+                        EntryKind.bills when bills != null => bills.length,
                         EntryKind.materials when materials != null => materials.length,
                         EntryKind.quotations when quotations != null => quotations.length,
                         _ => counts[kind] ?? 0,
                       },
                       body: switch (kind) {
+                        EntryKind.bills when bills != null => Column(children: [
+                          for (final bill in bills)
+                            _BillRow(bill: bill, onTap: () => openBill(context, site, date, bill: bill)),
+                        ]),
                         EntryKind.workDone when note != null => InkWell(
                             onTap: () => openWorkDone(context, site, date),
                             child: Column(
@@ -149,6 +164,34 @@ class DayPage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _BillRow extends ConsumerWidget {
+  const _BillRow({required this.bill, required this.onTap});
+
+  final Bill bill;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final storage = ref.watch(attachmentRepositoryProvider).value?.storage;
+    final path = bill.firstPath;
+    final labels = AppLocalizations.of(context);
+    final details = [
+      if (bill.contractor != null && bill.number != null) bill.number!,
+      ?bill.trade,
+      if (bill.amountPaise case final amount?) formatPaise(amount),
+      labels.billPages(bill.pageCount),
+    ];
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: storage == null || path == null ? const Icon(Icons.receipt_long_outlined) :
+          PageThumbnail(file: storage.resolve(path), pdf: path.endsWith('.pdf')),
+      title: Text(bill.contractor ?? bill.number ?? labels.addBill),
+      subtitle: Text(details.join(' · ')),
+      onTap: onTap,
     );
   }
 }

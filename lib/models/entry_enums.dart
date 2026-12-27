@@ -9,5 +9,7 @@ enum MaterialLogType { received, used, returned }
 /// `payments.mode`.
 enum PaymentMode { cash, upi, cheque, bank }
 
+enum BillSource { camera, gallery, file, share }
+
 /// `attachments.file_type`.
 enum AttachmentFileType { image, pdf }

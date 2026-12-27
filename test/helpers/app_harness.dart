@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_sharing_intent/model/sharing_file.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/app.dart';
@@ -51,6 +52,7 @@ class TestClock {
 /// `pumpAndSettle` sees their results.
 Future<AppHarness> pumpApp(
   WidgetTester tester, {
+  Stream<List<SharedFile>> shares = const Stream.empty(),
   Map<String, Object> prefsValues = const {},
   Future<void> Function(Database db)? seed,
 }) async {
@@ -66,6 +68,7 @@ Future<AppHarness> pumpApp(
 
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      sharedFilesProvider.overrideWithValue(shares),
       databaseProvider.overrideWithValue(db),
       lastUsedProvider.overrideWithValue(LastUsed(prefs)),
       clockProvider.overrideWithValue(() => clock.now),
