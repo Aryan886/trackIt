@@ -14,6 +14,24 @@ class FakeAttachmentRepository extends AttachmentRepository {
 
   /// Every source path added, in order.
   final added = <String>[];
+  bool failImport = false;
+
+  @override
+  Future<String> saveWithPhotos(
+    AttachmentOwner owner,
+    String month,
+    List<String> sources,
+    Future<String> Function(Transaction transaction) saveOwner, {
+    Set<String> removed = const {},
+  }) async {
+    if (failImport) throw StateError('Photo import failed');
+    final id = await db.transaction(saveOwner);
+    for (final photo in removed) {
+      await remove(photo);
+    }
+    await add(owner, id, sources);
+    return id;
+  }
 
   @override
   Future<void> add(AttachmentOwner owner, String id, List<String> sources) async {
