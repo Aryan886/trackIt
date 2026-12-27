@@ -70,7 +70,7 @@ class PhotoStrip extends ConsumerWidget {
   final Set<String> removed;
   final List<String> picked;
   final ValueChanged<String> onRemoveSaved;
-  final ValueChanged<String> onRemove;
+  final ValueChanged<int> onRemove;
   final ValueChanged<List<String>> onAdd;
   final Key? addKey;
   final Key Function(String)? removeKey;
@@ -108,10 +108,10 @@ class PhotoStrip extends ConsumerWidget {
                   ),
                 ),
               ),
-            for (final path in picked)
+            for (final (index, path) in picked.indexed)
               _Removable(
                 tooltip: l10n.removePhoto,
-                onRemove: () => onRemove(path),
+                onRemove: () => onRemove(index),
                 child: PageThumbnail(file: File(path), pdf: attachmentFileTypeFor(path) == AttachmentFileType.pdf),
               ),
             OutlinedButton.icon(

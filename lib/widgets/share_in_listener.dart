@@ -57,26 +57,29 @@ class _ShareInListenerState extends ConsumerState<ShareInListener> {
     _reviewing = true;
     final files = _pending.removeFirst();
     final cache = ref.read(shareCacheProvider);
-    final copies = <Directory>[];
+    final copies = <String>{};
+    for (final file in files) {
+      final path = file.value;
+      if (file.type != SharedMediaType.IMAGE && file.type != SharedMediaType.FILE) continue;
+      if (path == null || cache == null) continue;
+      // Only the plugin owns <cache>/fsi/<uuid>/. Never change a sender's file.
+      final folder = p.dirname(path);
+      if (p.equals(p.dirname(folder), cache) && RegExp(r'^[0-9a-f-]{36}$').hasMatch(p.basename(folder))) {
+        copies.add(folder);
+      }
+    }
     final paths = <String>[];
     try {
       for (final file in files) {
         if (file.type == SharedMediaType.TEXT || file.type == SharedMediaType.URL) continue;
         final path = file.value;
         if (path == null || path.isEmpty) throw const FormatException('Missing shared file');
-        // Only the plugin owns <cache>/fsi/<uuid>/. Never change a sender's file.
-        final folder = p.dirname(path);
-        final copied =
-            cache != null &&
-            p.equals(p.dirname(folder), cache) &&
-            RegExp(r'^[0-9a-f-]{36}$').hasMatch(p.basename(folder));
-        if (copied) copies.add(Directory(folder));
         if (attachmentFileTypeFor(path) != null) {
           paths.add(path);
           continue;
         }
         final type = attachmentFileTypeFor(path, mimeType: file.mimeType);
-        if (type == null || !copied) throw const FormatException('Unsupported shared file');
+        if (type == null || !copies.contains(p.dirname(path))) throw const FormatException('Unsupported shared file');
         final extension = type == AttachmentFileType.pdf ? 'pdf' : 'jpg';
         paths.add((await File(path).rename('$path.$extension')).path);
       }
@@ -89,7 +92,7 @@ class _ShareInListenerState extends ConsumerState<ShareInListener> {
     } finally {
       for (final folder in copies) {
         try {
-          await folder.delete(recursive: true);
+          await Directory(folder).delete(recursive: true);
         } on FileSystemException catch (error) {
           debugPrint('Removing shared bill copy failed: $error');
         }

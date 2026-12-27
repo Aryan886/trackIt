@@ -364,6 +364,12 @@ abstract class AppLocalizations {
   /// **'Bill number'**
   String get billNumber;
 
+  /// No description provided for @clearBillDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear bill date'**
+  String get clearBillDate;
+
   /// No description provided for @billDate.
   ///
   /// In en, this message translates to:

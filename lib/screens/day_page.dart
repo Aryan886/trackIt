@@ -82,7 +82,9 @@ class DayPage extends ConsumerWidget {
       if (note != null) EntryKind.workDone: hidden.contains(note.id) ? 0 : 1,
     };
     // Entries waiting on Undo are left out of the rows and the count.
-    final bills = ref.watch(dayBillsProvider((site.id, date))).value
+    final dayBills = ref.watch(dayBillsProvider((site.id, date)));
+    if (dayBills.hasError) debugPrint('Loading bills failed: ${dayBills.error}');
+    final bills = dayBills.value
         ?.where((bill) => !hidden.contains(bill.id)).toList();
     final materials = ref
         .watch(dayMaterialLogsProvider((site.id, date)))
@@ -131,6 +133,7 @@ class DayPage extends ConsumerWidget {
                         _ => counts[kind] ?? 0,
                       },
                       body: switch (kind) {
+                        EntryKind.bills when dayBills.hasError => Text(AppLocalizations.of(context).loadErrorTitle),
                         EntryKind.bills when bills != null => Column(children: [
                           for (final bill in bills)
                             _BillRow(bill: bill, onTap: () => openBill(context, site, date, bill: bill)),
@@ -176,7 +179,9 @@ class _BillRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final storage = ref.watch(attachmentRepositoryProvider).value?.storage;
+    final attachments = ref.watch(attachmentRepositoryProvider);
+    if (attachments.hasError) debugPrint('Loading bill storage failed: ${attachments.error}');
+    final storage = attachments.value?.storage;
     final path = bill.firstPath;
     final labels = AppLocalizations.of(context);
     final details = [

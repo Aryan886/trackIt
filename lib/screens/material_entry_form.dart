@@ -250,7 +250,7 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
           removed: _removed,
           picked: _picked,
           onRemoveSaved: (id) => setState(() => _removed.add(id)),
-          onRemove: (path) => setState(() => _picked.remove(path)),
+          onRemove: (index) => setState(() => _picked.removeAt(index)),
           onAdd: (paths) => setState(() => _picked.addAll(paths)),
         ),
         const SizedBox(height: AppSpacing.s2xl),

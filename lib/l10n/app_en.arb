@@ -94,6 +94,7 @@
   "addQuotation": "Quotation",
   "@addQuotation": { "description": "Add grid button: new quotation." },
   "billNumber": "Bill number",
+  "clearBillDate": "Clear bill date",
   "billDate": "Bill date",
   "billAmount": "Amount (₹)",
   "billNotes": "Notes",

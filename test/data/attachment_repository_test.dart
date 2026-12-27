@@ -57,6 +57,19 @@ void main() {
     expect(bill.firstPath, pages.first.filePath);
   });
 
+  test('entered bill amounts must be positive', () async {
+    final bills = BillsRepository(db);
+    const day = LocalDate(2026, 2, 15);
+    for (final amount in [0, -1]) {
+      await expectLater(
+        bills.save(repository, siteId: 's', logDate: day, source: BillSource.gallery,
+            pages: ['bill.jpg'], amountPaise: amount),
+        throwsArgumentError,
+      );
+    }
+    expect(await bills.forDay('s', day), isEmpty);
+  });
+
   test('cannot create an empty bill or remove its last page', () async {
     final bills = BillsRepository(db);
     const day = LocalDate(2026, 2, 15);

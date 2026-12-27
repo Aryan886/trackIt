@@ -205,7 +205,7 @@ class _BillScreenState extends ConsumerState<BillScreen> {
                     removed: _removed,
                     picked: _picked,
                     onAdd: (paths) => setState(() => _picked.addAll(paths)),
-                    onRemove: (path) => setState(() => _picked.remove(path)),
+                    onRemove: (index) => setState(() => _picked.removeAt(index)),
                     onRemoveSaved: (id) => setState(() => _removed.add(id)),
                   ),
                   gap,
@@ -263,7 +263,7 @@ class _BillScreenState extends ConsumerState<BillScreen> {
                     trailing: _billDate == null
                         ? const Icon(Icons.calendar_today_outlined)
                         : IconButton(
-                            tooltip: MaterialLocalizations.of(context).deleteButtonTooltip,
+                            tooltip: labels.clearBillDate,
                             onPressed: () => setState(() => _billDate = null),
                             icon: const Icon(Icons.close),
                           ),

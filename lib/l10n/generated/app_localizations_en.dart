@@ -157,6 +157,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get billNumber => 'Bill number';
 
   @override
+  String get clearBillDate => 'Clear bill date';
+
+  @override
   String get billDate => 'Bill date';
 
   @override

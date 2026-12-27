@@ -2,14 +2,14 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_sharing_intent/model/sharing_file.dart';
-import 'package:trackit/widgets/pick_list_form.dart';
-import 'package:trackit/screens/bill_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/data/bills_repository.dart';
 import 'package:trackit/models/entry_enums.dart';
+import 'package:trackit/screens/bill_screen.dart';
 import 'package:trackit/screens/day_page.dart';
 import 'package:trackit/widgets/photo_strip.dart';
+import 'package:trackit/widgets/pick_list_form.dart';
 
 import '../helpers/app_harness.dart';
 import '../helpers/manage_helpers.dart';
@@ -25,12 +25,14 @@ void main() {
 
   testWidgets('cold share waits for first site and explicit save', (tester) async {
     phoneScreen(tester);
-    final app = await pumpApp(tester, shares: Stream.value(shared));
+    final app = await pumpApp(tester, shares: Stream.value([...shared, shared[1]]));
     expect(find.text(app.l10n.billNeedsSite), findsOneWidget);
     await tester.enterText(find.byKey(PickListForm.nameFieldKey), 'Baner');
     await tapVisible(tester, find.text(app.l10n.save));
     expect(find.byType(BillScreen), findsOneWidget);
     expect(app.attachments.added, isEmpty);
+    // Remove the last A from A, B, A without disturbing the earlier A.
+    await tapVisible(tester, find.byTooltip(app.l10n.removePhoto).last);
     await tapVisible(tester, find.text(app.l10n.save));
     expect(app.attachments.added, ['one.jpg', 'two.png']);
     expect(find.text(app.l10n.billPages(2)), findsOneWidget);
