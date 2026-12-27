@@ -14,6 +14,16 @@ class SelectedDate extends Notifier<LocalDate> {
   void select(LocalDate date) => state = date;
 }
 
+final labourCountsProvider =
+    FutureProvider.autoDispose.family<Map<String, int>, (String, LocalDate)>(
+  (ref, day) => ref.watch(labourRepositoryProvider).counts(day.$1, day.$2),
+);
+
+void refreshLabour(ProviderContainer container, String siteId, LocalDate date) {
+  container.invalidate(labourCountsProvider((siteId, date)));
+  container.invalidate(dayCountsProvider((siteId, date)));
+}
+
 /// How many entries of each kind a site has on a date. Entry screens
 /// invalidate it after saving.
 final dayCountsProvider =

@@ -80,6 +80,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get kindWorkDone => 'Work done';
 
   @override
+  String invalidLabourCount(String trade) {
+    return 'Enter a whole number of 0 or more for $trade.';
+  }
+
+  @override
+  String labourCount(String trade, int count) {
+    return '$trade $count';
+  }
+
+  @override
+  String moveLabour(String trade) {
+    return 'Move $trade';
+  }
+
+  @override
+  String get labourCleared => 'Labour counts cleared.';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get move => 'Move';
+
+  @override
+  String get mergeLabourHint =>
+      'If this trade already has a count there, the counts will be added.';
+
+  @override
   String get kindLabour => 'Labour';
 
   @override

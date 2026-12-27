@@ -9,10 +9,10 @@ import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/site.dart';
 import '../theme/app_theme.dart';
-import '../utils/dates.dart';
-import '../widgets/confirm_dialog.dart';
 import '../widgets/day_section.dart';
+import '../widgets/log_date_picker.dart';
 import 'add_grid.dart';
+import 'labour_sheet.dart';
 
 /// One date + site: the pinned selectors and a section per entry kind.
 class DayPage extends ConsumerWidget {
@@ -26,9 +26,13 @@ class DayPage extends ConsumerWidget {
 
   final Site site;
 
-  Future<void> _openAddGrid(BuildContext context, Map<EntryKind, int> counts) async {
+  Future<void> _openAddGrid(BuildContext context, LocalDate date, Map<EntryKind, int> counts) async {
     final kind = await AddGrid.show(context, counts);
     if (kind == null || !context.mounted) return;
+    if (kind == EntryKind.labour) {
+      await LabourSheet.show(context, site.id, date);
+      return;
+    }
     // Each kind's form arrives with its own slice.
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -43,7 +47,7 @@ class DayPage extends ConsumerWidget {
       floatingActionButton: FloatingActionButton(
         key: addButtonKey,
         tooltip: AppLocalizations.of(context).addEntry,
-        onPressed: () => _openAddGrid(context, counts),
+        onPressed: () => _openAddGrid(context, date, counts),
         child: const Icon(Icons.add),
       ),
       body: SafeArea(
@@ -67,7 +71,13 @@ class DayPage extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: AppSpacing.fabClearance),
                 children: [
                   for (final kind in EntryKind.values)
-                    DaySection(kind: kind, count: counts[kind] ?? 0),
+                    DaySection(
+                      kind: kind,
+                      count: counts[kind] ?? 0,
+                      body: kind == EntryKind.labour
+                          ? LabourRows(siteId: site.id, date: date)
+                          : null,
+                    ),
                 ],
               ),
             ),
@@ -83,32 +93,11 @@ class DayPage extends ConsumerWidget {
 class _DateSelector extends ConsumerWidget {
   const _DateSelector();
 
-  Future<void> _goTo(BuildContext context, WidgetRef ref, LocalDate date) async {
-    if (date == ref.read(selectedDateProvider)) return;
-    final today = ref.read(todayProvider);
-    if (date.isAfter(today) && !await _confirmFuture(context, date)) return;
-    ref.read(selectedDateProvider.notifier).select(date);
-  }
-
-  Future<bool> _confirmFuture(BuildContext context, LocalDate date) {
-    final l10n = AppLocalizations.of(context);
-    return showConfirmDialog(
-      context,
-      title: l10n.futureDateTitle,
-      message: l10n.futureDateMessage(_formatDate(context, date)),
-      confirmLabel: l10n.futureDateConfirm,
-    );
-  }
-
-  Future<void> _pick(BuildContext context, WidgetRef ref, LocalDate current) async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: current.toDateTime(),
-      firstDate: DateTime(2000),
-      lastDate: ref.read(todayProvider).addDays(365).toDateTime(),
-    );
-    if (picked != null && context.mounted) {
-      await _goTo(context, ref, LocalDate.fromDateTime(picked));
+  Future<void> _pick(BuildContext context, WidgetRef ref, LocalDate current,
+      {LocalDate? stepTo}) async {
+    final selected = await pickLogDate(context, current, ref.read(todayProvider), stepTo: stepTo);
+    if (selected != null && context.mounted) {
+      ref.read(selectedDateProvider.notifier).select(selected);
     }
   }
 
@@ -123,7 +112,7 @@ class _DateSelector extends ConsumerWidget {
             key: DayPage.previousDayKey,
             tooltip: l10n.previousDay,
             icon: const Icon(Icons.chevron_left),
-            onPressed: () => _goTo(context, ref, date.addDays(-1)),
+            onPressed: () => _pick(context, ref, date, stepTo: date.addDays(-1)),
           ),
           Expanded(
             child: InkWell(
@@ -133,7 +122,7 @@ class _DateSelector extends ConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                 child: Text(
-                  _formatDate(context, date),
+                  formatLogDate(context, date),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
@@ -144,7 +133,7 @@ class _DateSelector extends ConsumerWidget {
             key: DayPage.nextDayKey,
             tooltip: l10n.nextDay,
             icon: const Icon(Icons.chevron_right),
-            onPressed: () => _goTo(context, ref, date.addDays(1)),
+            onPressed: () => _pick(context, ref, date, stepTo: date.addDays(1)),
           ),
         ],
       ),
@@ -222,6 +211,3 @@ class _SelectorBox extends StatelessWidget {
     );
   }
 }
-
-String _formatDate(BuildContext context, LocalDate date) =>
-    formatDayDate(date, Localizations.localeOf(context).toLanguageTag());

@@ -7,6 +7,7 @@ import '../services/attachment_storage.dart';
 import 'attachment_repository.dart';
 import 'contractors_repository.dart';
 import 'day_repository.dart';
+import 'labour_repository.dart';
 import 'last_used.dart';
 import 'materials_repository.dart';
 import 'sites_repository.dart';
@@ -59,6 +60,10 @@ final vendorsRepositoryProvider = Provider<VendorsRepository>(
 
 final contractorsRepositoryProvider = Provider<ContractorsRepository>(
   (ref) => ContractorsRepository(ref.watch(databaseProvider)),
+);
+
+final labourRepositoryProvider = Provider<LabourRepository>(
+  (ref) => LabourRepository(ref.watch(databaseProvider)),
 );
 
 final dayRepositoryProvider = Provider<DayRepository>(

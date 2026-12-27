@@ -17,7 +17,9 @@ String kindTitle(AppLocalizations l10n, EntryKind kind) => switch (kind) {
 /// One kind's section on the day page: a header with the count and, only
 /// when there are entries, a body below it. Empty sections stay one line.
 class DaySection extends StatelessWidget {
-  const DaySection({super.key, required this.kind, required this.count});
+  const DaySection({super.key, required this.kind, required this.count, this.body});
+
+  final Widget? body;
 
   static ValueKey<String> headerKey(EntryKind kind) => ValueKey('section-header-${kind.name}');
   static ValueKey<String> bodyKey(EntryKind kind) => ValueKey('section-body-${kind.name}');
@@ -52,8 +54,7 @@ class DaySection extends StatelessWidget {
           Padding(
             key: bodyKey(kind),
             padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
-            // Entry rows arrive with each kind's slice.
-            child: Text(l10n.sectionEntriesSoon, style: textTheme.bodyMedium),
+            child: body ?? Text(l10n.sectionEntriesSoon, style: textTheme.bodyMedium),
           ),
         const Divider(height: 1, color: AppColors.hairline),
       ],
