@@ -11,5 +11,12 @@
   "navManage": "Manage",
   "@navManage": { "description": "Bottom nav tab: sites, materials, trades, contractors, vendors, backup." },
   "placeholderMessage": "This screen is still being built.",
-  "@placeholderMessage": { "description": "Temporary body text on tabs that have no content yet (trial builds only)." }
+  "@placeholderMessage": { "description": "Temporary body text on tabs that have no content yet (trial builds only)." },
+  "attachmentPosition": "{position} of {count}",
+  "@attachmentPosition": {
+    "description": "Current attachment in the full-screen viewer.",
+    "placeholders": {"position": {"type":"int"}, "count": {"type":"int"}}
+  },
+  "noAttachments": "No attachments available",
+  "unreadableAttachment": "Couldn't open this attachment"
 }

@@ -1,0 +1,148 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:trackit/data/attachment_repository.dart';
+import 'package:trackit/data/database.dart';
+import 'package:trackit/models/attachment.dart';
+import 'package:trackit/models/entry_enums.dart';
+import 'package:trackit/services/attachment_storage.dart';
+
+void main() {
+  late Database db;
+  late Directory root;
+  late AttachmentRepository repository;
+  late File pdf;
+  const note = AttachmentOwner.workNote;
+
+  setUpAll(sqfliteFfiInit);
+  setUp(() async {
+    db = await openAppDatabase(databaseFactoryFfi, inMemoryDatabasePath);
+    await db.execute("INSERT INTO sites VALUES ('s','Site',NULL,0,0,0)");
+    await db.execute(
+      "INSERT INTO work_notes VALUES ('n','s','2026-02-15','Work',0,0)",
+    );
+    root = await Directory.systemTemp.createTemp('trackit');
+    pdf = await File('${root.path}/source.PDF').writeAsString('%PDF-1.4');
+    repository = AttachmentRepository(
+      db,
+      AttachmentStorage(
+        root,
+        compress: (path) async => Uint8List.fromList([1, 2, 3]),
+      ),
+    );
+  });
+  tearDown(() async {
+    await db.close();
+    await root.delete(recursive: true);
+  });
+
+  test('appends compressed photos and unchanged PDFs in pick order', () async {
+    await repository.add(note, 'n', ['photo.png', pdf.path]);
+    await repository.add(note, 'n', ['photo.jpg']);
+    final pages = await repository.list(note, 'n');
+    expect(pages.map((page) => page.pageOrder), [0, 1, 2]);
+    expect(pages.map((page) => page.sizeBytes), [3, 8, 3]);
+    expect(pages[1].fileType, AttachmentFileType.pdf);
+    expect(
+      pages.first.filePath,
+      matches(r'^files/2026-02/[a-f0-9-]{36}\.jpg$'),
+    );
+    expect(pages[1].filePath, endsWith('.pdf'));
+    expect(await pages.first.file.readAsBytes(), [1, 2, 3]);
+    expect(await pages[1].file.readAsString(), '%PDF-1.4');
+  });
+
+  test(
+    'failed second insert rolls back the batch and removes both files',
+    () async {
+      await db.execute(
+        "CREATE TRIGGER fail BEFORE INSERT ON attachments WHEN NEW.page_order=1 BEGIN SELECT RAISE(ABORT,'failed'); END",
+      );
+      await expectLater(
+        repository.add(note, 'n', [pdf.path, pdf.path]),
+        throwsA(isA<DatabaseException>()),
+      );
+      expect(await db.query('attachments'), isEmpty);
+      expect(
+        await root.list(recursive: true).where((entry) => entry is File).length,
+        1,
+      );
+    },
+  );
+
+  test(
+    'owner delete removes surviving files and rows even with a missing page',
+    () async {
+      await repository.add(note, 'n', [pdf.path, pdf.path]);
+      final pages = await repository.list(note, 'n');
+      await pages.first.file.delete();
+      expect((await repository.list(note, 'n')).single.pageOrder, 1);
+      await repository.deleteOwner(note, 'n');
+      expect(await db.query('work_notes'), isEmpty);
+      expect(await db.query('attachments'), isEmpty);
+      expect(await pages.last.file.parent.list().toList(), isEmpty);
+      expect(await pdf.exists(), isTrue);
+    },
+  );
+
+  test(
+    'a rejected owner delete restores both files and attachment rows',
+    () async {
+      await repository.add(note, 'n', [pdf.path, pdf.path]);
+      final original = await repository.list(note, 'n');
+      await db.execute(
+        "CREATE TRIGGER fail BEFORE DELETE ON work_notes BEGIN SELECT RAISE(ABORT,'failed'); END",
+      );
+      await expectLater(
+        repository.deleteOwner(note, 'n'),
+        throwsA(isA<DatabaseException>()),
+      );
+      final restored = await repository.list(note, 'n');
+      expect(restored.map((page) => page.id), original.map((page) => page.id));
+      for (final page in original) {
+        expect(await page.file.readAsString(), '%PDF-1.4');
+      }
+      expect(await db.query('work_notes'), hasLength(1));
+    },
+  );
+
+  test('concurrent imports isolate owners with the same id', () async {
+    await db.execute(
+      "INSERT INTO contractor_bills (id, site_id, log_date, source, created_at, updated_at) VALUES ('n','s','2026-01-10','file',0,0)",
+    );
+    const bill = AttachmentOwner.contractorBill;
+    await Future.wait([
+      repository.add(bill, 'n', [pdf.path]),
+      repository.add(bill, 'n', [pdf.path]),
+      repository.add(note, 'n', [pdf.path]),
+    ]);
+    await repository.deleteOwner(note, 'n');
+    final pages = await repository.list(bill, 'n');
+    expect(pages.map((page) => page.pageOrder), [0, 1]);
+    expect(pages.first.filePath, startsWith('files/2026-01/'));
+  });
+
+  test(
+    'recovery restores interrupted deletes and retries leftover cleanup',
+    () async {
+      await repository.add(note, 'n', [pdf.path, pdf.path]);
+      final pages = await repository.list(note, 'n');
+      final pending = await Directory('${root.path}/.deleting').create();
+      for (final page in pages) {
+        await page.file.rename('${pending.path}/${page.id}');
+      }
+      // Only the first page still has a committed row after restart.
+      await db.delete(
+        'attachments',
+        where: 'id = ?',
+        whereArgs: [pages.last.id],
+      );
+      await repository.recoverDeletes();
+      expect(await pages.first.file.readAsString(), '%PDF-1.4');
+      expect(await pages.last.file.exists(), isFalse);
+      expect(await pending.list().toList(), isEmpty);
+    },
+  );
+}

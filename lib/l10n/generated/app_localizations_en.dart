@@ -26,4 +26,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get placeholderMessage => 'This screen is still being built.';
+
+  @override
+  String attachmentPosition(int position, int count) {
+    return '$position of $count';
+  }
+
+  @override
+  String get noAttachments => 'No attachments available';
+
+  @override
+  String get unreadableAttachment => 'Couldn\'t open this attachment';
 }
