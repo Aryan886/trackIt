@@ -65,6 +65,25 @@ class HiddenEntries extends Notifier<Set<String>> {
   void show(String id) => state = {...state}..remove(id);
 }
 
+/// [pendingQuotationsProvider] without entries waiting on a delete's Undo;
+/// groups left empty are dropped. Null while loading or failed.
+final visiblePendingProvider = Provider<List<PendingSiteGroup>?>((ref) {
+  final groups = ref.watch(pendingQuotationsProvider).value;
+  final hidden = ref.watch(hiddenEntriesProvider);
+  if (groups == null || hidden.isEmpty) return groups;
+  return [
+    for (final group in groups)
+      if (group.entries.where((e) => !hidden.contains(e.quotation.id)).toList() case final entries
+          when entries.isNotEmpty)
+        PendingSiteGroup(siteId: group.siteId, siteName: group.siteName, archived: group.archived, entries: entries),
+  ];
+});
+
+/// How many quotations the Pending tab's badge shows.
+final pendingCountProvider = Provider<int>(
+  (ref) => ref.watch(visiblePendingProvider)?.fold<int>(0, (sum, group) => sum + group.entries.length) ?? 0,
+);
+
 /// Reloads everything the day page shows after an entry is written. Pass
 /// a ref's or container's `invalidate`.
 void refreshDay(void Function(ProviderOrFamily provider) invalidate) {

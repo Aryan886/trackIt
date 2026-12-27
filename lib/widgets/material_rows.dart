@@ -4,6 +4,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/material_log.dart';
 import '../theme/app_theme.dart';
 import '../utils/quantity.dart';
+import 'entry_form_parts.dart';
 import 'material_type.dart';
 
 /// The day page's Materials body: a row per entry, then the day's totals
@@ -78,7 +79,7 @@ class _MaterialRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
           child: Row(
             children: [
-              _TypeTag(label: materialTypeLabel(l10n, log.type), icon: materialTypeIcon(log.type)),
+              OutlineTag(width: 96, label: materialTypeLabel(l10n, log.type), icon: materialTypeIcon(log.type)),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -115,37 +116,6 @@ class _MaterialRow extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// An outlined tag with an icon and a word, so the type never rests on
-/// colour alone.
-class _TypeTag extends StatelessWidget {
-  const _TypeTag({required this.label, required this.icon});
-
-  final String label;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 96,
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.hairline),
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: AppColors.ink),
-          const SizedBox(width: AppSpacing.xxs),
-          Flexible(
-            child: Text(label, style: Theme.of(context).textTheme.labelMedium, overflow: TextOverflow.ellipsis),
-          ),
-        ],
       ),
     );
   }

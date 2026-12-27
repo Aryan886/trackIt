@@ -5,6 +5,7 @@ import '../models/quotation.dart';
 import '../theme/app_theme.dart';
 import '../utils/money.dart';
 import '../utils/quantity.dart';
+import 'entry_form_parts.dart';
 
 /// The day page's Quotations body: a row per quotation.
 class QuotationRows extends StatelessWidget {
@@ -83,33 +84,6 @@ class QuotationRow extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// A small outlined tag with an icon and a word.
-class OutlineTag extends StatelessWidget {
-  const OutlineTag({super.key, required this.label, required this.icon});
-
-  final String label;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.xxs),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.hairline),
-        borderRadius: BorderRadius.circular(AppRadius.full),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 14, color: AppColors.ink),
-          const SizedBox(width: AppSpacing.xxs),
-          Text(label, style: Theme.of(context).textTheme.labelMedium),
-        ],
       ),
     );
   }

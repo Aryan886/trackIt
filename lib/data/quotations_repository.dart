@@ -51,13 +51,16 @@ class QuotationsRepository {
   QuotationsRepository(this._db, {this.clock = DateTime.now});
 
   final Database _db;
+
   /// Stamps created, updated and rate-filled times.
   final DateTime Function() clock;
 
   static const _select = '''
-    SELECT q.*, m.name AS material_name, v.name AS vendor_name
+    SELECT q.*, m.name AS material_name, v.name AS vendor_name,
+      s.name AS site_name, s.archived AS site_archived
     FROM quotations q
     JOIN materials m ON m.id = q.material_id
+    JOIN sites s ON s.id = q.site_id
     LEFT JOIN vendors v ON v.id = q.vendor_id
   ''';
 
@@ -104,8 +107,7 @@ class QuotationsRepository {
   /// Fills the rate of a pending quotation from the Pending tab. Throws
   /// [InvalidRateException] or [VendorRequiredException].
   Future<void> fillRate(String id, {required String? vendorId, required int ratePaise, required bool gstIncluded}) async {
-    if (ratePaise <= 0) throw InvalidRateException(ratePaise);
-    if (vendorId == null) throw const VendorRequiredException();
+    _checkRate(ratePaise, vendorId);
     final now = clock().millisecondsSinceEpoch;
     await _db.update(
       'quotations',
@@ -136,16 +138,7 @@ class QuotationsRepository {
   /// by site: the site with the oldest pending quotation first, each
   /// group's rows oldest first.
   Future<List<PendingSiteGroup>> pending() async {
-    final rows = await _db.rawQuery('''
-      SELECT q.*, m.name AS material_name, v.name AS vendor_name,
-        s.name AS site_name, s.archived AS site_archived
-      FROM quotations q
-      JOIN materials m ON m.id = q.material_id
-      JOIN sites s ON s.id = q.site_id
-      LEFT JOIN vendors v ON v.id = q.vendor_id
-      WHERE q.rate_paise IS NULL
-      ORDER BY q.log_date, q.created_at, q.rowid
-    ''');
+    final rows = await _db.rawQuery('$_select WHERE q.rate_paise IS NULL ORDER BY q.log_date, q.created_at, q.rowid');
     // Rows are oldest first, so each site's first row orders the groups.
     final groups = <String, PendingSiteGroup>{};
     for (final row in rows) {
@@ -166,10 +159,6 @@ class QuotationsRepository {
     return groups.values.toList();
   }
 
-  /// How many quotations are pending, for the tab's badge.
-  Future<int> pendingCount() async =>
-      Sqflite.firstIntValue(await _db.rawQuery('SELECT COUNT(*) FROM quotations WHERE rate_paise IS NULL')) ?? 0;
-
   static QuotationEntry _entry(Map<String, Object?> row) => QuotationEntry(
     quotation: Quotation.fromRow(row),
     materialName: row['material_name']! as String,
@@ -180,10 +169,7 @@ class QuotationsRepository {
     final quantity = draft.quantity;
     if (!quantity.isFinite || quantity <= 0) throw InvalidQuantityException(quantity);
     final rate = draft.ratePaise;
-    if (rate != null) {
-      if (rate <= 0) throw InvalidRateException(rate);
-      if (draft.vendorId == null) throw const VendorRequiredException();
-    }
+    if (rate != null) _checkRate(rate, draft.vendorId);
     return {
       'site_id': draft.siteId,
       'log_date': '${draft.date}',
@@ -196,5 +182,11 @@ class QuotationsRepository {
       'gst_included': rate == null ? null : (draft.gstIncluded ? 1 : 0),
       'remarks': blankToNull(draft.remarks),
     };
+  }
+
+  /// A rate is above zero and comes from a vendor.
+  static void _checkRate(int ratePaise, String? vendorId) {
+    if (ratePaise <= 0) throw InvalidRateException(ratePaise);
+    if (vendorId == null) throw const VendorRequiredException();
   }
 }

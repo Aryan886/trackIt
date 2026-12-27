@@ -8,6 +8,7 @@ import '../models/quotation.dart';
 import '../theme/app_theme.dart';
 import '../utils/money.dart';
 import '../utils/quantity.dart';
+import '../widgets/entry_form_parts.dart';
 import '../widgets/vendor_chips.dart';
 
 /// The Pending tab's sheet: pick the vendor, type the rate, set
@@ -25,19 +26,7 @@ class FillRateSheet extends ConsumerStatefulWidget {
   final QuotationEntry entry;
 
   static Future<bool?> show(BuildContext context, QuotationEntry entry) {
-    return showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
-          child: FillRateSheet(entry: entry),
-        ),
-      ),
-    );
+    return showFormSheet(context, FillRateSheet(entry: entry));
   }
 
   @override
@@ -105,8 +94,7 @@ class _FillRateSheetState extends ConsumerState<FillRateSheet> {
           style: textTheme.bodyMedium?.copyWith(color: AppColors.body),
         ),
         const SizedBox(height: AppSpacing.md),
-        Text(l10n.vendorLabel, style: textTheme.titleSmall),
-        const SizedBox(height: AppSpacing.xs),
+        FieldLabel(l10n.vendorLabel),
         VendorChips(
           keyPrefix: FillRateSheet._prefix,
           selectedId: _vendorId,

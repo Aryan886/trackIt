@@ -6,6 +6,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/quotation.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
+import '../widgets/entry_form_parts.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/quotation_rows.dart';
 import 'fill_rate_sheet.dart';
@@ -33,11 +34,12 @@ class PendingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final groups = visiblePending(ref.watch(pendingQuotationsProvider).value, ref.watch(hiddenEntriesProvider));
+    final failed = ref.watch(pendingQuotationsProvider.select((pending) => pending.hasError));
+    final groups = ref.watch(visiblePendingProvider);
     return Scaffold(
       appBar: AppBar(title: Text(l10n.pendingTitle)),
       body: switch (groups) {
-        null when ref.watch(pendingQuotationsProvider).hasError => const LoadErrorState(),
+        null when failed => const LoadErrorState(),
         null => const Center(child: CircularProgressIndicator()),
         [] => Center(
           child: Padding(
@@ -85,15 +87,4 @@ class PendingScreen extends ConsumerWidget {
       },
     );
   }
-}
-
-/// [groups] without entries waiting on a delete's Undo; groups left empty
-/// are dropped. Null while loading.
-List<PendingSiteGroup>? visiblePending(List<PendingSiteGroup>? groups, Set<String> hidden) {
-  if (groups == null || hidden.isEmpty) return groups;
-  return [
-    for (final group in groups)
-      if (group.entries.where((e) => !hidden.contains(e.quotation.id)).toList() case final entries when entries.isNotEmpty)
-        PendingSiteGroup(siteId: group.siteId, siteName: group.siteName, archived: group.archived, entries: entries),
-  ];
 }

@@ -61,9 +61,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final pending = visiblePending(ref.watch(pendingQuotationsProvider).value, ref.watch(hiddenEntriesProvider))
-            ?.fold(0, (sum, group) => sum + group.entries.length) ??
-        0;
     return Scaffold(
       body: IndexedStack(
         index: _tab.index,
@@ -86,21 +83,29 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         destinations: [
           for (final tab in HomeTab.values)
             NavigationDestination(
-              icon: _badged(l10n, tab, Icon(tab.icon), pending),
-              selectedIcon: _badged(l10n, tab, Icon(tab.selectedIcon), pending),
+              icon: tab == HomeTab.pending ? _PendingBadge(Icon(tab.icon)) : Icon(tab.icon),
+              selectedIcon: tab == HomeTab.pending ? _PendingBadge(Icon(tab.selectedIcon)) : Icon(tab.selectedIcon),
               label: tab.label(l10n),
             ),
         ],
       ),
     );
   }
+}
 
-  /// The Pending tab's icon carries the pending count; other tabs as is.
-  static Widget _badged(AppLocalizations l10n, HomeTab tab, Widget icon, int pending) {
-    if (tab != HomeTab.pending || pending == 0) return icon;
+/// [icon] with the pending-quotation count, when there is any.
+class _PendingBadge extends ConsumerWidget {
+  const _PendingBadge(this.icon);
+
+  final Widget icon;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(pendingCountProvider);
+    if (count == 0) return icon;
     return Semantics(
-      label: l10n.pendingBadge(pending),
-      child: Badge(label: Text('$pending'), child: icon),
+      label: AppLocalizations.of(context).pendingBadge(count),
+      child: Badge(label: Text('$count'), child: icon),
     );
   }
 }

@@ -2,19 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../data/day_state.dart';
-import '../data/materials_state.dart';
 import '../data/providers.dart';
 import '../data/quotations_repository.dart';
-import '../data/sites_state.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/building_material.dart';
 import '../models/local_date.dart';
-import '../models/pick_list_item.dart';
 import '../models/quotation.dart';
-import '../models/site.dart';
 import '../theme/app_theme.dart';
 import '../utils/money.dart';
 import '../utils/quantity.dart';
+import '../widgets/entry_form_parts.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/vendor_chips.dart';
 
@@ -83,19 +80,7 @@ class QuotationForm extends ConsumerStatefulWidget {
     required BuildingMaterial material,
     QuotationNeed? need,
   }) {
-    return showModalBottomSheet<QuotationFormResult>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
-          child: QuotationForm(siteId: siteId, date: date, material: material, need: need),
-        ),
-      ),
-    );
+    return showFormSheet(context, QuotationForm(siteId: siteId, date: date, material: material, need: need));
   }
 
   @override
@@ -217,12 +202,20 @@ class _QuotationFormState extends ConsumerState<QuotationForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final units = [..._material.units, if (!_material.units.contains(_unit)) _unit];
     final hasVendor = _vendorId != null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_editing) ..._placeFields(l10n) else Text(_material.name, style: textTheme.titleLarge),
+        if (_editing)
+          EntryPlaceFields(
+            date: _date,
+            siteId: _siteId,
+            material: _material,
+            onPickDate: _pickDate,
+            onSite: (id) => setState(() => _siteId = id),
+            onMaterial: _setMaterial,
+          )
+        else Text(_material.name, style: textTheme.titleLarge),
         const SizedBox(height: AppSpacing.md),
         TextField(
           key: QuotationForm.quantityKey,
@@ -233,45 +226,16 @@ class _QuotationFormState extends ConsumerState<QuotationForm> {
           decoration: InputDecoration(labelText: l10n.quantityLabel, errorText: _quantityError),
         ),
         const SizedBox(height: AppSpacing.md),
-        _Label(l10n.unitLabel),
-        Wrap(
-          spacing: AppSpacing.xs,
-          children: [
-            for (final unit in units)
-              ChoiceChip(
-                key: QuotationForm.unitChipKey(unit),
-                label: Text(unit),
-                selected: unit == _unit,
-                onSelected: (_) => setState(() => _unit = unit),
-              ),
-          ],
+        UnitChips(
+          material: _material,
+          selected: _unit,
+          chipKey: QuotationForm.unitChipKey,
+          onSelected: (unit) => setState(() => _unit = unit),
         ),
         const SizedBox(height: AppSpacing.md),
-        TextField(
-          controller: _spec,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(labelText: l10n.specLabel),
-        ),
-        if (_material.specs.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xs),
-          ValueListenableBuilder(
-            valueListenable: _spec,
-            builder: (context, value, _) => Wrap(
-              spacing: AppSpacing.xs,
-              children: [
-                for (final spec in _material.specs)
-                  ChoiceChip(
-                    key: QuotationForm.specChipKey(spec),
-                    label: Text(spec),
-                    selected: value.text.trim() == spec,
-                    onSelected: (selected) => _spec.text = selected ? spec : '',
-                  ),
-              ],
-            ),
-          ),
-        ],
+        SpecField(controller: _spec, material: _material, chipKey: QuotationForm.specChipKey),
         const SizedBox(height: AppSpacing.md),
-        _Label(l10n.vendorLabel),
+        FieldLabel(l10n.vendorLabel),
         VendorChips(keyPrefix: QuotationForm._prefix, selectedId: _vendorId, onSelected: _setVendor),
         const SizedBox(height: AppSpacing.md),
         TextField(
@@ -331,47 +295,4 @@ class _QuotationFormState extends ConsumerState<QuotationForm> {
       ],
     );
   }
-
-  /// Date, site and material: only when editing, so a quotation can move.
-  List<Widget> _placeFields(AppLocalizations l10n) {
-    final sites = pickable(ref.watch(sitesProvider).value ?? const <Site>[], keepId: _siteId);
-    final materials = pickable(ref.watch(materialsProvider).value ?? const <BuildingMaterial>[], keepId: _material.id);
-    return [
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.calendar_today_outlined),
-        title: Text(l10n.dateLabel),
-        subtitle: Text(formatLogDate(context, _date)),
-        onTap: _pickDate,
-      ),
-      DropdownButtonFormField<String>(
-        initialValue: _siteId,
-        decoration: InputDecoration(labelText: l10n.siteLabel),
-        items: [for (final site in sites) DropdownMenuItem(value: site.id, child: Text(site.name))],
-        onChanged: (id) => setState(() => _siteId = id ?? _siteId),
-      ),
-      const SizedBox(height: AppSpacing.md),
-      DropdownButtonFormField<String>(
-        initialValue: _material.id,
-        decoration: InputDecoration(labelText: l10n.materialLabel),
-        items: [for (final material in materials) DropdownMenuItem(value: material.id, child: Text(material.name))],
-        onChanged: (id) {
-          final material = materials.where((m) => m.id == id).firstOrNull;
-          if (material != null) _setMaterial(material);
-        },
-      ),
-    ];
-  }
-}
-
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-  );
 }

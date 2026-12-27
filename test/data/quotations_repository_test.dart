@@ -158,14 +158,13 @@ void main() {
     expect(groups[1].entries.single.quotation.id, wakad);
     expect([for (final e in groups.last.entries) e.quotation.id].take(2), [kothrudFirst, kothrudSameDay]);
     expect(groups.last.entries.last.quotation.remarks, 'later the same day');
-    expect(await repository.pendingCount(), 6);
+    expect(groups.fold(0, (n, g) => n + g.entries.length), 6);
   });
 
   test('a filled quotation leaves the pending list', () async {
     final id = await repository.add(draft(ratePaise: null, vendorId: null));
     await repository.fillRate(id, vendorId: 'v', ratePaise: 100, gstIncluded: false);
     expect(await repository.pending(), isEmpty);
-    expect(await repository.pendingCount(), 0);
   });
 
   test("saving a quotation leaves the material's default unit alone", () async {
