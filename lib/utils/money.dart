@@ -8,11 +8,13 @@ final _wholeRupees = NumberFormat.currency(locale: 'en_IN', symbol: '₹', decim
 /// Formats paise as rupees with Indian grouping: 12500050 -> "₹1,25,000.50".
 /// Integer division keeps the value exact; only the 2-digit fraction is added back.
 String formatPaise(int paise) {
-  final fraction = (paise % 100).toString().padLeft(2, '0');
-  return '${_wholeRupees.format(paise ~/ 100)}.$fraction';
+  final abs = paise.abs();
+  final fraction = (abs % 100).toString().padLeft(2, '0');
+  return '${paise < 0 ? '-' : ''}${_wholeRupees.format(abs ~/ 100)}.$fraction';
 }
 
-final _rupees = RegExp(r'^(\d+)(?:\.(\d{1,2}))?$');
+// Up to 13 rupee digits (under Rs 10 lakh crore) keeps paise well inside int range.
+final _rupees = RegExp(r'^(\d{1,13})(?:\.(\d{1,2}))?$');
 
 /// Parses typed rupees ("1250", "1,250.5") into paise.
 /// Returns null when the text is not a valid non-negative amount.

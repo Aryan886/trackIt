@@ -1,6 +1,6 @@
 import 'package:path/path.dart' as p;
 
-import '../models/attachment_file_type.dart';
+import '../models/entry_enums.dart';
 
 /// Image formats the compressor can read and turn into a JPEG.
 const imageExtensions = ['jpg', 'jpeg', 'png', 'heic', 'heif', 'webp'];

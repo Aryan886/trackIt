@@ -14,6 +14,7 @@ void main() {
       expect(parsePaise('12.345'), isNull);
       expect(parsePaise('-5'), isNull);
       expect(parsePaise('abc'), isNull);
+      expect(parsePaise('99999999999999999999'), isNull);
     });
   });
 
@@ -21,6 +22,11 @@ void main() {
     test('uses Indian digit grouping and the rupee sign', () {
       expect(formatPaise(12500050), '₹1,25,000.50');
       expect(formatPaise(0), '₹0.00');
+    });
+
+    test('keeps the sign on both rupees and paise of a negative amount', () {
+      expect(formatPaise(-230), '-₹2.30');
+      expect(formatPaise(-50), '-₹0.50');
     });
   });
 }

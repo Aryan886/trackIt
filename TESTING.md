@@ -56,10 +56,16 @@ Check structure through `sqlite_master`; check rules by inserting rows and expec
 
 ### Widget
 
-Pump `TrackItApp` (or a screen) inside a `ProviderScope` that overrides the database and preferences providers with fakes; never touch the real file system. Find widgets by the localised string read from `AppLocalizations`, not a hardcoded literal, so a copy change does not break tests.
+Pump `TrackItApp` (or a screen) inside a `ProviderScope` that overrides the database and preferences providers with an in-memory ffi database and mock preferences; never touch the real file system. Open them inside `tester.runAsync`, since real I/O does not finish in the widget test's fake-async zone. Find widgets by the localised string read from `AppLocalizations`, not a hardcoded literal, so a copy change does not break tests. See `test/screens/home_shell_test.dart`.
 
 ```dart
-await tester.pumpWidget(const ProviderScope(child: TrackItApp()));
+await tester.pumpWidget(ProviderScope(
+  overrides: [
+    databaseProvider.overrideWithValue(db),
+    lastUsedProvider.overrideWithValue(LastUsed(prefs)),
+  ],
+  child: const TrackItApp(),
+));
 final l10n = await AppLocalizations.delegate.load(const Locale('en'));
 await tester.tap(find.text(l10n.navManage));
 ```
@@ -83,4 +89,4 @@ Run on an Android 9 to 11 phone, installed with `flutter install` or the APK:
 
 ## Current gaps
 
-The project is new; nothing is covered yet. Slice 1 adds unit tests for money, dates, ids and preferences, a schema test, and a nav widget test.
+Slice 1 covers money, dates, ids, last-used preferences, the schema and wipe, and the four-tab shell. Repository rules and totals arrive with Milestone 2.

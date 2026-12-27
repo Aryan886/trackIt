@@ -23,5 +23,18 @@ void main() {
   test('compares in calendar order', () {
     expect(LocalDate(2026, 12, 31).compareTo(LocalDate(2027, 1, 1)), lessThan(0));
     expect(LocalDate(2026, 12, 1).isAfter(LocalDate(2026, 11, 30)), isTrue);
+    expect(LocalDate(2026, 11, 30).isBefore(LocalDate(2026, 12, 1)), isTrue);
+    expect(LocalDate(2026, 12, 1).isBefore(LocalDate(2026, 12, 1)), isFalse);
+  });
+
+  test('equal dates are equal and hash alike', () {
+    expect(LocalDate(2026, 12, 1), LocalDate(2026, 12, 1));
+    expect({LocalDate(2026, 12, 1), LocalDate(2026, 12, 1)}, hasLength(1));
+    expect(LocalDate(2026, 12, 1), isNot(LocalDate(2026, 12, 2)));
+  });
+
+  test("today is the device's local calendar date", () {
+    final now = DateTime.now();
+    expect(LocalDate.today(), LocalDate(now.year, now.month, now.day));
   });
 }
