@@ -22,10 +22,15 @@ class OverviewChoice {
   final String? siteId;
   final EntryKind? kind;
 
-  /// Wrap [siteId] and [kind] in a function so null ("all") can be passed.
-  OverviewChoice copyWith({String? Function()? siteId, EntryKind? Function()? kind}) => OverviewChoice(
-    preset: preset,
-    custom: custom,
+  /// Wrap [custom], [siteId] and [kind] in a function so null can be passed.
+  OverviewChoice copyWith({
+    RangePreset? preset,
+    DateRange? Function()? custom,
+    String? Function()? siteId,
+    EntryKind? Function()? kind,
+  }) => OverviewChoice(
+    preset: preset ?? this.preset,
+    custom: custom == null ? this.custom : custom(),
     siteId: siteId == null ? this.siteId : siteId(),
     kind: kind == null ? this.kind : kind(),
   );
@@ -38,10 +43,9 @@ class OverviewChoiceNotifier extends Notifier<OverviewChoice> {
   @override
   OverviewChoice build() => const OverviewChoice();
 
-  void preset(RangePreset preset) => state = OverviewChoice(preset: preset, siteId: state.siteId, kind: state.kind);
+  void preset(RangePreset preset) => state = state.copyWith(preset: preset, custom: () => null);
 
-  void custom(DateRange range) =>
-      state = OverviewChoice(preset: RangePreset.custom, custom: range, siteId: state.siteId, kind: state.kind);
+  void custom(DateRange range) => state = state.copyWith(preset: RangePreset.custom, custom: () => range);
 
   void site(String? siteId) => state = state.copyWith(siteId: () => siteId);
 
@@ -59,7 +63,7 @@ final overviewRepositoryProvider = Provider<OverviewRepository>(
 );
 
 /// Every entry the filter matches. Reloads when an entry is written (see
-/// `refreshDay`) and when a pick list changes, so renames show.
+/// `refreshEntries`) and when a pick list changes, so renames show.
 final overviewProvider = FutureProvider<List<OverviewDay>>((ref) {
   // The futures change only when a list reloads, not on each loading step.
   ref

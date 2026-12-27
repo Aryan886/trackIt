@@ -36,14 +36,6 @@ void main() {
     expect(feb.end, const LocalDate(2028, 2, 29));
   });
 
-  test('both ends are inside the range', () {
-    final range = DateRange(const LocalDate(2026, 12, 1), const LocalDate(2026, 12, 3));
-    expect(range.contains(const LocalDate(2026, 12, 1)), isTrue);
-    expect(range.contains(const LocalDate(2026, 12, 3)), isTrue);
-    expect(range.contains(const LocalDate(2026, 12, 4)), isFalse);
-    expect(range.contains(const LocalDate(2026, 11, 30)), isFalse);
-  });
-
   test('a custom range given end first is put in order', () {
     final range = DateRange(const LocalDate(2026, 12, 9), const LocalDate(2026, 12, 2));
     expect((range.start, range.end), (const LocalDate(2026, 12, 2), const LocalDate(2026, 12, 9)));

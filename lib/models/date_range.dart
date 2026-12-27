@@ -30,8 +30,6 @@ class DateRange {
   final LocalDate start;
   final LocalDate end;
 
-  bool contains(LocalDate date) => !date.isBefore(start) && !date.isAfter(end);
-
   @override
   bool operator ==(Object other) => other is DateRange && other.start == start && other.end == end;
 

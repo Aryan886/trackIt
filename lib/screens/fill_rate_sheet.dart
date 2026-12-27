@@ -77,7 +77,7 @@ class _FillRateSheetState extends ConsumerState<FillRateSheet> {
       }
       return;
     }
-    refreshDay(ref.invalidate);
+    refreshEntries(ref.invalidate);
     if (mounted) Navigator.pop(context, true);
   }
 

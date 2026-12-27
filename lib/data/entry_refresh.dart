@@ -7,7 +7,7 @@ import 'overview_state.dart';
 
 /// Reloads every screen that lists entries (day page, Pending, Overview)
 /// after an entry is written. Pass a ref's or container's `invalidate`.
-void refreshDay(void Function(ProviderOrFamily provider) invalidate) {
+void refreshEntries(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(dayCountsProvider);
   invalidate(dayBillsProvider);
   invalidate(workNoteProvider);

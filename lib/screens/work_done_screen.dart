@@ -123,7 +123,7 @@ class _WorkDoneScreenState extends ConsumerState<WorkDoneScreen> {
       return;
     }
     if (!mounted) return;
-    refreshDay(ref.invalidate);
+    refreshEntries(ref.invalidate);
     Navigator.pop(context);
   }
 

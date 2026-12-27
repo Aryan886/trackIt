@@ -180,7 +180,7 @@ class _PaymentFormState extends ConsumerState<PaymentForm> {
       }
       return;
     }
-    refreshDay(ref.invalidate);
+    refreshEntries(ref.invalidate);
     if (mounted) Navigator.pop(context, PaymentEntryResult.saved);
   }
 

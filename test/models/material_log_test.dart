@@ -22,6 +22,24 @@ void main() {
   const received = MaterialLogType.received;
   const used = MaterialLogType.used;
 
+  group('materialTotals', () {
+    test('keeps single-entry groups and counts the entries in each', () {
+      final totals = materialTotals([
+        entry('Cement', received, 50, 'bags'),
+        entry('Cement', used, 30, 'bags'),
+        entry('Cement', received, 20, 'bags'),
+      ]);
+      expect([for (final t in totals) (t.materialId, t.type, t.quantity, t.entryCount)], [
+        ('Cement', received, 70.0, 2),
+        ('Cement', used, 30.0, 1),
+      ]);
+    });
+
+    test('no entries give no totals', () {
+      expect(materialTotals(const []), isEmpty);
+    });
+  });
+
   group('dayMaterialTotals', () {
     test('adds like material, type and unit, in order of first entry', () {
       final totals = dayMaterialTotals([

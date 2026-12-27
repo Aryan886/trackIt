@@ -11,6 +11,7 @@ import '../models/date_range.dart';
 import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/site.dart';
+import '../models/trade.dart';
 import '../theme/app_theme.dart';
 import '../utils/dates.dart';
 import '../utils/money.dart';
@@ -28,6 +29,7 @@ import '../widgets/work_note_row.dart';
 import 'bill_screen.dart';
 import 'labour_sheet.dart';
 import 'material_log_screen.dart';
+import 'move_labour_dialog.dart';
 import 'payment_screen.dart';
 import 'quotation_screen.dart';
 import 'work_done_screen.dart';
@@ -43,6 +45,8 @@ class OverviewScreen extends ConsumerWidget {
   static const kindFilterKey = ValueKey('overview-kind');
   static const totalsKey = ValueKey('overview-totals');
   static ValueKey<String> dateHeaderKey(LocalDate date) => ValueKey('overview-date-$date');
+  static ValueKey<String> moveLabourKey(String siteId, LocalDate date, String tradeId) =>
+      ValueKey('overview-move-$siteId-$date-$tradeId');
   static ValueKey<String> siteHeaderKey(LocalDate date, String siteId) => ValueKey('overview-site-$date-$siteId');
 
   @override
@@ -388,6 +392,19 @@ class _SiteDayEntries extends StatelessWidget {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(l10n.labourCount(line.tradeName, line.count)),
+                trailing: IconButton(
+                  key: OverviewScreen.moveLabourKey(site.id, date, line.tradeId),
+                  tooltip: l10n.moveLabour(line.tradeName),
+                  icon: const Icon(Icons.drive_file_move_outline),
+                  onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (context) => MoveLabourDialog(
+                      siteId: site.id,
+                      date: date,
+                      trade: Trade(id: line.tradeId, name: line.tradeName),
+                    ),
+                  ),
+                ),
                 onTap: () => LabourSheet.show(context, site.id, date),
               ),
           ],

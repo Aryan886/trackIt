@@ -160,7 +160,7 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
         _snack(l10n.photosFailed);
       }
     }
-    refreshDay(ref.invalidate);
+    refreshEntries(ref.invalidate);
     if (!_editing && _unit != _material.defaultUnit) ref.invalidate(materialsProvider);
     if (mounted) {
       Navigator.pop(context, another ? MaterialEntryResult.savedAddAnother : MaterialEntryResult.saved);

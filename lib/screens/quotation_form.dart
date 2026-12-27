@@ -187,7 +187,7 @@ class _QuotationFormState extends ConsumerState<QuotationForm> {
       }
       return;
     }
-    refreshDay(ref.invalidate);
+    refreshEntries(ref.invalidate);
     if (!mounted) return;
     Navigator.pop(
       context,
