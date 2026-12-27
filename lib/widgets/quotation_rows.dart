@@ -5,7 +5,7 @@ import '../models/quotation.dart';
 import '../theme/app_theme.dart';
 import '../utils/money.dart';
 import '../utils/quantity.dart';
-import 'entry_form_parts.dart';
+import 'outline_tag.dart';
 
 /// The day page's Quotations body: a row per quotation.
 class QuotationRows extends StatelessWidget {

@@ -11,15 +11,9 @@ import '../helpers/app_harness.dart';
 import '../helpers/manage_helpers.dart';
 
 /// A pending quotation of 200 bags of Cement, optionally from [vendorId].
-Future<void> insertPending(Database db, String id,
-    {required String siteId, required String date, String? vendorId, int createdAt = 0}) async {
-  final cement = await idByName(db, 'materials', 'Cement');
-  await db.insert('quotations', {
-    'id': id, 'site_id': siteId, 'log_date': date, 'material_id': cement,
-    'quantity': 200.0, 'unit': 'bags', 'vendor_id': vendorId,
-    'created_at': createdAt, 'updated_at': createdAt,
-  });
-}
+Future<void> insertPending(Database db, String id, {required String siteId, required String date, String? vendorId}) async =>
+    insertQuotation(db, id,
+        siteId: siteId, date: date, vendorId: vendorId, materialId: await idByName(db, 'materials', 'Cement'));
 
 Future<void> sitesWithPending(Database db) async {
   await insertSite(db, 's', 'Kothrud');
@@ -68,8 +62,8 @@ void main() {
     expect(find.text(app.l10n.archivedTag), findsOneWidget);
     expect(tester.getTopLeft(find.byKey(PendingScreen.rowKey('k0'))).dy,
         lessThan(tester.getTopLeft(find.byKey(PendingScreen.rowKey('k1'))).dy));
-    expect(find.textContaining('Sun, 20 Dec 2026 · Shree Traders'), findsOneWidget);
-    expect(find.textContaining('Thu, 24 Dec 2026 · ${app.l10n.noVendorYet}'), findsOneWidget);
+    expect(find.text(app.l10n.pendingRowDate('Sun, 20 Dec 2026', 'Shree Traders')), findsOneWidget);
+    expect(find.text(app.l10n.pendingRowDate('Thu, 24 Dec 2026', app.l10n.noVendorYet)), findsOneWidget);
   });
 
   testWidgets('filling a rate moves it out of Pending, keeps its date and sets the filled time', (tester) async {
@@ -98,6 +92,16 @@ void main() {
     expect(row['gst_included'], 1);
     expect(row['rate_filled_at'], DateTime(2026, 12, 26, 17, 30).millisecondsSinceEpoch);
     expect(app.lastUsed.gstIncluded, isTrue);
+  });
+
+  testWidgets('incl. GST on the fill-in sheet starts at its last-used value', (tester) async {
+    phoneScreen(tester);
+    final app = await pumpApp(tester, seed: sitesWithPending, prefsValues: {'last_gst_included': true});
+    await tester.tap(navTab(app.l10n.navPending));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(PendingScreen.rowKey('k1')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(find.byKey(FillRateSheet.gstKey)).value, isTrue);
   });
 
   testWidgets('the fill-in sheet picks up the vendor already on the quotation and needs a rate', (tester) async {

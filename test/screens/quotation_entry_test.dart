@@ -31,6 +31,9 @@ Future<List<Map<String, Object?>>> quotations(Database db) => db.query('quotatio
 
 Finder quotationsHeader() => find.byKey(DaySection.headerKey(EntryKind.quotations));
 
+/// The row title of the 200 bags of Cement every test quotes.
+String cement200(AppHarness app) => app.l10n.materialRowTitle('Cement', '200', 'bags');
+
 TextField rateField(WidgetTester tester) => tester.widget<TextField>(find.byKey(QuotationForm.rateKey));
 
 void main() {
@@ -50,8 +53,8 @@ void main() {
 
     expect(find.byType(AddQuotationScreen), findsNothing);
     expect(find.descendant(of: quotationsHeader(), matching: find.text('1')), findsOneWidget);
-    expect(find.text('Cement · 200 bags'), findsOneWidget);
-    expect(find.textContaining('₹380.00/bags'), findsOneWidget);
+    expect(find.text(cement200(app)), findsOneWidget);
+    expect(find.textContaining(app.l10n.ratePerUnit('₹380.00', 'bags')), findsOneWidget);
     expect(find.textContaining('₹76,000.00'), findsOneWidget);
     final row = (await quotations(app.db)).single;
     expect(row['vendor_id'], 'v');
@@ -85,6 +88,11 @@ void main() {
     expect(find.text(app.l10n.quantityError), findsOneWidget);
 
     await tester.enterText(find.byKey(QuotationForm.quantityKey), '200');
+    await tapVisible(tester, find.byKey(QuotationForm.saveKey));
+    expect(find.text(app.l10n.rateError), findsOneWidget);
+    await tapVisible(tester, find.byKey(QuotationForm.saveAnotherKey));
+    expect(find.text(app.l10n.rateError), findsOneWidget);
+
     await tapVisible(tester, find.byKey(QuotationForm.vendorChipKey('v')));
     await tapVisible(tester, find.byKey(QuotationForm.saveKey));
     expect(find.text(app.l10n.rateError), findsOneWidget);
@@ -157,7 +165,7 @@ void main() {
     await tester.enterText(find.byKey(QuotationForm.quantityKey), '200');
     await tapVisible(tester, find.byKey(QuotationForm.skipKey));
 
-    await tester.tap(find.text('Cement · 200 bags'));
+    await tester.tap(find.text(cement200(app)));
     await tester.pumpAndSettle();
     expect(find.byType(QuotationScreen), findsOneWidget);
     await tapVisible(tester, find.byKey(QuotationForm.vendorChipKey('w')));
@@ -168,7 +176,7 @@ void main() {
     expect(row['vendor_id'], 'w');
     expect(find.textContaining('₹2,50,100.00'), findsOneWidget);
 
-    await tester.tap(find.text('Cement · 200 bags'));
+    await tester.tap(find.text(cement200(app)));
     await tester.pumpAndSettle();
     await tapVisible(tester, find.byKey(QuotationForm.vendorChipKey(null)));
     expect(rateField(tester).controller!.text, isEmpty);
@@ -186,7 +194,7 @@ void main() {
     await tester.enterText(find.byKey(QuotationForm.quantityKey), '200');
     await tapVisible(tester, find.byKey(QuotationForm.skipKey));
 
-    await tester.tap(find.text('Cement · 200 bags'));
+    await tester.tap(find.text(cement200(app)));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(QuotationScreen.deleteKey));
     await tester.pumpAndSettle();
@@ -195,7 +203,7 @@ void main() {
 
     await tester.tap(find.text(app.l10n.undo));
     await tester.pumpAndSettle();
-    expect(find.text('Cement · 200 bags'), findsOneWidget);
+    expect(find.text(cement200(app)), findsOneWidget);
     expect(await quotations(app.db), hasLength(1));
   });
 
@@ -206,13 +214,13 @@ void main() {
     await tester.enterText(find.byKey(QuotationForm.quantityKey), '200');
     await tapVisible(tester, find.byKey(QuotationForm.skipKey));
 
-    await tester.tap(find.text('Cement · 200 bags'));
+    await tester.tap(find.text(cement200(app)));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(QuotationScreen.deleteKey));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 10));
     await tester.pumpAndSettle();
     expect(await quotations(app.db), isEmpty);
-    expect(find.text('Cement · 200 bags'), findsNothing);
+    expect(find.text(cement200(app)), findsNothing);
   });
 }

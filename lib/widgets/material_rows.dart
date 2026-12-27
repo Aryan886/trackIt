@@ -4,7 +4,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/material_log.dart';
 import '../theme/app_theme.dart';
 import '../utils/quantity.dart';
-import 'entry_form_parts.dart';
+import 'outline_tag.dart';
 import 'material_type.dart';
 
 /// The day page's Materials body: a row per entry, then the day's totals

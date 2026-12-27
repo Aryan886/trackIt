@@ -5,9 +5,9 @@ import '../data/materials_state.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/building_material.dart';
 import '../models/pick_list_item.dart';
-import '../screens/materials_screen.dart';
 import '../theme/app_theme.dart';
-import 'empty_state.dart';
+import '../widgets/empty_state.dart';
+import 'materials_screen.dart';
 
 /// "Pick a material": a large button per active material (built-in first,
 /// then custom), then New material. [onPick] gets the material tapped, or

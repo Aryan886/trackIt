@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/building_material.dart';
 import '../models/local_date.dart';
-import '../widgets/material_grid.dart';
 import 'material_entry_form.dart';
+import 'material_grid_screen.dart';
 
 /// The material grid; tapping a material opens its entry sheet for [date]
 /// at [siteId].

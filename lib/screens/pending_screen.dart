@@ -6,7 +6,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/quotation.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
-import '../widgets/entry_form_parts.dart';
+import '../widgets/outline_tag.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/quotation_rows.dart';
 import 'fill_rate_sheet.dart';

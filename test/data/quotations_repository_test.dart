@@ -97,6 +97,16 @@ void main() {
     expect(entry.quotation.rateFilledAt, DateTime(2026, 12, 29, 15));
   });
 
+  test('filling a rate leaves a quotation that already has one alone', () async {
+    final id = await repository.add(draft());
+    now = DateTime(2026, 12, 29, 15);
+    await repository.fillRate(id, vendorId: 'w', ratePaise: 1, gstIncluded: true);
+    final quotation = (await repository.forDay('s', day)).single.quotation;
+    expect(quotation.ratePaise, 38000);
+    expect(quotation.vendorId, 'v');
+    expect(quotation.rateFilledAt, DateTime(2026, 12, 26, 10));
+  });
+
   test('filling a rate checks the vendor and the rate', () async {
     final id = await repository.add(draft(ratePaise: null, vendorId: null));
     expect(() => repository.fillRate(id, vendorId: null, ratePaise: 100, gstIncluded: false),

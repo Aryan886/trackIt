@@ -104,7 +104,8 @@ class QuotationsRepository {
     });
   }
 
-  /// Fills the rate of a pending quotation from the Pending tab. Throws
+  /// Fills the rate of a pending quotation from the Pending tab; one that
+  /// already has a rate is left alone. Throws
   /// [InvalidRateException] or [VendorRequiredException].
   Future<void> fillRate(String id, {required String? vendorId, required int ratePaise, required bool gstIncluded}) async {
     _checkRate(ratePaise, vendorId);
@@ -118,7 +119,7 @@ class QuotationsRepository {
         'rate_filled_at': now,
         'updated_at': now,
       },
-      where: 'id = ?',
+      where: 'id = ? AND rate_paise IS NULL',
       whereArgs: [id],
     );
   }

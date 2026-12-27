@@ -148,7 +148,9 @@ class _QuotationFormState extends ConsumerState<QuotationForm> {
     final l10n = AppLocalizations.of(context);
     final quantity = parseQuantity(_quantity.text);
     final rateText = _rate.text.trim();
-    final pending = skip || _vendorId == null || (_editing && rateText.isEmpty);
+    // Adding saves pending only through Skip; editing, a blank rate (or no
+    // vendor, which clears the rate) makes it pending again.
+    final pending = skip || (_editing && (_vendorId == null || rateText.isEmpty));
     final rate = pending ? null : parsePaise(rateText);
     final rateValid = pending || (rate != null && rate > 0);
     setState(() {
