@@ -137,6 +137,38 @@ class AttachmentRepository {
     }
   }
 
+  /// Removes one page: its file is staged first, its row deleted second,
+  /// and the file put back if the database refuses.
+  Future<void> remove(String attachmentId) async {
+    File? original;
+    File? staged;
+    try {
+      await db.transaction((transaction) async {
+        final rows = await transaction.query(
+          'attachments',
+          columns: ['file_path'],
+          where: 'id = ?',
+          whereArgs: [attachmentId],
+        );
+        if (rows.isEmpty) return;
+        final file = storage.resolve(rows.single['file_path'] as String);
+        if (await file.exists()) {
+          original = file;
+          staged = await storage.stageDelete(file);
+        }
+        await transaction.delete(
+          'attachments',
+          where: 'id = ?',
+          whereArgs: [attachmentId],
+        );
+      });
+    } catch (_) {
+      if (staged case final staged?) await staged.rename(original!.path);
+      rethrow;
+    }
+    if (staged case final staged?) await storage.removeFiles([staged]);
+  }
+
   Future<void> deleteOwner(AttachmentOwner owner, String id) async {
     // Rename on the same volume so rollback never needs another copy of a large PDF.
     final staged = <File, File>{};

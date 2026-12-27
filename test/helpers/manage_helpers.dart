@@ -63,3 +63,18 @@ Future<Map<String, Object?>> rowByName(Database db, String table, String name) a
 /// The id of the row in [table] named [name].
 Future<String> idByName(Database db, String table, String name) async =>
     (await rowByName(db, table, name))['id']! as String;
+
+/// Scrolls [finder] into view, then taps it.
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// A common phone screen, so grids and sheets lay out as on a device.
+void phoneScreen(WidgetTester tester) {
+  tester.view.physicalSize = const Size(412, 915);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}

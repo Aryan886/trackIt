@@ -82,6 +82,14 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 - Optional fields: supplier (vendor pick list, shown for received and returned only), photos (challan plus the material), remarks. Vehicle number goes in remarks.
 - **Several photos** per entry, not one.
 - **Same material twice in a day** (two cement deliveries) = two separate entries. The overview shows daily totals.
+- **Day page rows** (S5): one two-line row per entry. A leading type tag (icon + word: Received, Used, Returned), the material with its quantity and unit as the title, size · supplier · remarks below, and a photo count at the end when it has photos. Under the rows, a "Day total" block with one line per material, type and unit, shown only when some group has two or more entries.
+- **Unit default** (S5): only saving a new entry makes its unit the material's default; correcting an old entry's unit does not.
+- **Save + add another** (S5) saves and returns to the material grid for the next material.
+- **+ New material** (S5) opens the Manage material form; once saved, the entry sheet opens for the new material.
+- **Supplier** (S5) lists active vendors plus None and "+ New vendor", which opens the vendor form and picks the new vendor.
+- **Photos** (S5) come from camera, gallery or files (a PDF challan is allowed), through the attachments core.
+- **Delete with Undo** (S5): the entry is hidden at once and deleted (row and files) only when the snackbar closes; Undo shows it again. If the app is killed in those seconds, the entry survives.
+- **Edit** (S5) changes every field, the date and site included. Materials have no merge rule, so a move is a plain update; existing photos keep their file path. Saved photos can be removed there too; removals and new photos apply on Save.
 
 ### Labour
 

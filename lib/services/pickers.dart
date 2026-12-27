@@ -11,6 +11,19 @@ import '../utils/file_types.dart';
 /// user backed out.
 typedef FilesPicker = Future<List<String>> Function();
 
+/// The three photo sources an entry offers: camera, gallery and files.
+class PhotoPickers {
+  const PhotoPickers({
+    this.camera = pickFromCamera,
+    this.gallery = pickFromGallery,
+    this.files = pickFromFiles,
+  });
+
+  final FilesPicker camera;
+  final FilesPicker gallery;
+  final FilesPicker files;
+}
+
 /// Lets the user pick where to save [zip] and copies it there. Returns
 /// false if the user backed out.
 typedef ZipSaver = Future<bool> Function(File zip);

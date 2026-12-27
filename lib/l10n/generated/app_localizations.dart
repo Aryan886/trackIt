@@ -250,7 +250,7 @@ abstract class AppLocalizations {
   /// **'Labour counts cleared.'**
   String get labourCleared;
 
-  /// Restore deleted entries.
+  /// Snackbar action that brings a deleted entry back.
   ///
   /// In en, this message translates to:
   /// **'Undo'**
@@ -681,6 +681,209 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t open this attachment'**
   String get unreadableAttachment;
+
+  /// Title of the screen with a big button per material, opened from the add grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a material'**
+  String get materialGridTitle;
+
+  /// Last button on the material grid: adds a material to the list, then logs it.
+  ///
+  /// In en, this message translates to:
+  /// **'New material'**
+  String get newMaterial;
+
+  /// Material entry type: delivered to site.
+  ///
+  /// In en, this message translates to:
+  /// **'Received'**
+  String get materialTypeReceived;
+
+  /// Material entry type: consumed on site.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get materialTypeUsed;
+
+  /// Material entry type: sent back to the supplier.
+  ///
+  /// In en, this message translates to:
+  /// **'Returned'**
+  String get materialTypeReturned;
+
+  /// Label of a material entry's quantity field.
+  ///
+  /// In en, this message translates to:
+  /// **'Quantity'**
+  String get quantityLabel;
+
+  /// Shown under the quantity field when it is blank, zero, negative or not a number.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a quantity above 0'**
+  String get quantityError;
+
+  /// Label above a material entry's unit chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Unit'**
+  String get unitLabel;
+
+  /// Label of a material entry's size, grade or item name field.
+  ///
+  /// In en, this message translates to:
+  /// **'Size / grade (optional)'**
+  String get specLabel;
+
+  /// Label above the supplier chips on a received or returned entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Supplier'**
+  String get supplierLabel;
+
+  /// Supplier chip meaning no supplier is recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get supplierNone;
+
+  /// Label of a material entry's remarks field.
+  ///
+  /// In en, this message translates to:
+  /// **'Remarks (optional)'**
+  String get remarksLabel;
+
+  /// Hint inside the remarks field.
+  ///
+  /// In en, this message translates to:
+  /// **'Vehicle number, notes'**
+  String get remarksHint;
+
+  /// Label above a material entry's photo strip.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get photosLabel;
+
+  /// Button that opens the camera / gallery / files choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get addPhoto;
+
+  /// Photo source: take a photo now.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera'**
+  String get photoCamera;
+
+  /// Photo source: pick from the phone's photos.
+  ///
+  /// In en, this message translates to:
+  /// **'Gallery'**
+  String get photoGallery;
+
+  /// Photo source: pick an image or PDF file.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get photoFiles;
+
+  /// Tooltip on the button that drops a picked photo before saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get removePhoto;
+
+  /// Snackbar when the camera permission was refused.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera access is off. Turn it on in the phone\'s Settings.'**
+  String get cameraDenied;
+
+  /// Snackbar when the entry saved but attaching its photos failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry saved, but the photos couldn\'t be added. Open the entry to add them again.'**
+  String get photosFailed;
+
+  /// Saves the entry and goes back to the material grid for the next one.
+  ///
+  /// In en, this message translates to:
+  /// **'Save + add another'**
+  String get saveAndAddAnother;
+
+  /// Snackbar after Save + add another.
+  ///
+  /// In en, this message translates to:
+  /// **'{material} saved'**
+  String materialSaved(String material);
+
+  /// Title of the screen that edits a saved material entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit material entry'**
+  String get editMaterialEntry;
+
+  /// Label of the date field on an entry's edit screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Date'**
+  String get dateLabel;
+
+  /// Label of the site field on an entry's edit screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Site'**
+  String get siteLabel;
+
+  /// Label of the material field on an entry's edit screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Material'**
+  String get materialLabel;
+
+  /// Snackbar after deleting an entry; offers Undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry deleted'**
+  String get entryDeleted;
+
+  /// Snackbar when deleting an entry failed; the entry is shown again.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete. Try again.'**
+  String get deleteFailed;
+
+  /// Day page row title for a material entry.
+  ///
+  /// In en, this message translates to:
+  /// **'{material} · {quantity} {unit}'**
+  String materialRowTitle(String material, String quantity, String unit);
+
+  /// Screen-reader label for the photo count on an entry row.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 photo} other{{count} photos}}'**
+  String photoCount(int count);
+
+  /// Label above the day's material totals on the day page.
+  ///
+  /// In en, this message translates to:
+  /// **'Day total'**
+  String get dayTotal;
+
+  /// One line of the day's material totals.
+  ///
+  /// In en, this message translates to:
+  /// **'{material} · {type} · {quantity} {unit}'**
+  String materialTotalLine(
+    String material,
+    String type,
+    String quantity,
+    String unit,
+  );
 }
 
 class _AppLocalizationsDelegate

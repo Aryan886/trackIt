@@ -237,7 +237,7 @@ void main() {
       final app = await pumpApp(tester, seed: oneSite);
       await tester.tap(find.byKey(DayPage.addButtonKey));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(app.l10n.addMaterial));
+      await tester.tap(find.descendant(of: find.byType(AddGrid), matching: find.text(app.l10n.addWorkDone)));
       await tester.pumpAndSettle();
       expect(find.byType(AddGrid), findsNothing);
       expect(find.text(app.l10n.comingSoon), findsOneWidget);
