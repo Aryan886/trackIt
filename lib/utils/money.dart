@@ -24,3 +24,11 @@ int? parsePaise(String text) {
   final fraction = (match.group(2) ?? '').padRight(2, '0');
   return int.parse(match.group(1)!) * 100 + int.parse(fraction);
 }
+
+/// [paise] for an edit field: no rupee sign or grouping, and the fraction
+/// only when there is one (38000 -> "380", 125050 -> "1250.50").
+String editablePaise(int paise) {
+  final rupees = paise ~/ 100;
+  final fraction = paise % 100;
+  return fraction == 0 ? '$rupees' : '$rupees.${fraction.toString().padLeft(2, '0')}';
+}

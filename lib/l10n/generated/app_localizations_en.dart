@@ -469,4 +469,85 @@ class AppLocalizationsEn extends AppLocalizations {
   ) {
     return '$material · $type · $quantity $unit';
   }
+
+  @override
+  String get vendorLabel => 'Vendor';
+
+  @override
+  String rateLabel(String unit) {
+    return 'Rate per $unit (₹)';
+  }
+
+  @override
+  String get rateNeedsVendor => 'Pick a vendor first';
+
+  @override
+  String get rateError => 'Enter a rate above 0, or tap Skip';
+
+  @override
+  String get rateRequired => 'Enter a rate above 0';
+
+  @override
+  String get vendorRequired => 'Pick a vendor';
+
+  @override
+  String get skipRate => 'Skip';
+
+  @override
+  String get gstIncluded => 'Rate includes GST';
+
+  @override
+  String get gstIncludedShort => 'incl. GST';
+
+  @override
+  String get saveAndAddAnotherVendor => 'Save + add another vendor';
+
+  @override
+  String get quotationSaved => 'Quote saved. Add the next vendor\'s.';
+
+  @override
+  String get editQuotation => 'Edit quotation';
+
+  @override
+  String get ratePending => 'Rate pending';
+
+  @override
+  String ratePerUnit(String rate, String unit) {
+    return '$rate/$unit';
+  }
+
+  @override
+  String get noVendorYet => 'No vendor yet';
+
+  @override
+  String get pendingTitle => 'Pending quotations';
+
+  @override
+  String get pendingEmpty =>
+      'No pending quotations. Quotes saved with Skip show up here until their rate is filled.';
+
+  @override
+  String pendingBadge(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pending quotations',
+      one: '1 pending quotation',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get archivedTag => 'Archived';
+
+  @override
+  String get fillRateTitle => 'Fill in rate';
+
+  @override
+  String get rateFilled => 'Rate saved';
+
+  @override
+  String pendingRowDate(String date, String details) {
+    return '$date · $details';
+  }
 }

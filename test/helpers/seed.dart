@@ -61,3 +61,15 @@ Future<void> insertMaterialLog(Database db, String id,
     'created_at': 0, 'updated_at': 0,
   });
 }
+
+/// A pending quotation for [quantity] [unit] of [materialId], optionally
+/// from [vendorId].
+Future<void> insertQuotation(Database db, String id,
+    {required String siteId, required String materialId, String date = seedDate,
+    String? vendorId, double quantity = 200, String unit = 'bags'}) {
+  return db.insert('quotations', {
+    'id': id, 'site_id': siteId, 'log_date': date, 'material_id': materialId,
+    'quantity': quantity, 'unit': unit, 'vendor_id': vendorId,
+    'created_at': 0, 'updated_at': 0,
+  });
+}

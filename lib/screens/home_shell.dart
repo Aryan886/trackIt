@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../data/day_state.dart';
 import '../data/providers.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'log_screen.dart';
 import 'manage_screen.dart';
+import 'pending_screen.dart';
 import 'placeholder_screen.dart';
 
 /// The four bottom tabs, in order. Log is home.
@@ -68,6 +70,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               key: tab.screenKey,
               child: switch (tab) {
                 HomeTab.log => const LogScreen(),
+                HomeTab.pending => const PendingScreen(),
                 HomeTab.manage => const ManageScreen(),
                 _ => PlaceholderScreen(title: tab.label(l10n), icon: tab.icon),
               },
@@ -80,12 +83,29 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         destinations: [
           for (final tab in HomeTab.values)
             NavigationDestination(
-              icon: Icon(tab.icon),
-              selectedIcon: Icon(tab.selectedIcon),
+              icon: tab == HomeTab.pending ? _PendingBadge(Icon(tab.icon)) : Icon(tab.icon),
+              selectedIcon: tab == HomeTab.pending ? _PendingBadge(Icon(tab.selectedIcon)) : Icon(tab.selectedIcon),
               label: tab.label(l10n),
             ),
         ],
       ),
+    );
+  }
+}
+
+/// [icon] with the pending-quotation count, when there is any.
+class _PendingBadge extends ConsumerWidget {
+  const _PendingBadge(this.icon);
+
+  final Widget icon;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(pendingCountProvider);
+    if (count == 0) return icon;
+    return Semantics(
+      label: AppLocalizations.of(context).pendingBadge(count),
+      child: Badge(label: Text('$count'), child: icon),
     );
   }
 }

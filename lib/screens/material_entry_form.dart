@@ -5,21 +5,23 @@ import '../data/day_state.dart';
 import '../data/material_logs_repository.dart';
 import '../data/materials_state.dart';
 import '../data/providers.dart';
-import '../data/sites_state.dart';
-import '../data/vendors_state.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/attachment.dart';
 import '../models/building_material.dart';
 import '../models/entry_enums.dart';
 import '../models/local_date.dart';
 import '../models/material_log.dart';
+import '../services/pickers.dart';
 import '../models/pick_list_item.dart';
 import '../models/site.dart';
 import '../models/vendor.dart';
 import '../theme/app_theme.dart';
 import '../utils/quantity.dart';
+import '../widgets/entry_form_parts.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/material_type.dart';
+import '../widgets/vendor_chips.dart';
+import 'attachment_viewer_screen.dart';
 import '../widgets/photo_strip.dart';
 import 'vendors_screen.dart';
 
@@ -36,7 +38,8 @@ class MaterialEntryForm extends ConsumerStatefulWidget {
   const MaterialEntryForm({super.key, required this.siteId, required this.date, required this.material, this.entry});
 
   static const quantityKey = ValueKey('material-quantity');
-  static const newVendorKey = ValueKey('material-new-vendor');
+  static const _prefix = 'material';
+  static final newVendorKey = VendorChips.newVendorKey(_prefix);
   static const addPhotoKey = ValueKey('material-add-photo');
   static const saveKey = ValueKey('material-save');
   static const saveAnotherKey = ValueKey('material-save-another');
@@ -47,7 +50,7 @@ class MaterialEntryForm extends ConsumerStatefulWidget {
   static ValueKey<String> removeSavedPhotoKey(String attachmentId) => ValueKey('material-remove-photo-$attachmentId');
 
   /// The supplier chip for vendor [id]; null is "None".
-  static ValueKey<String> vendorChipKey(String? id) => ValueKey('material-vendor-${id ?? 'none'}');
+  static ValueKey<String> vendorChipKey(String? id) => VendorChips.chipKey(_prefix, id);
 
   final String siteId;
   final LocalDate date;
@@ -61,19 +64,7 @@ class MaterialEntryForm extends ConsumerStatefulWidget {
     required LocalDate date,
     required BuildingMaterial material,
   }) {
-    return showModalBottomSheet<MaterialEntryResult>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
-          child: MaterialEntryForm(siteId: siteId, date: date, material: material),
-        ),
-      ),
-    );
+    return showFormSheet(context, MaterialEntryForm(siteId: siteId, date: date, material: material));
   }
 
   @override
@@ -120,6 +111,32 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
     });
   }
 
+  Future<void> _addPhotos() async {
+    final l10n = AppLocalizations.of(context);
+    final pickers = ref.read(photoPickersProvider);
+    final picker = await showModalBottomSheet<FilesPicker>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final (icon, label, pick) in [
+              (Icons.photo_camera_outlined, l10n.photoCamera, pickers.camera),
+              (Icons.photo_library_outlined, l10n.photoGallery, pickers.gallery),
+              (Icons.folder_outlined, l10n.photoFiles, pickers.files),
+            ])
+              ListTile(leading: Icon(icon), title: Text(label), onTap: () => Navigator.pop(context, pick)),
+          ],
+        ),
+      ),
+    );
+    if (picker == null) return;
+    try {
+      final paths = await picker();
+      if (mounted) setState(() => _picked.addAll(paths));
+    } on CameraAccessDeniedException {
+      _snack(l10n.cameraDenied);
+    }
   Future<void> _newVendor() async {
     final vendor = await Navigator.push<Vendor>(context, MaterialPageRoute(builder: (_) => const VendorEditScreen()));
     if (vendor != null && mounted) setState(() => _vendorId = vendor.id);
@@ -196,12 +213,20 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final textTheme = Theme.of(context).textTheme;
-    final units = [..._material.units, if (!_material.units.contains(_unit)) _unit];
-    final vendors = pickable(ref.watch(vendorsProvider).value ?? const <Vendor>[], keepId: _vendorId);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_editing) ..._placeFields(l10n) else Text(_material.name, style: textTheme.titleLarge),
+        if (_editing)
+          EntryPlaceFields(
+            date: _date,
+            siteId: _siteId,
+            material: _material,
+            siteKey: MaterialEntryForm.siteKey,
+            onPickDate: _pickDate,
+            onSite: (id) => setState(() => _siteId = id),
+            onMaterial: _setMaterial,
+          )
+        else Text(_material.name, style: textTheme.titleLarge),
         const SizedBox(height: AppSpacing.md),
         Wrap(
           spacing: AppSpacing.xs,
@@ -227,70 +252,21 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
           decoration: InputDecoration(labelText: l10n.quantityLabel, errorText: _quantityError),
         ),
         const SizedBox(height: AppSpacing.md),
-        _Label(l10n.unitLabel),
-        Wrap(
-          spacing: AppSpacing.xs,
-          children: [
-            for (final unit in units)
-              ChoiceChip(
-                key: MaterialEntryForm.unitChipKey(unit),
-                label: Text(unit),
-                selected: unit == _unit,
-                onSelected: (_) => setState(() => _unit = unit),
-              ),
-          ],
+        UnitChips(
+          material: _material,
+          selected: _unit,
+          chipKey: MaterialEntryForm.unitChipKey,
+          onSelected: (unit) => setState(() => _unit = unit),
         ),
         const SizedBox(height: AppSpacing.md),
-        TextField(
-          controller: _spec,
-          textInputAction: TextInputAction.next,
-          decoration: InputDecoration(labelText: l10n.specLabel),
-        ),
-        if (_material.specs.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.xs),
-          ValueListenableBuilder(
-            valueListenable: _spec,
-            builder: (context, value, _) => Wrap(
-              spacing: AppSpacing.xs,
-              children: [
-                for (final spec in _material.specs)
-                  ChoiceChip(
-                    key: MaterialEntryForm.specChipKey(spec),
-                    label: Text(spec),
-                    selected: value.text.trim() == spec,
-                    onSelected: (selected) => _spec.text = selected ? spec : '',
-                  ),
-              ],
-            ),
-          ),
-        ],
+        SpecField(controller: _spec, material: _material, chipKey: MaterialEntryForm.specChipKey),
         if (_hasSupplier) ...[
           const SizedBox(height: AppSpacing.md),
-          _Label(l10n.supplierLabel),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              ChoiceChip(
-                key: MaterialEntryForm.vendorChipKey(null),
-                label: Text(l10n.supplierNone),
-                selected: _vendorId == null,
-                onSelected: (_) => setState(() => _vendorId = null),
-              ),
-              for (final vendor in vendors)
-                ChoiceChip(
-                  key: MaterialEntryForm.vendorChipKey(vendor.id),
-                  label: Text(vendor.name),
-                  selected: vendor.id == _vendorId,
-                  onSelected: (_) => setState(() => _vendorId = vendor.id),
-                ),
-              ActionChip(
-                key: MaterialEntryForm.newVendorKey,
-                avatar: const Icon(Icons.add, size: 18),
-                label: Text(l10n.addVendor),
-                onPressed: _newVendor,
-              ),
-            ],
+          FieldLabel(l10n.supplierLabel),
+          VendorChips(
+            keyPrefix: MaterialEntryForm._prefix,
+            selectedId: _vendorId,
+            onSelected: (id) => setState(() => _vendorId = id),
           ),
         ],
         const SizedBox(height: AppSpacing.md),
@@ -302,10 +278,11 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
           decoration: InputDecoration(labelText: l10n.remarksLabel, hintText: l10n.remarksHint),
         ),
         const SizedBox(height: AppSpacing.md),
-        _Label(l10n.photosLabel),
+        
+        FieldLabel(l10n.photosLabel),
         PhotoStrip(
-          addKey: MaterialEntryForm.addPhotoKey,
-          removeKey: MaterialEntryForm.removeSavedPhotoKey,
+           addKey: MaterialEntryForm.addPhotoKey,
+           removeKey: MaterialEntryForm.removeSavedPhotoKey,
           saved: _savedPhotos,
           removed: _removed,
           picked: _picked,
@@ -326,48 +303,4 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
       ],
     );
   }
-
-  /// Date, site and material: only when editing, so an entry can move.
-  List<Widget> _placeFields(AppLocalizations l10n) {
-    final sites = pickable(ref.watch(sitesProvider).value ?? const <Site>[], keepId: _siteId);
-    final materials = pickable(ref.watch(materialsProvider).value ?? const <BuildingMaterial>[], keepId: _material.id);
-    return [
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: const Icon(Icons.calendar_today_outlined),
-        title: Text(l10n.dateLabel),
-        subtitle: Text(formatLogDate(context, _date)),
-        onTap: _pickDate,
-      ),
-      DropdownButtonFormField<String>(
-        key: MaterialEntryForm.siteKey,
-        initialValue: _siteId,
-        decoration: InputDecoration(labelText: l10n.siteLabel),
-        items: [for (final site in sites) DropdownMenuItem(value: site.id, child: Text(site.name))],
-        onChanged: (id) => setState(() => _siteId = id ?? _siteId),
-      ),
-      const SizedBox(height: AppSpacing.md),
-      DropdownButtonFormField<String>(
-        initialValue: _material.id,
-        decoration: InputDecoration(labelText: l10n.materialLabel),
-        items: [for (final material in materials) DropdownMenuItem(value: material.id, child: Text(material.name))],
-        onChanged: (id) {
-          final material = materials.where((m) => m.id == id).firstOrNull;
-          if (material != null) _setMaterial(material);
-        },
-      ),
-    ];
-  }
-}
-
-class _Label extends StatelessWidget {
-  const _Label(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-    child: Text(text, style: Theme.of(context).textTheme.titleSmall),
-  );
 }

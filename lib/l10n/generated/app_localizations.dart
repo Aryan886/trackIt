@@ -896,6 +896,138 @@ abstract class AppLocalizations {
     String quantity,
     String unit,
   );
+
+  /// Label above a quotation's vendor chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor'**
+  String get vendorLabel;
+
+  /// Label of a quotation's rate field.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate per {unit} (₹)'**
+  String rateLabel(String unit);
+
+  /// Helper under the disabled rate field until a vendor is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a vendor first'**
+  String get rateNeedsVendor;
+
+  /// Shown under the rate field when Save is tapped without a valid rate on the add sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a rate above 0, or tap Skip'**
+  String get rateError;
+
+  /// Shown under the rate field when a rate is required (Pending fill-in sheet).
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a rate above 0'**
+  String get rateRequired;
+
+  /// Shown when a rate is saved without a vendor on the Pending fill-in sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a vendor'**
+  String get vendorRequired;
+
+  /// Large button beside the rate: saves the quotation without a rate, as pending.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get skipRate;
+
+  /// Switch on a quotation: the rate already includes GST.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate includes GST'**
+  String get gstIncluded;
+
+  /// Shown on a quotation row when its rate includes GST.
+  ///
+  /// In en, this message translates to:
+  /// **'incl. GST'**
+  String get gstIncludedShort;
+
+  /// Saves the quotation and reopens the sheet for the same need, for the next vendor's quote.
+  ///
+  /// In en, this message translates to:
+  /// **'Save + add another vendor'**
+  String get saveAndAddAnotherVendor;
+
+  /// Snackbar after Save + add another vendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote saved. Add the next vendor\'s.'**
+  String get quotationSaved;
+
+  /// Title of the screen that edits a saved quotation.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit quotation'**
+  String get editQuotation;
+
+  /// Tag on a quotation that has no rate yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate pending'**
+  String get ratePending;
+
+  /// A quotation's rate per unit on its row.
+  ///
+  /// In en, this message translates to:
+  /// **'{rate}/{unit}'**
+  String ratePerUnit(String rate, String unit);
+
+  /// Shown on a pending quotation that has no vendor.
+  ///
+  /// In en, this message translates to:
+  /// **'No vendor yet'**
+  String get noVendorYet;
+
+  /// Title of the Pending tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending quotations'**
+  String get pendingTitle;
+
+  /// Empty state of the Pending tab.
+  ///
+  /// In en, this message translates to:
+  /// **'No pending quotations. Quotes saved with Skip show up here until their rate is filled.'**
+  String get pendingEmpty;
+
+  /// Screen-reader label for the Pending tab's badge.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 pending quotation} other{{count} pending quotations}}'**
+  String pendingBadge(int count);
+
+  /// Tag beside an archived site's name on the Pending tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get archivedTag;
+
+  /// Title of the Pending tab's sheet that adds a quotation's rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill in rate'**
+  String get fillRateTitle;
+
+  /// Snackbar after a pending quotation's rate is filled.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate saved'**
+  String get rateFilled;
+
+  /// Second line of a pending quotation row: its log date, then vendor and size.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {details}'**
+  String pendingRowDate(String date, String details);
 }
 
 class _AppLocalizationsDelegate
