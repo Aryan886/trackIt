@@ -1,8 +1,10 @@
 import 'package:sqflite/sqflite.dart';
 
+import 'builtins.dart';
 import 'schema.dart';
 
-/// Opens (or creates) the TrackIt database at [path] with the full schema.
+/// Opens (or creates) the TrackIt database at [path] with the full schema
+/// and the built-in materials and trades.
 ///
 /// Trial era: any change of [version] in either direction drops every table
 /// and recreates the schema, so old data is wiped. Replace with migrations
@@ -29,6 +31,7 @@ Future<void> _createSchema(Database db) async {
   for (final statement in schemaStatements) {
     batch.execute(statement);
   }
+  seedBuiltins(batch);
   await batch.commit(noResult: true);
 }
 

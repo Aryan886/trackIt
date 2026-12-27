@@ -39,3 +39,25 @@ Future<void> insertLabour(Database db, String id,
     'count': 3, 'created_at': 0, 'updated_at': 0,
   });
 }
+
+Future<void> insertContractor(Database db, String id, String name,
+    {String? tradeId, String? phone, int sortOrder = 0}) {
+  return db.insert('contractors', {
+    'id': id, 'name': name, 'trade_id': tradeId, 'phone': phone, 'sort_order': sortOrder,
+  });
+}
+
+Future<void> insertVendor(Database db, String id, String name, {String? phone, int sortOrder = 0}) {
+  return db.insert('vendors', {'id': id, 'name': name, 'phone': phone, 'sort_order': sortOrder});
+}
+
+/// A received entry of 2 [unit] of [materialId], optionally from [vendorId].
+Future<void> insertMaterialLog(Database db, String id,
+    {required String siteId, required String materialId, String? vendorId,
+    String unit = 'nos', String date = seedDate}) {
+  return db.insert('material_logs', {
+    'id': id, 'site_id': siteId, 'log_date': date, 'type': 'received',
+    'material_id': materialId, 'quantity': 2.0, 'unit': unit, 'vendor_id': vendorId,
+    'created_at': 0, 'updated_at': 0,
+  });
+}

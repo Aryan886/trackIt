@@ -16,4 +16,14 @@ void main() {
   test('tidyName trims and collapses inner spaces but keeps case', () {
     expect(tidyName('  Shivaji   Nagar '), 'Shivaji Nagar');
   });
+
+  test('tidyChips tidies, drops blanks and later duplicates, keeps order', () {
+    expect(tidyChips([' cu  ft', 'Brass', '', '  ', 'CU FT', 'brass ', 'trip']), ['cu ft', 'Brass', 'trip']);
+  });
+
+  test('blankToNull trims and turns blank text into null', () {
+    expect(blankToNull('  98220 11111 '), '98220 11111');
+    expect(blankToNull('   '), isNull);
+    expect(blankToNull(null), isNull);
+  });
 }

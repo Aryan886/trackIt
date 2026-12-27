@@ -1,5 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/pick_list_item.dart';
+import '../utils/ids.dart';
 import '../utils/names.dart';
 import 'pick_list_errors.dart';
 
@@ -12,16 +14,58 @@ typedef Reference = ({String table, String column});
 /// vendors) shares: unique names ignoring case and spaces, archive, reorder,
 /// and delete only while nothing points at the item.
 ///
-/// Subclasses add and edit their own columns, calling [checkName] and
-/// [nextSortOrder] inside their transaction.
-abstract class PickListRepository {
-  PickListRepository(this.db, {required this.table, required this.references});
+/// Subclasses add and edit their own columns through [insertItem] and
+/// [updateItem], which check the name.
+abstract class PickListRepository<T extends PickListItem> {
+  PickListRepository(
+    this.db, {
+    required this.table,
+    required this.references,
+    required this.fromRow,
+  });
 
   final Database db;
   final String table;
 
   /// Every column that holds this list's ids. A match blocks delete.
   final List<Reference> references;
+
+  final T Function(Map<String, Object?> row) fromRow;
+
+  /// Every item, active and archived, in the engineer's order.
+  Future<List<T>> all() async {
+    final rows = await db.query(table, orderBy: 'sort_order, rowid');
+    return rows.map(fromRow).toList();
+  }
+
+  /// Inserts an item named [name] with its own [columns] at the end of the
+  /// list. Throws [BlankNameException] or [DuplicateNameException].
+  Future<T> insertItem(String name, Map<String, Object?> columns) {
+    return db.transaction((txn) async {
+      final row = {
+        'id': newId(),
+        'name': await _checkName(txn, name),
+        ...columns,
+        'archived': 0,
+        'sort_order': await _nextSortOrder(txn),
+      };
+      await txn.insert(table, row);
+      return fromRow(row);
+    });
+  }
+
+  /// Renames item [id] and sets its own [columns]. Entries point at the id,
+  /// so the new name shows everywhere. Throws like [insertItem].
+  Future<void> updateItem(String id, String name, Map<String, Object?> columns) {
+    return db.transaction((txn) async {
+      await txn.update(
+        table,
+        {'name': await _checkName(txn, name, exceptId: id), ...columns},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    });
+  }
 
   Future<void> setArchived(String id, {required bool archived}) async {
     await db.update(table, {'archived': archived ? 1 : 0}, where: 'id = ?', whereArgs: [id]);
@@ -36,7 +80,7 @@ abstract class PickListRepository {
     await batch.commit(noResult: true);
   }
 
-  /// Whether any entry points at the item.
+  /// Whether anything points at the item.
   Future<bool> isUsed(String id) => _isUsed(db, id);
 
   /// Deletes an unused item. Throws [ItemInUseException] if something uses
@@ -58,9 +102,7 @@ abstract class PickListRepository {
 
   /// The tidied [name], once it is known to be non-blank and unique among
   /// every item (archived included) except [exceptId].
-  ///
-  /// Throws [BlankNameException] or [DuplicateNameException].
-  Future<String> checkName(DatabaseExecutor executor, String name, {String? exceptId}) async {
+  Future<String> _checkName(DatabaseExecutor executor, String name, {String? exceptId}) async {
     final tidy = tidyName(name);
     if (tidy.isEmpty) throw const BlankNameException();
     final key = nameKey(tidy);
@@ -72,7 +114,7 @@ abstract class PickListRepository {
   }
 
   /// The sort order that puts a new item at the end of the list.
-  Future<int> nextSortOrder(DatabaseExecutor executor) async {
+  Future<int> _nextSortOrder(DatabaseExecutor executor) async {
     final rows = await executor.rawQuery('SELECT COALESCE(MAX(sort_order) + 1, 0) AS n FROM $table');
     return rows.single['n']! as int;
   }

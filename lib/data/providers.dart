@@ -5,9 +5,13 @@ import 'package:sqflite/sqflite.dart';
 import '../models/local_date.dart';
 import '../services/attachment_storage.dart';
 import 'attachment_repository.dart';
+import 'contractors_repository.dart';
 import 'day_repository.dart';
 import 'last_used.dart';
+import 'materials_repository.dart';
 import 'sites_repository.dart';
+import 'trades_repository.dart';
+import 'vendors_repository.dart';
 
 /// The open database. `main` overrides this with the real one; tests
 /// override it with an in-memory ffi database.
@@ -39,6 +43,22 @@ class Today extends Notifier<LocalDate> {
 
 final sitesRepositoryProvider = Provider<SitesRepository>(
   (ref) => SitesRepository(ref.watch(databaseProvider)),
+);
+
+final materialsRepositoryProvider = Provider<MaterialsRepository>(
+  (ref) => MaterialsRepository(ref.watch(databaseProvider)),
+);
+
+final tradesRepositoryProvider = Provider<TradesRepository>(
+  (ref) => TradesRepository(ref.watch(databaseProvider)),
+);
+
+final vendorsRepositoryProvider = Provider<VendorsRepository>(
+  (ref) => VendorsRepository(ref.watch(databaseProvider)),
+);
+
+final contractorsRepositoryProvider = Provider<ContractorsRepository>(
+  (ref) => ContractorsRepository(ref.watch(databaseProvider)),
 );
 
 final dayRepositoryProvider = Provider<DayRepository>(

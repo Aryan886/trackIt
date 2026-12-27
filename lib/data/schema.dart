@@ -2,7 +2,7 @@
 ///
 /// Bump [schemaVersion] on any change. Until the release APK a bump wipes the
 /// database (see `openAppDatabase`); from release on, every change is a migration.
-const schemaVersion = 1;
+const schemaVersion = 2;
 
 const schemaStatements = <String>[
   // Pick lists
@@ -40,14 +40,16 @@ CREATE TABLE contractors (
   name TEXT NOT NULL,
   trade_id TEXT REFERENCES trades(id),
   phone TEXT,
-  archived INTEGER NOT NULL DEFAULT 0
+  archived INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL
 )''',
   '''
 CREATE TABLE vendors (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
   phone TEXT,
-  archived INTEGER NOT NULL DEFAULT 0
+  archived INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL
 )''',
   // Entries: every one has site_id + log_date ('YYYY-MM-DD', local date)
   '''

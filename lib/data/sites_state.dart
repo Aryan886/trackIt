@@ -1,50 +1,22 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/site.dart';
+import 'pick_list_state.dart';
 import 'providers.dart';
+import 'sites_repository.dart';
 
-/// Every site in order, archived included. Each change writes through the
-/// repository, then reloads the list.
+/// Every site in order, archived included.
 final sitesProvider = AsyncNotifierProvider<SitesNotifier, List<Site>>(SitesNotifier.new);
 
-class SitesNotifier extends AsyncNotifier<List<Site>> {
+class SitesNotifier extends PickListNotifier<Site, SitesRepository> {
   @override
-  Future<List<Site>> build() => ref.watch(sitesRepositoryProvider).all();
-
-  Future<T> _change<T>(Future<T> Function() write) async {
-    final result = await write();
-    ref.invalidateSelf();
-    await future;
-    return result;
-  }
+  Provider<SitesRepository> get repositoryProvider => sitesRepositoryProvider;
 
   Future<Site> add({required String name, String? location}) =>
-      _change(() => ref.read(sitesRepositoryProvider).add(name: name, location: location));
+      change(() => repository.add(name: name, location: location));
 
   Future<void> edit(String id, {required String name, String? location}) =>
-      _change(() => ref.read(sitesRepositoryProvider).update(id, name: name, location: location));
-
-  Future<void> setArchived(String id, {required bool archived}) =>
-      _change(() => ref.read(sitesRepositoryProvider).setArchived(id, archived: archived));
-
-  /// Shows the new order at once (the dragged row must not snap back), then
-  /// saves it. A failed write reloads the stored order.
-  Future<void> reorder(List<String> ids) async {
-    if (state.value case final sites?) {
-      final byId = {for (final site in sites) site.id: site};
-      state = AsyncData([for (final id in ids) byId[id]!]);
-    }
-    try {
-      await ref.read(sitesRepositoryProvider).reorder(ids);
-    } catch (_) {
-      ref.invalidateSelf();
-      rethrow;
-    }
-  }
-
-  Future<bool> isUsed(String id) => ref.read(sitesRepositoryProvider).isUsed(id);
-
-  Future<void> delete(String id) => _change(() => ref.read(sitesRepositoryProvider).delete(id));
+      change(() => repository.update(id, name: name, location: location));
 }
 
 /// The site the engineer last picked, remembered in preferences.
