@@ -70,6 +70,8 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 | Plumbing Items | nos | m, ft | item name, e.g. "1/2 in CPVC elbow" |
 
 - **Size / grade** is one optional free-text field with quick-pick chips per material, not a fixed list. Plumbing items are too varied for a list, so there the field is the item name.
+- **Seeded chips.** A material's unit chips include its default unit (Dust: brass, cu ft, tonne, trip), so a new default never drops a chip. Its size chips are only the table's concrete values; the words that describe the field (brand, type, size, width, item name) are not chips. So Cement gets OPC 43, OPC 53, PPC; Bricks Red, Fly ash, AAC block; Steel 8, 10, 12, 16, 20 mm; Door 7 ft x 3 ft; Ply / Laminate Sheet 6 mm, 12 mm, 18 mm, 8 x 4 ft; Dust, Lipping Patti and Plumbing Items none.
+- **Editing a material** in Manage changes its name, default unit, unit chips and size chips, built-in or not. The default unit is always one of its unit chips.
 - Quantity takes decimals (2.5 brass) and uses a number pad. Zero or negative quantities are rejected.
 - A truck **trip** has no fixed volume, so trip is a unit of its own, not converted to brass.
 
@@ -125,11 +127,12 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 
 - **Rename** is safe: entries point to an id, so a rename shows everywhere.
 - **Finished sites** are archived: hidden from the picker, still in the overview and exports.
-- **Delete** is allowed only when nothing uses the item; otherwise the app offers archive.
+- **Delete** is allowed only when nothing uses the item; otherwise the app offers archive. Built-in materials and trades follow the same rule; the seed runs only when the database is created, so a deleted built-in does not come back. A trade a contractor points at counts as used.
 - **Duplicates** are blocked ignoring case and spaces ("Shivaji Nagar" = "shivaji  nagar").
 - **First launch** has no sites, so the Log tab opens the Add site form before anything else. The same form shows whenever no site is active (every site archived).
 - **Archived items** sit in a collapsed "Archived" group at the bottom of their Manage list and can be unarchived.
 - **Reorder** uses a drag handle at the end of each row; tapping the row opens its edit form (rename, archive, delete).
+- **Contractors** have an optional trade from the trades pick list and an optional phone; vendors have an optional phone.
 
 ### Dates
 

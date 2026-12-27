@@ -370,6 +370,228 @@ abstract class AppLocalizations {
   /// **'No active sites. Add one to start logging.'**
   String get sitesEmpty;
 
+  /// Manage tab row and screen title for the materials list.
+  ///
+  /// In en, this message translates to:
+  /// **'Materials'**
+  String get manageMaterials;
+
+  /// Button and screen title for adding a material to the Manage list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add material'**
+  String get addMaterialItem;
+
+  /// Screen title for editing a material.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit material'**
+  String get editMaterial;
+
+  /// Manage > Materials when no material is active.
+  ///
+  /// In en, this message translates to:
+  /// **'No active materials. Add one to log deliveries.'**
+  String get materialsEmpty;
+
+  /// Name field on the material form.
+  ///
+  /// In en, this message translates to:
+  /// **'Material name'**
+  String get materialNameLabel;
+
+  /// Error when a material name matches another material's, ignoring case and spaces. Archived materials count.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s already a material called {name}'**
+  String materialNameTaken(String name);
+
+  /// Heading of the unit chips on the material form. The selected chip is the default unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Units'**
+  String get unitsLabel;
+
+  /// Help under the unit chips on the material form.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a unit to make it the default.'**
+  String get unitsHelp;
+
+  /// Text field for a new unit chip on the material form, e.g. 'cu ft'.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a unit'**
+  String get addUnitLabel;
+
+  /// Error when a material is saved with no units.
+  ///
+  /// In en, this message translates to:
+  /// **'Add at least one unit'**
+  String get unitsRequired;
+
+  /// Heading of the size or grade quick-pick chips on the material form, e.g. '20 mm', 'OPC 53'.
+  ///
+  /// In en, this message translates to:
+  /// **'Size / grade chips'**
+  String get sizesLabel;
+
+  /// Text field for a new size / grade chip on the material form.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a size or grade'**
+  String get addSizeLabel;
+
+  /// Button that adds the typed unit or size chip on the material form.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addChip;
+
+  /// Manage > Materials row subtitle: the material's default unit.
+  ///
+  /// In en, this message translates to:
+  /// **'Default: {unit}'**
+  String materialSummary(String unit);
+
+  /// Manage > Materials row subtitle: default unit, then the size / grade chips joined by commas.
+  ///
+  /// In en, this message translates to:
+  /// **'Default: {unit} · {sizes}'**
+  String materialSummaryWithSizes(String unit, String sizes);
+
+  /// Manage tab row and screen title for the trades list.
+  ///
+  /// In en, this message translates to:
+  /// **'Trades'**
+  String get manageTrades;
+
+  /// Button and screen title for adding a trade.
+  ///
+  /// In en, this message translates to:
+  /// **'Add trade'**
+  String get addTrade;
+
+  /// Screen title for editing a trade.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit trade'**
+  String get editTrade;
+
+  /// Manage > Trades when no trade is active.
+  ///
+  /// In en, this message translates to:
+  /// **'No active trades. Add one to count labour.'**
+  String get tradesEmpty;
+
+  /// Name field on the trade form.
+  ///
+  /// In en, this message translates to:
+  /// **'Trade name'**
+  String get tradeNameLabel;
+
+  /// Error when a trade name matches another trade's, ignoring case and spaces. Archived trades count.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s already a trade called {name}'**
+  String tradeNameTaken(String name);
+
+  /// Manage tab row and screen title for the contractors list.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractors'**
+  String get manageContractors;
+
+  /// Button and screen title for adding a contractor.
+  ///
+  /// In en, this message translates to:
+  /// **'Add contractor'**
+  String get addContractor;
+
+  /// Screen title for editing a contractor.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit contractor'**
+  String get editContractor;
+
+  /// Manage > Contractors when no contractor is active.
+  ///
+  /// In en, this message translates to:
+  /// **'No active contractors. Add one to attach their bills.'**
+  String get contractorsEmpty;
+
+  /// Name field on the contractor form.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractor name'**
+  String get contractorNameLabel;
+
+  /// Error when a contractor name matches another contractor's, ignoring case and spaces. Archived contractors count.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s already a contractor called {name}'**
+  String contractorNameTaken(String name);
+
+  /// Trade picker on the contractor form.
+  ///
+  /// In en, this message translates to:
+  /// **'Trade (optional)'**
+  String get tradeLabel;
+
+  /// Trade picker choice for a contractor without a trade.
+  ///
+  /// In en, this message translates to:
+  /// **'No trade'**
+  String get noTrade;
+
+  /// Manage tab row and screen title for the vendors (suppliers) list.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendors'**
+  String get manageVendors;
+
+  /// Button and screen title for adding a vendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Add vendor'**
+  String get addVendor;
+
+  /// Screen title for editing a vendor.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit vendor'**
+  String get editVendor;
+
+  /// Manage > Vendors when no vendor is active.
+  ///
+  /// In en, this message translates to:
+  /// **'No active vendors. Add one to pick as a supplier.'**
+  String get vendorsEmpty;
+
+  /// Name field on the vendor form.
+  ///
+  /// In en, this message translates to:
+  /// **'Vendor name'**
+  String get vendorNameLabel;
+
+  /// Error when a vendor name matches another vendor's, ignoring case and spaces. Archived vendors count.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s already a vendor called {name}'**
+  String vendorNameTaken(String name);
+
+  /// Manage > Contractors row subtitle when the contractor has both a trade and a phone.
+  ///
+  /// In en, this message translates to:
+  /// **'{trade} · {phone}'**
+  String contractorSummary(String trade, String phone);
+
+  /// Phone number field on the contractor and vendor forms.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone (optional)'**
+  String get phoneLabel;
+
   /// Confirm dialog title before deleting an unused pick-list item (site, material, trade, contractor, vendor).
   ///
   /// In en, this message translates to:

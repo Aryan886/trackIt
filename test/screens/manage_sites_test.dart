@@ -3,9 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/screens/day_page.dart';
 import 'package:trackit/screens/site_form.dart';
-import 'package:trackit/widgets/manage_list.dart';
+import 'package:trackit/widgets/pick_list_form.dart';
 
 import '../helpers/app_harness.dart';
+import '../helpers/manage_helpers.dart';
 
 void main() {
   setUpAll(sqfliteFfiInit);
@@ -16,27 +17,10 @@ void main() {
     await insertSite(db, 'c', 'Wakad', sortOrder: 2);
   }
 
-  /// Pumps the app and opens Manage > Sites.
-  Future<AppHarness> openSites(WidgetTester tester, {Future<void> Function(Database)? seed}) async {
-    final app = await pumpApp(tester, seed: seed ?? threeSites);
-    await tester.tap(navTab(app.l10n.navManage));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(app.l10n.manageSites));
-    await tester.pumpAndSettle();
-    return app;
-  }
+  Future<AppHarness> openSites(WidgetTester tester, {Future<void> Function(Database)? seed}) =>
+      openManageList(tester, (app) => app.l10n.manageSites, seed: seed ?? threeSites);
 
-  List<String> activeNames(WidgetTester tester) {
-    final rows = find.descendant(of: find.byKey(ManageList.activeListKey), matching: find.byType(ListTile));
-    return [
-      for (final tile in tester.widgetList<ListTile>(rows)) (tile.title! as Text).data!,
-    ];
-  }
-
-  Future<void> save(WidgetTester tester, AppHarness app) async {
-    await tester.tap(find.text(app.l10n.save));
-    await tester.pumpAndSettle();
-  }
+  Future<void> save(WidgetTester tester, AppHarness app) => tapText(tester, app.l10n.save);
 
   testWidgets('lists active sites in order', (tester) async {
     await openSites(tester);
@@ -47,7 +31,7 @@ void main() {
     final app = await openSites(tester);
     await tester.tap(find.text(app.l10n.addSite));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(SiteForm.nameFieldKey), 'Hinjewadi');
+    await tester.enterText(find.byKey(PickListForm.nameFieldKey), 'Hinjewadi');
     await save(tester, app);
     expect(activeNames(tester), ['Kothrud', 'Baner', 'Wakad', 'Hinjewadi']);
   });
@@ -56,7 +40,7 @@ void main() {
     final app = await openSites(tester);
     await tester.tap(find.text(app.l10n.addSite));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(SiteForm.nameFieldKey), '  kothrud ');
+    await tester.enterText(find.byKey(PickListForm.nameFieldKey), '  kothrud ');
     await save(tester, app);
     expect(find.text(app.l10n.siteNameTaken('kothrud')), findsOneWidget);
     expect(find.byType(SiteForm), findsOneWidget);
@@ -66,7 +50,7 @@ void main() {
     final app = await openSites(tester);
     await tester.tap(find.text('Kothrud'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(SiteForm.nameFieldKey), 'Kothrud Phase 2');
+    await tester.enterText(find.byKey(PickListForm.nameFieldKey), 'Kothrud Phase 2');
     await save(tester, app);
     expect(activeNames(tester).first, 'Kothrud Phase 2');
 
@@ -124,20 +108,6 @@ void main() {
     expect(activeNames(tester), ['Kothrud', 'Baner']);
     expect(find.text(app.l10n.archivedGroup(1)), findsOneWidget);
   });
-
-  /// Drags site [id]'s handle by [rows] row heights (negative = up).
-  Future<void> dragRows(WidgetTester tester, String id, double rows) async {
-    final handle = find.byKey(ManageList.dragHandleKey(id));
-    final gesture = await tester.startGesture(tester.getCenter(handle));
-    await tester.pump(const Duration(milliseconds: 16));
-    final rowHeight = tester.getSize(find.byKey(ManageList.rowKey(id))).height;
-    for (var i = 0; i < 10; i++) {
-      await gesture.moveBy(Offset(0, rowHeight * rows / 10));
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    await gesture.up();
-    await tester.pumpAndSettle();
-  }
 
   testWidgets('dragging a row down moves it below the next one', (tester) async {
     await openSites(tester);

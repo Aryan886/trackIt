@@ -6,6 +6,7 @@ import 'package:trackit/screens/add_grid.dart';
 import 'package:trackit/screens/day_page.dart';
 import 'package:trackit/widgets/day_section.dart';
 import 'package:trackit/screens/site_form.dart';
+import 'package:trackit/widgets/pick_list_form.dart';
 
 import '../helpers/app_harness.dart';
 
@@ -21,7 +22,7 @@ void main() {
 
     testWidgets('saving the first site opens its day page and remembers it', (tester) async {
       final app = await pumpApp(tester);
-      await tester.enterText(find.byKey(SiteForm.nameFieldKey), 'Shivaji Nagar');
+      await tester.enterText(find.byKey(PickListForm.nameFieldKey), 'Shivaji Nagar');
       await tester.tap(find.text(app.l10n.save));
       await tester.pumpAndSettle();
 

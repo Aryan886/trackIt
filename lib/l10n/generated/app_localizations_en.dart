@@ -154,6 +154,134 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sitesEmpty => 'No active sites. Add one to start logging.';
 
   @override
+  String get manageMaterials => 'Materials';
+
+  @override
+  String get addMaterialItem => 'Add material';
+
+  @override
+  String get editMaterial => 'Edit material';
+
+  @override
+  String get materialsEmpty =>
+      'No active materials. Add one to log deliveries.';
+
+  @override
+  String get materialNameLabel => 'Material name';
+
+  @override
+  String materialNameTaken(String name) {
+    return 'There\'s already a material called $name';
+  }
+
+  @override
+  String get unitsLabel => 'Units';
+
+  @override
+  String get unitsHelp => 'Tap a unit to make it the default.';
+
+  @override
+  String get addUnitLabel => 'Add a unit';
+
+  @override
+  String get unitsRequired => 'Add at least one unit';
+
+  @override
+  String get sizesLabel => 'Size / grade chips';
+
+  @override
+  String get addSizeLabel => 'Add a size or grade';
+
+  @override
+  String get addChip => 'Add';
+
+  @override
+  String materialSummary(String unit) {
+    return 'Default: $unit';
+  }
+
+  @override
+  String materialSummaryWithSizes(String unit, String sizes) {
+    return 'Default: $unit · $sizes';
+  }
+
+  @override
+  String get manageTrades => 'Trades';
+
+  @override
+  String get addTrade => 'Add trade';
+
+  @override
+  String get editTrade => 'Edit trade';
+
+  @override
+  String get tradesEmpty => 'No active trades. Add one to count labour.';
+
+  @override
+  String get tradeNameLabel => 'Trade name';
+
+  @override
+  String tradeNameTaken(String name) {
+    return 'There\'s already a trade called $name';
+  }
+
+  @override
+  String get manageContractors => 'Contractors';
+
+  @override
+  String get addContractor => 'Add contractor';
+
+  @override
+  String get editContractor => 'Edit contractor';
+
+  @override
+  String get contractorsEmpty =>
+      'No active contractors. Add one to attach their bills.';
+
+  @override
+  String get contractorNameLabel => 'Contractor name';
+
+  @override
+  String contractorNameTaken(String name) {
+    return 'There\'s already a contractor called $name';
+  }
+
+  @override
+  String get tradeLabel => 'Trade (optional)';
+
+  @override
+  String get noTrade => 'No trade';
+
+  @override
+  String get manageVendors => 'Vendors';
+
+  @override
+  String get addVendor => 'Add vendor';
+
+  @override
+  String get editVendor => 'Edit vendor';
+
+  @override
+  String get vendorsEmpty =>
+      'No active vendors. Add one to pick as a supplier.';
+
+  @override
+  String get vendorNameLabel => 'Vendor name';
+
+  @override
+  String vendorNameTaken(String name) {
+    return 'There\'s already a vendor called $name';
+  }
+
+  @override
+  String contractorSummary(String trade, String phone) {
+    return '$trade · $phone';
+  }
+
+  @override
+  String get phoneLabel => 'Phone (optional)';
+
+  @override
   String deleteItemTitle(String name) {
     return 'Delete $name?';
   }
