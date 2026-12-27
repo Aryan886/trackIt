@@ -389,7 +389,20 @@ v1 exports one PDF report or one Excel file from whatever the Overview is showin
 | `widgets/empty_state.dart`, `theme/app_theme.dart` | Look and empty screens | New colours and app name |
 | `screens/export_result_screen.dart` | Share / Save to device | Show PDF or xlsx |
 
+Copied in Milestone 1: `pickers`, `image_compressor`, `pdf_thumbnail`, `empty_state`, `app_theme` (BillBox palette until the Milestone 8 brand pass), `file_types` and `file_size`. The files tied to BillBox's bill and month models (`share_in_listener`, `bill_storage`, `bill_viewer_screen`, `export_result_screen`, `batch_progress`) are copied and adapted in the milestone that first uses them.
+
 New packages beyond BillBox's: `pdf` (generate the report), `excel` (write .xlsx), `shared_preferences` (last-used site, type and mode), `flutter_localizations` + `intl` with ARB files (strings), and a free-space check (`disk_space_plus` or a small platform channel). Check BillBox's minSdk against 28.
+
+## Architecture
+
+Agreed in Milestone 1 (issue #1):
+
+- **Database:** `sqflite` with the plain SQL above; tests use `sqflite_common_ffi` in memory. Foreign keys are on.
+- **State:** `flutter_riverpod`, hand-written providers, no code generation. `main` opens the database and preferences and passes them in as provider overrides.
+- **Folders:** layer-based, like BillBox: `lib/data`, `models`, `screens`, `services`, `utils`, `widgets`, `theme`, `l10n`.
+- **Application ID:** `com.aryankhade.trackit`, permanent from the first install.
+- **Schema wipe (trial only):** one `schemaVersion` constant in `lib/data/schema.dart`. Any version change drops every table and recreates the schema. Attachment files are not touched yet.
+- **Strings:** `lib/l10n/app_en.arb`, generated into `lib/l10n/generated/`.
 
 ## Milestones
 

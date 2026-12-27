@@ -1,0 +1,27 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:trackit/models/local_date.dart';
+
+void main() {
+  test('an entry at 11:58 pm stays on its day', () {
+    final date = LocalDate.fromDateTime(DateTime(2026, 12, 26, 23, 58));
+    expect(date.toString(), '2026-12-26');
+  });
+
+  test('pads month and day so text sorts like dates', () {
+    expect(LocalDate(2026, 3, 7).toString(), '2026-03-07');
+  });
+
+  test('parses stored text back to the same date', () {
+    expect(LocalDate.parse('2026-12-01'), LocalDate(2026, 12, 1));
+  });
+
+  test('rejects text that is not a real YYYY-MM-DD date', () {
+    expect(() => LocalDate.parse('2026-02-30'), throwsFormatException);
+    expect(() => LocalDate.parse('26-12-2026'), throwsFormatException);
+  });
+
+  test('compares in calendar order', () {
+    expect(LocalDate(2026, 12, 31).compareTo(LocalDate(2027, 1, 1)), lessThan(0));
+    expect(LocalDate(2026, 12, 1).isAfter(LocalDate(2026, 11, 30)), isTrue);
+  });
+}

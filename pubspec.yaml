@@ -1,0 +1,47 @@
+name: trackit
+description: "A site engineer's daily log: materials, labour, work, quotes, bills and payments."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.13.7
+
+dependencies:
+  disk_space_plus: ^0.2.8
+  excel: ^4.0.6
+  file_picker: ^13.6.3
+  flutter:
+    sdk: flutter
+  flutter_image_compress: ^2.5.1
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  image_picker: ^1.2.4
+  intl: ^0.20.3
+  path: ^1.9.1
+  path_provider: ^2.1.7
+  pdf: ^3.12.0
+  pdfx: ^2.11.1
+  shared_preferences: ^2.5.6
+  sqflite: ^2.4.8
+  uuid: ^4.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  sqflite_common_ffi: ^2.4.8
+
+flutter:
+  uses-material-design: true
+  generate: true
+
+  assets:
+    - assets/fonts/CalSans-OFL.txt
+
+  # Display face for headings (18px and up). Variable font, OFL licensed.
+  fonts:
+    - family: Cal Sans
+      fonts:
+        - asset: assets/fonts/CalSans.ttf
+          weight: 600
