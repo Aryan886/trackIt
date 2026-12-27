@@ -11,8 +11,11 @@ import '../models/site.dart';
 import '../theme/app_theme.dart';
 import '../widgets/day_section.dart';
 import '../widgets/log_date_picker.dart';
+import '../widgets/material_rows.dart';
 import 'add_grid.dart';
+import 'add_material_screen.dart';
 import 'labour_sheet.dart';
+import 'material_log_screen.dart';
 
 /// One date + site: the pinned selectors and a section per entry kind.
 class DayPage extends ConsumerWidget {
@@ -33,6 +36,13 @@ class DayPage extends ConsumerWidget {
       await LabourSheet.show(context, site.id, date);
       return;
     }
+    if (kind == EntryKind.materials) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute<void>(builder: (_) => AddMaterialScreen(siteId: site.id, date: date)),
+      );
+      return;
+    }
     // Each kind's form arrives with its own slice.
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -43,6 +53,13 @@ class DayPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final date = ref.watch(selectedDateProvider);
     final counts = ref.watch(dayCountsProvider((site.id, date))).value ?? const {};
+    final hidden = ref.watch(hiddenEntriesProvider);
+    // Entries waiting on Undo are left out of the rows and the count.
+    final materials = ref
+        .watch(dayMaterialLogsProvider((site.id, date)))
+        .value
+        ?.where((entry) => !hidden.contains(entry.log.id))
+        .toList();
     return Scaffold(
       floatingActionButton: FloatingActionButton(
         key: addButtonKey,
@@ -73,10 +90,17 @@ class DayPage extends ConsumerWidget {
                   for (final kind in EntryKind.values)
                     DaySection(
                       kind: kind,
-                      count: counts[kind] ?? 0,
-                      body: kind == EntryKind.labour
-                          ? LabourRows(siteId: site.id, date: date)
-                          : null,
+                      count: kind == EntryKind.materials && materials != null
+                          ? materials.length
+                          : counts[kind] ?? 0,
+                      body: switch (kind) {
+                        EntryKind.labour => LabourRows(siteId: site.id, date: date),
+                        EntryKind.materials when materials != null => MaterialRows(
+                            entries: materials,
+                            onOpen: (entry) => openMaterialLog(context, entry),
+                          ),
+                        _ => null,
+                      },
                     ),
                 ],
               ),

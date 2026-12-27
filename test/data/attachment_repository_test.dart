@@ -108,6 +108,27 @@ void main() {
     },
   );
 
+  test('removing one page deletes its file and row and keeps the others', () async {
+    await repository.add(note, 'n', [pdf.path, pdf.path]);
+    final pages = await repository.list(note, 'n');
+    await repository.remove(pages.first.id);
+    expect((await repository.list(note, 'n')).map((page) => page.id), [pages.last.id]);
+    expect(await pages.first.file.exists(), isFalse);
+    expect(await pages.last.file.exists(), isTrue);
+    expect(await db.query('work_notes'), hasLength(1));
+  });
+
+  test('a rejected page removal restores its file and row', () async {
+    await repository.add(note, 'n', [pdf.path]);
+    final page = (await repository.list(note, 'n')).single;
+    await db.execute(
+      "CREATE TRIGGER fail BEFORE DELETE ON attachments BEGIN SELECT RAISE(ABORT,'failed'); END",
+    );
+    await expectLater(repository.remove(page.id), throwsA(isA<DatabaseException>()));
+    expect((await repository.list(note, 'n')).single.id, page.id);
+    expect(await page.file.readAsString(), '%PDF-1.4');
+  });
+
   test('concurrent imports isolate owners with the same id', () async {
     await db.execute(
       "INSERT INTO contractor_bills (id, site_id, log_date, source, created_at, updated_at) VALUES ('n','s','2026-01-10','file',0,0)",

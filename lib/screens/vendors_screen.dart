@@ -26,7 +26,8 @@ class VendorsScreen extends StatelessWidget {
   }
 }
 
-/// Add a vendor ([vendor] null) or edit one: name and phone.
+/// Add a vendor ([vendor] null) or edit one: name and phone. Adding pops
+/// with the new [Vendor].
 class VendorEditScreen extends ConsumerStatefulWidget {
   const VendorEditScreen({super.key, this.vendor});
 
@@ -50,10 +51,14 @@ class _VendorEditScreenState extends ConsumerState<VendorEditScreen> {
   Future<void> _save(String name) async {
     final notifier = ref.read(vendorsProvider.notifier);
     final vendor = widget.vendor;
-    await (vendor == null
-        ? notifier.add(name: name, phone: _phone.text)
-        : notifier.edit(vendor.id, name: name, phone: _phone.text));
-    if (mounted) Navigator.pop(context);
+    // A new vendor goes back to the caller, so an entry can pick it.
+    Vendor? added;
+    if (vendor == null) {
+      added = await notifier.add(name: name, phone: _phone.text);
+    } else {
+      await notifier.edit(vendor.id, name: name, phone: _phone.text);
+    }
+    if (mounted) Navigator.pop(context, added);
   }
 
   @override

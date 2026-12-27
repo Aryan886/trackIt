@@ -342,4 +342,124 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unreadableAttachment => 'Couldn\'t open this attachment';
+
+  @override
+  String get materialGridTitle => 'Pick a material';
+
+  @override
+  String get newMaterial => 'New material';
+
+  @override
+  String get materialTypeReceived => 'Received';
+
+  @override
+  String get materialTypeUsed => 'Used';
+
+  @override
+  String get materialTypeReturned => 'Returned';
+
+  @override
+  String get quantityLabel => 'Quantity';
+
+  @override
+  String get quantityError => 'Enter a quantity above 0';
+
+  @override
+  String get unitLabel => 'Unit';
+
+  @override
+  String get specLabel => 'Size / grade (optional)';
+
+  @override
+  String get supplierLabel => 'Supplier';
+
+  @override
+  String get supplierNone => 'None';
+
+  @override
+  String get remarksLabel => 'Remarks (optional)';
+
+  @override
+  String get remarksHint => 'Vehicle number, notes';
+
+  @override
+  String get photosLabel => 'Photos';
+
+  @override
+  String get addPhoto => 'Add photo';
+
+  @override
+  String get photoCamera => 'Camera';
+
+  @override
+  String get photoGallery => 'Gallery';
+
+  @override
+  String get photoFiles => 'Files';
+
+  @override
+  String get removePhoto => 'Remove photo';
+
+  @override
+  String get cameraDenied =>
+      'Camera access is off. Turn it on in the phone\'s Settings.';
+
+  @override
+  String get photosFailed =>
+      'Entry saved, but the photos couldn\'t be added. Open the entry to add them again.';
+
+  @override
+  String get saveAndAddAnother => 'Save + add another';
+
+  @override
+  String materialSaved(String material) {
+    return '$material saved';
+  }
+
+  @override
+  String get editMaterialEntry => 'Edit material entry';
+
+  @override
+  String get dateLabel => 'Date';
+
+  @override
+  String get siteLabel => 'Site';
+
+  @override
+  String get materialLabel => 'Material';
+
+  @override
+  String get entryDeleted => 'Entry deleted';
+
+  @override
+  String get deleteFailed => 'Couldn\'t delete. Try again.';
+
+  @override
+  String materialRowTitle(String material, String quantity, String unit) {
+    return '$material · $quantity $unit';
+  }
+
+  @override
+  String photoCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count photos',
+      one: '1 photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dayTotal => 'Day total';
+
+  @override
+  String materialTotalLine(
+    String material,
+    String type,
+    String quantity,
+    String unit,
+  ) {
+    return '$material · $type · $quantity $unit';
+  }
 }

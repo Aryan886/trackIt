@@ -32,7 +32,8 @@ class MaterialsScreen extends StatelessWidget {
 }
 
 /// Add a material ([material] null) or edit one: name, units with the
-/// default picked, and size / grade chips.
+/// default picked, and size / grade chips. Adding pops with the new
+/// [BuildingMaterial].
 class MaterialEditScreen extends ConsumerStatefulWidget {
   const MaterialEditScreen({super.key, this.material});
 
@@ -75,15 +76,19 @@ class _MaterialEditScreenState extends ConsumerState<MaterialEditScreen> {
     final units = tidyChips([..._units, _unitInput.text]);
     final specs = tidyChips([..._specs, _sizeInput.text]);
     final defaultUnit = _defaultUnit ?? units.firstOrNull ?? '';
+    // A new material goes back to the caller, so an entry can log it.
+    BuildingMaterial? added;
     try {
-      await (material == null
-          ? notifier.add(name: name, defaultUnit: defaultUnit, units: units, specs: specs)
-          : notifier.edit(material.id, name: name, defaultUnit: defaultUnit, units: units, specs: specs));
+      if (material == null) {
+        added = await notifier.add(name: name, defaultUnit: defaultUnit, units: units, specs: specs);
+      } else {
+        await notifier.edit(material.id, name: name, defaultUnit: defaultUnit, units: units, specs: specs);
+      }
     } on NoUnitsException {
       setState(() => _showUnitsError = true);
       return;
     }
-    if (mounted) Navigator.pop(context);
+    if (mounted) Navigator.pop(context, added);
   }
 
   @override

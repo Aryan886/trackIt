@@ -4,11 +4,13 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/local_date.dart';
 import '../services/attachment_storage.dart';
+import '../services/pickers.dart';
 import 'attachment_repository.dart';
 import 'contractors_repository.dart';
 import 'day_repository.dart';
 import 'labour_repository.dart';
 import 'last_used.dart';
+import 'material_logs_repository.dart';
 import 'materials_repository.dart';
 import 'sites_repository.dart';
 import 'trades_repository.dart';
@@ -65,6 +67,13 @@ final contractorsRepositoryProvider = Provider<ContractorsRepository>(
 final labourRepositoryProvider = Provider<LabourRepository>(
   (ref) => LabourRepository(ref.watch(databaseProvider)),
 );
+
+final materialLogsRepositoryProvider = Provider<MaterialLogsRepository>(
+  (ref) => MaterialLogsRepository(ref.watch(databaseProvider)),
+);
+
+/// Where entry photos come from. Tests override it with fakes.
+final photoPickersProvider = Provider<PhotoPickers>((ref) => const PhotoPickers());
 
 final dayRepositoryProvider = Provider<DayRepository>(
   (ref) => DayRepository(ref.watch(databaseProvider)),
