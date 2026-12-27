@@ -11,19 +11,13 @@ import '../models/building_material.dart';
 import '../models/entry_enums.dart';
 import '../models/local_date.dart';
 import '../models/material_log.dart';
-import '../services/pickers.dart';
-import '../models/pick_list_item.dart';
-import '../models/site.dart';
-import '../models/vendor.dart';
 import '../theme/app_theme.dart';
 import '../utils/quantity.dart';
 import '../widgets/entry_form_parts.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/material_type.dart';
 import '../widgets/vendor_chips.dart';
-import 'attachment_viewer_screen.dart';
 import '../widgets/photo_strip.dart';
-import 'vendors_screen.dart';
 
 /// How an entry sheet or edit screen closed.
 enum MaterialEntryResult { saved, savedAddAnother, deleted }
@@ -109,37 +103,6 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
       _material = material;
       if (!material.units.contains(_unit)) _unit = material.defaultUnit;
     });
-  }
-
-  Future<void> _addPhotos() async {
-    final l10n = AppLocalizations.of(context);
-    final pickers = ref.read(photoPickersProvider);
-    final picker = await showModalBottomSheet<FilesPicker>(
-      context: context,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (icon, label, pick) in [
-              (Icons.photo_camera_outlined, l10n.photoCamera, pickers.camera),
-              (Icons.photo_library_outlined, l10n.photoGallery, pickers.gallery),
-              (Icons.folder_outlined, l10n.photoFiles, pickers.files),
-            ])
-              ListTile(leading: Icon(icon), title: Text(label), onTap: () => Navigator.pop(context, pick)),
-          ],
-        ),
-      ),
-    );
-    if (picker == null) return;
-    try {
-      final paths = await picker();
-      if (mounted) setState(() => _picked.addAll(paths));
-    } on CameraAccessDeniedException {
-      _snack(l10n.cameraDenied);
-    }
-  Future<void> _newVendor() async {
-    final vendor = await Navigator.push<Vendor>(context, MaterialPageRoute(builder: (_) => const VendorEditScreen()));
-    if (vendor != null && mounted) setState(() => _vendorId = vendor.id);
   }
 
   Future<void> _pickDate() async {
