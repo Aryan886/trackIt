@@ -82,7 +82,10 @@ Run on the developer's Android phone (no Android 9 check needed), installed with
 - [ ] (From Milestone 5) camera, gallery, file picker and WhatsApp share-in work.
 - [ ] Share multiple WhatsApp images with TrackIt closed and again with it open. Check the site, date, page order and separate bills. Delete one and check the other still opens.
 - [ ] Share before creating a site. Add a site and confirm the bill still needs Save. Try a PDF and check its first-page preview.
-- [ ] (From Milestone 7) a large PDF export completes without running out of memory; low-storage warning shows.
+- [ ] Export a filtered site and date range. Open both files and check totals, pending rates, ₹ grouping and excluded kinds.
+- [ ] Include a multi-page bill PDF, a bill photo and work photos. Check captions, page order, each switch independently and a large export without running out of memory.
+- [ ] Check the low-storage warning, cancellation, a missing attachment and the warning above 50 MB.
+- [ ] Share each format to a WhatsApp or email draft without sending. Save to Downloads, reopen and check the filename and contents.
 
 ## Current gaps
 

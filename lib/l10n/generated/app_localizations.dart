@@ -1383,6 +1383,150 @@ abstract class AppLocalizations {
   /// **'{amount} paid'**
   String summaryPaid(String amount);
 
+  /// Export report: Export report
+  ///
+  /// In en, this message translates to:
+  /// **'Export report'**
+  String get exportTitle;
+
+  /// Export report: PDF
+  ///
+  /// In en, this message translates to:
+  /// **'PDF'**
+  String get exportPdf;
+
+  /// Export report: Excel
+  ///
+  /// In en, this message translates to:
+  /// **'Excel'**
+  String get exportExcel;
+
+  /// Export report: Include bill images
+  ///
+  /// In en, this message translates to:
+  /// **'Include bill images'**
+  String get exportBills;
+
+  /// Export report: Include work photos
+  ///
+  /// In en, this message translates to:
+  /// **'Include work photos'**
+  String get exportWork;
+
+  /// Export report: Generate report
+  ///
+  /// In en, this message translates to:
+  /// **'Generate report'**
+  String get exportGenerate;
+
+  /// Export report: Report ready
+  ///
+  /// In en, this message translates to:
+  /// **'Report ready'**
+  String get exportReady;
+
+  /// Export report: Share
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get exportShare;
+
+  /// Export report: Save to device
+  ///
+  /// In en, this message translates to:
+  /// **'Save to device'**
+  String get exportSave;
+
+  /// Export report: Report saved
+  ///
+  /// In en, this message translates to:
+  /// **'Report saved'**
+  String get exportSaved;
+
+  /// Export report: Couldn’t generate the report. Check free space and try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t generate the report. Check free space and try again.'**
+  String get exportFailed;
+
+  /// Export report: Couldn’t share the report. Try saving it to your device.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t share the report. Try saving it to your device.'**
+  String get exportShareFailed;
+
+  /// Export report: Over 50 MB. Some apps may refuse this file. Try a shorter date range or save it to your device.
+  ///
+  /// In en, this message translates to:
+  /// **'Over 50 MB. Some apps may refuse this file. Try a shorter date range or save it to your device.'**
+  String get exportLarge;
+
+  /// Export report: Missing attachments skipped: {count}
+  ///
+  /// In en, this message translates to:
+  /// **'Missing attachments skipped: {count}'**
+  String exportMissing(int count);
+
+  /// Export report: Storage is low
+  ///
+  /// In en, this message translates to:
+  /// **'Storage is low'**
+  String get exportLow;
+
+  /// Export report: This report may need {needed} of free space. Only {free} is available.
+  ///
+  /// In en, this message translates to:
+  /// **'This report may need {needed} of free space. Only {free} is available.'**
+  String exportSpace(String needed, String free);
+
+  /// Export report: Generate anyway
+  ///
+  /// In en, this message translates to:
+  /// **'Generate anyway'**
+  String get exportContinue;
+
+  /// Export report: Generated on
+  ///
+  /// In en, this message translates to:
+  /// **'Generated on'**
+  String get exportGenerated;
+
+  /// Export report: Attachments
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments'**
+  String get exportFiles;
+
+  /// Export report: Worker-days
+  ///
+  /// In en, this message translates to:
+  /// **'Worker-days'**
+  String get exportWorkers;
+
+  /// Export report: GST
+  ///
+  /// In en, this message translates to:
+  /// **'GST'**
+  String get exportGst;
+
+  /// Export report: Excluded
+  ///
+  /// In en, this message translates to:
+  /// **'Excluded'**
+  String get exportExcluded;
+
+  /// Export report: Included
+  ///
+  /// In en, this message translates to:
+  /// **'Included'**
+  String get exportIncluded;
+
+  /// Export report: Excel lists bill filenames without embedding images.
+  ///
+  /// In en, this message translates to:
+  /// **'Excel lists bill filenames without embedding images.'**
+  String get exportNoImages;
+
   /// Overview message when no entry matches the filters.
   ///
   /// In en, this message translates to:

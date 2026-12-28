@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/models/local_date.dart';
 import 'package:trackit/screens/bill_screen.dart';
 import 'package:trackit/screens/home_shell.dart';
+import 'package:trackit/services/export_service.dart';
 import 'package:trackit/screens/labour_sheet.dart';
 import 'package:trackit/screens/material_log_screen.dart';
 import 'package:trackit/screens/overview_screen.dart';
@@ -107,7 +110,69 @@ void expectTotal(WidgetTester tester, String name, String figure) {
   expect(tester.getCenter(figureFinder).dx, greaterThan(tester.getCenter(nameFinder).dx));
 }
 
+class _TestExports implements ExportService {
+  final result = ExportResult(File('SiteLog_test.pdf'), 51000000, 2);
+  ExportResult? saved;
+  ExportResult? shared;
+
+  @override
+  Future<ExportResult?> generate(ExportPlan plan, Future<bool> Function(int, int) confirm) async {
+    return await confirm(40000, 10000) ? result : null;
+  }
+
+  @override
+  Future<bool> save(ExportResult report) async {
+    saved = report;
+    return true;
+  }
+
+  @override
+  Future<void> share(ExportResult report) async {
+    shared = report;
+  }
+}
+
 void main() {
+  testWidgets('Result shows missing files and large report warning alongside both actions', (tester) async {
+    tallScreen(tester);
+    final exports = _TestExports();
+    final app = await pumpApp(tester, seed: monthOfEntries, exports: exports);
+    await tester.tap(navTab(app.l10n.navOverview));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(app.l10n.exportTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(app.l10n.exportGenerate));
+    await tester.pumpAndSettle();
+    expect(find.text(app.l10n.exportLow), findsOneWidget);
+    await tester.tap(find.text(app.l10n.exportContinue));
+    await tester.pumpAndSettle();
+    expect(find.text(app.l10n.exportLarge), findsOneWidget);
+    expect(find.text(app.l10n.exportMissing(2)), findsOneWidget);
+    await tester.tap(find.text(app.l10n.exportShare));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(app.l10n.exportSave));
+    await tester.pumpAndSettle();
+    expect(exports.shared, same(exports.result));
+    expect(exports.saved, same(exports.result));
+    expect(find.text(app.l10n.exportSaved), findsOneWidget);
+  });
+
+  testWidgets('Export keeps the selected site and kind and starts without images', (tester) async {
+    final app = await openOverview(tester);
+    await pickFilter(tester, OverviewScreen.siteFilterKey, 'Baner');
+    await pickFilter(tester, OverviewScreen.kindFilterKey, app.l10n.kindBills);
+    await tester.tap(find.byTooltip(app.l10n.exportTitle));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Baner'), findsOneWidget);
+    expect(find.textContaining(app.l10n.kindBills), findsOneWidget);
+    final switches = tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)).toList();
+    expect(switches.map((tile) => tile.value), [false, false]);
+    expect(switches.last.onChanged, isNull);
+    await tester.tap(find.text(app.l10n.exportExcel));
+    await tester.pumpAndSettle();
+    expect(tester.widgetList<SwitchListTile>(find.byType(SwitchListTile)).every((tile) => tile.onChanged == null), isTrue);
+  });
+
   setUpAll(sqfliteFfiInit);
 
   testWidgets('opens on this month, all sites and all kinds, newest date first, sites in order', (tester) async {
