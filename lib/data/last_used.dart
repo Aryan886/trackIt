@@ -9,6 +9,18 @@ class LastUsed {
   final SharedPreferences _prefs;
 
   static const _siteKey = 'last_site_id';
+  static const _backupKey = 'last_backup';
+
+  DateTime? get lastBackup {
+    final time = _prefs.getInt(_backupKey);
+    return time == null ? null : DateTime.fromMillisecondsSinceEpoch(time);
+  }
+
+  Future<void> setLastBackup(DateTime date) async {
+    if (!await _prefs.setInt(_backupKey, date.millisecondsSinceEpoch)) {
+      throw StateError('Could not save last backup date');
+    }
+  }
   static const _materialTypeKey = 'last_material_type';
   static const _paymentModeKey = 'last_payment_mode';
   static const _gstIncludedKey = 'last_gst_included';

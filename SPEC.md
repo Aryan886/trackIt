@@ -166,6 +166,7 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 
 - Everything is on the phone, so it works with no network. Sharing an export needs network only for WhatsApp to send it.
 - **A lost or broken phone loses everything.** v1 has a manual backup (one ZIP of the database and files, shared to WhatsApp or Drive) and a restore. Manage shows the date of the last backup; there is no automatic reminder.
+- Manage records the date on this phone when Android reports a share target was chosen. This cannot verify delivery. Restore requires confirmation and a matching trial schema version.
 - Photos are compressed as in BillBox (long edge 1600 px, JPEG ~75).
 - **Low storage.** Before an export or backup the app estimates the output size and warns if free space is under twice that. Manage shows how much space TrackIt's files use.
 - **Old Android.** minSdk 28 (Android 9). Export builds the PDF one image at a time so a large report does not run an old phone out of memory.

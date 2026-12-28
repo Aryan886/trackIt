@@ -14,6 +14,7 @@ import 'package:trackit/models/local_date.dart';
 import 'package:trackit/widgets/day_section.dart';
 import 'package:trackit/services/pickers.dart';
 import 'package:trackit/services/export_service.dart';
+import 'package:trackit/services/backup_service.dart';
 
 import 'fake_attachments.dart';
 
@@ -57,6 +58,7 @@ class TestClock {
 Future<AppHarness> pumpApp(
   WidgetTester tester, {
   ExportService? exports,
+  BackupService? backups,
   Stream<List<SharedFile>> shares = const Stream.empty(),
   Map<String, Object> prefsValues = const {},
   Future<void> Function(Database db)? seed,
@@ -75,6 +77,7 @@ Future<AppHarness> pumpApp(
   await tester.pumpWidget(ProviderScope(
     overrides: [
       if (exports != null) exportServiceProvider.overrideWithValue(exports),
+      backupServiceProvider.overrideWithValue(backups ?? _EmptyBackups()),
       sharedFilesProvider.overrideWithValue(shares),
       databaseProvider.overrideWithValue(db),
       lastUsedProvider.overrideWithValue(LastUsed(prefs)),
@@ -97,3 +100,8 @@ Future<AppHarness> pumpApp(
 /// The bottom-nav tab labelled [label].
 Finder navTab(String label) =>
     find.descendant(of: find.byType(NavigationBar), matching: find.text(label));
+
+class _EmptyBackups extends Fake implements BackupService {
+  @override
+  Future<int> storageBytes() async => 0;
+}
