@@ -13,6 +13,7 @@ import 'package:trackit/models/entry_kind.dart';
 import 'package:trackit/models/local_date.dart';
 import 'package:trackit/widgets/day_section.dart';
 import 'package:trackit/services/pickers.dart';
+import 'package:trackit/services/export_service.dart';
 
 import 'fake_attachments.dart';
 
@@ -55,6 +56,7 @@ class TestClock {
 /// `pumpAndSettle` sees their results.
 Future<AppHarness> pumpApp(
   WidgetTester tester, {
+  ExportService? exports,
   Stream<List<SharedFile>> shares = const Stream.empty(),
   Map<String, Object> prefsValues = const {},
   Future<void> Function(Database db)? seed,
@@ -72,6 +74,7 @@ Future<AppHarness> pumpApp(
 
   await tester.pumpWidget(ProviderScope(
     overrides: [
+      if (exports != null) exportServiceProvider.overrideWithValue(exports),
       sharedFilesProvider.overrideWithValue(shares),
       databaseProvider.overrideWithValue(db),
       lastUsedProvider.overrideWithValue(LastUsed(prefs)),

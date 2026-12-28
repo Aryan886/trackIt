@@ -27,6 +27,7 @@ import '../widgets/payment_rows.dart';
 import '../widgets/quotation_rows.dart';
 import '../widgets/work_note_row.dart';
 import 'bill_screen.dart';
+import 'export_screen.dart';
 import 'labour_sheet.dart';
 import 'material_log_screen.dart';
 import 'payment_screen.dart';
@@ -50,12 +51,27 @@ class OverviewScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final failed = ref.watch(overviewProvider.select((days) => days.hasError));
+    final state = ref.watch(overviewProvider);
+    final failed = state.hasError;
     final days = ref.watch(visibleOverviewProvider);
     final totals = ref.watch(overviewTotalsProvider);
-    final oneSite = ref.watch(overviewFilterProvider.select((filter) => filter.siteId != null));
+    final filter = ref.watch(overviewFilterProvider);
+    final oneSite = filter.siteId != null;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.overviewTitle)),
+      appBar: AppBar(
+        title: Text(l10n.overviewTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.ios_share),
+            tooltip: l10n.exportTitle,
+            onPressed: failed || state.isLoading || days == null || days.isEmpty
+                ? null
+                : () => Navigator.push<void>(context, MaterialPageRoute(
+                    builder: (_) => ExportScreen(filter: filter, days: days),
+                  )),
+          ),
+        ],
+      ),
       body: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

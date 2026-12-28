@@ -419,6 +419,7 @@ v1 exports one PDF report or one Excel file from whatever the Overview is showin
 | File name | `SiteLog_<Site>_2026-12-01_to_2026-12-26.pdf` | Same name, `.xlsx` |
 
 - **Totals add only like units and like types**: 12 brass received and 300 cu ft received of dust stay as two lines, and received is never netted against used.
+- **Bill pages**: Include bill images renders every page of each attached PDF in order, alongside the bill photos.
 - **Big reports**: images are compressed again to about 1200 px for the PDF and drawn one at a time. The result screen shows the size and warns above 50 MB; the free-space check runs first.
 - **Missing file**: an attachment whose file is gone is skipped and the result screen says how many, as BillBox does.
 - **Excel with images** as a ZIP (xlsx + image folder) is a later option.

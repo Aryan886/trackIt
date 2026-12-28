@@ -13,8 +13,8 @@ const maxLongEdge = 1600;
 /// Sides are rounded down (but kept at least 1px): the plugin derives its
 /// scale from the short side, so rounding it up would push the long edge
 /// a few pixels past [maxLongEdge].
-({int width, int height}) resizeTarget(int width, int height) {
-  final scale = min(1.0, maxLongEdge / max(width, height));
+({int width, int height}) resizeTarget(int width, int height, {int limit = maxLongEdge}) {
+  final scale = min(1.0, limit / max(width, height));
   int scaled(int side) => max(1, (side * scale).floor());
   return (width: scaled(width), height: scaled(height));
 }
@@ -22,9 +22,9 @@ const maxLongEdge = 1600;
 /// Re-encodes the image at [sourcePath] (JPEG, PNG, HEIC...) as a JPEG,
 /// quality 75, long edge at most [maxLongEdge]. EXIF (including GPS) is dropped
 /// and the photo is rotated upright.
-Future<Uint8List> compressImageToJpeg(String sourcePath) async {
+Future<Uint8List> compressImageToJpeg(String sourcePath, {int limit = maxLongEdge}) async {
   final (:width, :height) = await _imageSize(sourcePath);
-  final target = resizeTarget(width, height);
+  final target = resizeTarget(width, height, limit: limit);
 
   // The plugin shrinks by min(width / minWidth, height / minHeight) and never
   // enlarges. Passing the target's short side for both makes that ratio

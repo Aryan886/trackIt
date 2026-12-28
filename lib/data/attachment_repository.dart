@@ -112,18 +112,35 @@ class AttachmentRepository {
   }
 
   Future<List<Attachment>> list(AttachmentOwner owner, String id) async {
-    final rows = await db.query(
-      'attachments',
-      where: _filter,
-      whereArgs: [owner.type, id],
-      orderBy: 'page_order',
-    );
-    final pages = <Attachment>[];
+    final groups = await listMany(owner, [id]);
+    return groups[id] ?? [];
+  }
+
+  Future<Map<String, List<Attachment>>> listMany(AttachmentOwner owner, List<String> ids) async {
+    final groups = <String, List<Attachment>>{};
+    // Stay below older Android SQLite bind limits. Release the read
+    // transaction before checking files on disk.
+    if (ids.isEmpty) return groups;
+    final rows = await db.transaction((transaction) async {
+      final results = <Map<String, Object?>>[];
+      for (var start = 0; start < ids.length; start += 500) {
+        final batch = ids.skip(start).take(500).toList();
+        final placeholders = List.filled(batch.length, '?').join(',');
+        results.addAll(await transaction.query(
+          'attachments',
+          where: 'owner_type = ? AND owner_id IN ($placeholders)',
+          whereArgs: [owner.type, ...batch],
+          orderBy: 'owner_id, page_order',
+        ));
+      }
+      return results;
+    }, exclusive: false);
     for (final row in rows) {
       final path = row['file_path'] as String;
       final file = storage.resolve(path);
       if (!await file.exists()) continue;
-      pages.add(
+      final id = row['owner_id'] as String;
+      groups.putIfAbsent(id, () => []).add(
         Attachment(
           id: row['id'] as String,
           filePath: path,
@@ -136,7 +153,7 @@ class AttachmentRepository {
         ),
       );
     }
-    return pages;
+    return groups;
   }
 
   // Only scan staged files on startup. The primary key lookup tells us

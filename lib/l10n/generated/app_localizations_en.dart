@@ -797,5 +797,85 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get exportTitle => 'Export report';
+
+  @override
+  String get exportPdf => 'PDF';
+
+  @override
+  String get exportExcel => 'Excel';
+
+  @override
+  String get exportBills => 'Include bill images';
+
+  @override
+  String get exportWork => 'Include work photos';
+
+  @override
+  String get exportGenerate => 'Generate report';
+
+  @override
+  String get exportReady => 'Report ready';
+
+  @override
+  String get exportShare => 'Share';
+
+  @override
+  String get exportSave => 'Save to device';
+
+  @override
+  String get exportSaved => 'Report saved';
+
+  @override
+  String get exportFailed =>
+      'Couldn’t generate the report. Check free space and try again.';
+
+  @override
+  String get exportShareFailed =>
+      'Couldn’t share the report. Try saving it to your device.';
+
+  @override
+  String get exportLarge =>
+      'Over 50 MB. Some apps may refuse this file. Try a shorter date range or save it to your device.';
+
+  @override
+  String exportMissing(int count) {
+    return 'Missing attachments skipped: $count';
+  }
+
+  @override
+  String get exportLow => 'Storage is low';
+
+  @override
+  String exportSpace(String needed, String free) {
+    return 'This report may need $needed of free space. Only $free is available.';
+  }
+
+  @override
+  String get exportContinue => 'Generate anyway';
+
+  @override
+  String get exportGenerated => 'Generated on';
+
+  @override
+  String get exportFiles => 'Attachments';
+
+  @override
+  String get exportWorkers => 'Worker-days';
+
+  @override
+  String get exportGst => 'GST';
+
+  @override
+  String get exportExcluded => 'Excluded';
+
+  @override
+  String get exportIncluded => 'Included';
+
+  @override
+  String get exportNoImages =>
+      'Excel lists bill filenames without embedding images.';
+
+  @override
   String get overviewEmpty => 'Nothing logged for these filters.';
 }

@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../models/local_date.dart';
 import '../services/attachment_storage.dart';
+import '../services/export_service.dart';
 import '../services/pickers.dart';
 import 'attachment_repository.dart';
 import 'bills_repository.dart';
@@ -102,6 +103,7 @@ final paymentsRepositoryProvider = Provider<PaymentsRepository>(
 
 /// Where entry photos come from. Tests override it with fakes.
 final photoPickersProvider = Provider<PhotoPickers>((ref) => const PhotoPickers());
+final exportServiceProvider = Provider<ExportService>((ref) => ExportService());
 
 final dayRepositoryProvider = Provider<DayRepository>(
   (ref) => DayRepository(ref.watch(databaseProvider)),
