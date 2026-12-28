@@ -76,11 +76,47 @@ class _BackupSectionState extends ConsumerState<_BackupSection> {
         false;
   }
 
-  Future<void> _run({required bool restore}) async {
-    if (busy) return;
-    busy = true;
+  Future<void> _backup() async {
+    final labels = AppLocalizations.of(context);
+    final shared = await ref
+        .read(backupServiceProvider)
+        .backup(
+          (needed, free) => _confirm(
+            labels.exportLow,
+            labels.backupSpace(formatFileSize(needed), formatFileSize(free)),
+            labels.exportContinue,
+          ),
+        );
+    if (shared && mounted) await ref.read(lastUsedProvider).setLastBackup(ref.read(clockProvider)());
+  }
+
+  Future<void> _restore() async {
     final labels = AppLocalizations.of(context);
     final service = ref.read(backupServiceProvider);
+    final zip = await service.pickBackup();
+    if (zip == null) return;
+    try {
+      if (!await _confirm(labels.restore, labels.restoreWarning, labels.replaceAll)) return;
+      await service.restore(zip);
+    } finally {
+      await service.releasePick(zip);
+    }
+    if (!mounted) return;
+    ref.invalidate(sitesProvider);
+    ref.invalidate(materialsProvider);
+    ref.invalidate(tradesProvider);
+    ref.invalidate(contractorsProvider);
+    ref.invalidate(vendorsProvider);
+    ref.invalidate(overviewChoiceProvider);
+    ref.invalidate(labourCountsProvider);
+    refreshEntries(ref.invalidate);
+    PaintingBinding.instance.imageCache.clear();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(labels.restoreDone)));
+  }
+
+  Future<void> _withProgress(Future<void> Function() action, String failure) async {
+    if (busy) return;
+    busy = true;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final progress = DialogRoute<void>(
@@ -91,35 +127,11 @@ class _BackupSectionState extends ConsumerState<_BackupSection> {
     navigator.push(progress);
     try {
       await ref.read(attachmentRepositoryProvider.future);
-      if (restore) {
-        final zip = await service.pickBackup();
-        if (zip == null || !await _confirm(labels.restore, labels.restoreWarning, labels.replaceAll)) return;
-        await service.restore(zip);
-        if (!mounted) return;
-        ref.invalidate(sitesProvider);
-        ref.invalidate(materialsProvider);
-        ref.invalidate(tradesProvider);
-        ref.invalidate(contractorsProvider);
-        ref.invalidate(vendorsProvider);
-        ref.invalidate(overviewChoiceProvider);
-        ref.invalidate(labourCountsProvider);
-        refreshEntries(ref.invalidate);
-        PaintingBinding.instance.imageCache.clear();
-        messenger.showSnackBar(SnackBar(content: Text(labels.restoreDone)));
-      } else {
-        final shared = await service.backup(
-          (needed, free) => _confirm(
-            labels.exportLow,
-            labels.backupSpace(formatFileSize(needed), formatFileSize(free)),
-            labels.exportContinue,
-          ),
-        );
-        if (shared && mounted) await ref.read(lastUsedProvider).setLastBackup(ref.read(clockProvider)());
-      }
+      if (mounted) await action();
     } catch (error, stack) {
       debugPrint('Backup or restore failed: $error\n$stack');
       if (mounted) {
-        messenger.showSnackBar(SnackBar(content: Text(restore ? labels.restoreFailed : labels.backupFailed)));
+        messenger.showSnackBar(SnackBar(content: Text(failure)));
       }
     } finally {
       if (progress.isActive) navigator.removeRoute(progress);
@@ -141,15 +153,13 @@ class _BackupSectionState extends ConsumerState<_BackupSection> {
       children: [
         ListTile(
           title: Text(labels.storageUsed),
-          trailing: Text(
-            storage.when(
-              data: formatFileSize,
-              loading: () => '…',
-              error: (error, _) {
-                debugPrint('Could not read storage: $error');
-                return labels.storageUnknown;
-              },
-            ),
+          trailing: storage.when(
+            data: (bytes) => Text(formatFileSize(bytes)),
+            loading: () => const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2)),
+            error: (error, _) {
+              debugPrint('Could not read storage: $error');
+              return Text(labels.storageUnknown);
+            },
           ),
         ),
         ListTile(
@@ -159,12 +169,12 @@ class _BackupSectionState extends ConsumerState<_BackupSection> {
         ListTile(
           leading: const Icon(Icons.backup_outlined),
           title: Text(labels.backup),
-          onTap: pending ? null : () => _run(restore: false),
+          onTap: pending ? null : () => _withProgress(_backup, labels.backupFailed),
         ),
         ListTile(
           leading: const Icon(Icons.restore),
           title: Text(labels.restore),
-          onTap: pending ? null : () => _run(restore: true),
+          onTap: pending ? null : () => _withProgress(_restore, labels.restoreFailed),
         ),
       ],
     );

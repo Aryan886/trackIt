@@ -62,6 +62,15 @@ class BackupService {
     return File(path);
   }
 
+  Future<void> releasePick(File zip) async {
+    if (!p.isWithin(p.join(cache.path, 'file_picker'), zip.path)) return;
+    try {
+      if (await zip.exists()) await zip.delete();
+    } on FileSystemException catch (error) {
+      debugPrint('Could not remove cached backup: $error');
+    }
+  }
+
   Future<File?> create(Future<bool> Function(int, int) confirm) async {
     final needed = 2 * await storageBytes();
     final available = await freeBytes(cache.path);
@@ -77,6 +86,7 @@ class BackupService {
         if (await wal.exists() && await wal.length() > 0) {
           throw StateError('The database changed during backup');
         }
+        await _checkAttachments(transaction, root);
         await _writeZip(zip, File(db.path), _files);
       });
       return zip;
@@ -149,7 +159,24 @@ class BackupService {
     if (expected.length != actual.length || expected.any((row) => definitions[row['name']] != row['sql'])) {
       throw const FormatException('Unexpected backup tables');
     }
+    await _checkAttachments(source, _stage);
     return [for (final row in expected) row['name'] as String];
+  }
+
+  Future<void> _checkAttachments(DatabaseExecutor source, Directory directory) async {
+    final storage = AttachmentStorage(directory);
+    final cursor = await source.queryCursor('attachments', columns: ['file_path', 'size_bytes'], bufferSize: 200);
+    try {
+      while (await cursor.moveNext()) {
+        final row = cursor.current;
+        final file = storage.resolve(row['file_path'] as String);
+        if (!await file.exists() || await file.length() != row['size_bytes']) {
+          throw FormatException('Missing or incomplete attachment', file.path);
+        }
+      }
+    } finally {
+      await cursor.close();
+    }
   }
 
   Future<void> _copyRows(Database source, Transaction transaction, String table) async {
@@ -157,14 +184,7 @@ class BackupService {
     try {
       var batch = transaction.batch();
       while (await cursor.moveNext()) {
-        final row = cursor.current;
-        if (table == 'attachments') {
-          final file = AttachmentStorage(_stage).resolve(row['file_path'] as String);
-          if (!await file.exists() || await file.length() != row['size_bytes']) {
-            throw const FormatException('Missing or incomplete attachment');
-          }
-        }
-        batch.insert(table, row);
+        batch.insert(table, cursor.current);
         if (batch.length == 200) {
           await batch.commit(noResult: true);
           batch = transaction.batch();

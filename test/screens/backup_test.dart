@@ -2,12 +2,14 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:trackit/services/backup_service.dart';
+import 'package:trackit/utils/file_size.dart';
 
 import '../helpers/app_harness.dart';
 
 class _Backups extends Fake implements BackupService {
   bool shared = false;
   bool restored = false;
+  int released = 0;
 
   @override
   Future<int> storageBytes() async => 4200000;
@@ -17,6 +19,9 @@ class _Backups extends Fake implements BackupService {
 
   @override
   Future<File?> pickBackup() async => File('test.zip');
+
+  @override
+  Future<void> releasePick(File zip) async => released++;
 
   @override
   Future<void> restore(File zip) async => restored = true;
@@ -38,7 +43,7 @@ void main() {
     final app = await pumpApp(tester, backups: backups);
     final labels = app.l10n;
     await tap(tester, navTab(labels.navManage));
-    expect(find.text('4.2 MB'), findsOneWidget);
+    expect(find.text(formatFileSize(4200000)), findsOneWidget);
     await tap(tester, find.text(labels.backup));
     expect(find.text(labels.exportLow), findsOneWidget);
     await tap(tester, find.text(labels.exportContinue));
@@ -57,9 +62,11 @@ void main() {
     await tap(tester, find.text(labels.restore));
     await tap(tester, find.text(labels.cancel));
     expect(backups.restored, isFalse);
+    expect(backups.released, 1);
     await tap(tester, find.text(labels.restore));
     await tap(tester, find.text(labels.replaceAll));
     expect(backups.restored, isTrue);
+    expect(backups.released, 2);
     expect(find.text(labels.restoreDone), findsOneWidget);
   });
 }

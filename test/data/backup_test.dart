@@ -35,7 +35,8 @@ void main() {
     const path = 'files/2026-12/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.jpg';
     final photo = File(p.join(root.path, path));
     await photo.create(recursive: true);
-    await photo.writeAsString('photo');
+    final content = 'photo' * 60000;
+    await photo.writeAsString(content);
     await db.insert('attachments', {
       'id': 'photo',
       'owner_type': 'work_note',
@@ -43,7 +44,7 @@ void main() {
       'page_order': 0,
       'file_path': path,
       'file_type': 'jpg',
-      'size_bytes': 5,
+      'size_bytes': content.length,
       'added_at': 0,
     });
     final zip = await service.create((_, _) async => fail('unexpected warning'));
@@ -55,11 +56,37 @@ void main() {
       await BackupService(fresh, install, install, databaseFactoryFfi).restore(zip!);
       expect((await fresh.query('sites')).single['name'], 'North');
       expect((await fresh.query('attachments')).single['file_path'], path);
-      expect(await File(p.join(install.path, path)).readAsString(), 'photo');
+      expect(await File(p.join(install.path, path)).readAsString(), content);
       expect(old.existsSync(), isFalse);
     } finally {
       await fresh.close();
     }
+  });
+
+  test('missing files prevent sharing an unrestorable backup', () async {
+    await db.insert('attachments', {
+      'id': 'missing',
+      'owner_type': 'work_note',
+      'owner_id': 'work',
+      'page_order': 0,
+      'file_path': 'files/2026-12/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.jpg',
+      'file_type': 'jpg',
+      'size_bytes': 12,
+      'added_at': 0,
+    });
+    await expectLater(service.create((_, _) async => true), throwsFormatException);
+    final truncated = File(p.join(root.path, 'files', '2026-12', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.jpg'));
+    await truncated.create(recursive: true);
+    await expectLater(service.create((_, _) async => true), throwsFormatException);
+  });
+
+  test('release only removes the picker cache copy', () async {
+    final original = await File(p.join(root.path, 'backup.zip')).create();
+    final picked = await File(p.join(root.path, 'file_picker', 'copy.zip')).create(recursive: true);
+    await service.releasePick(original);
+    await service.releasePick(picked);
+    expect(original.existsSync(), isTrue);
+    expect(picked.existsSync(), isFalse);
   });
 
   test('an incompatible backup leaves current records and files intact', () async {
