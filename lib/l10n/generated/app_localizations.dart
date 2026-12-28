@@ -1527,6 +1527,78 @@ abstract class AppLocalizations {
   /// **'Excel lists bill filenames without embedding images.'**
   String get exportNoImages;
 
+  /// Manage backup and restore: storageUsed
+  ///
+  /// In en, this message translates to:
+  /// **'Storage used'**
+  String get storageUsed;
+
+  /// Manage backup and restore: lastBackup
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup'**
+  String get lastBackup;
+
+  /// Manage backup and restore: backupNever
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get backupNever;
+
+  /// Manage backup and restore: backup
+  ///
+  /// In en, this message translates to:
+  /// **'Back up'**
+  String get backup;
+
+  /// Manage backup and restore: restore
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get restore;
+
+  /// Manage backup and restore: replaceAll
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all data'**
+  String get replaceAll;
+
+  /// Manage backup and restore: restoreWarning
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from this backup? This will permanently replace all sites, entries, photos and PDFs on this phone.'**
+  String get restoreWarning;
+
+  /// Manage backup and restore: backupFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t back up. Check free space and try again.'**
+  String get backupFailed;
+
+  /// Manage backup and restore: restoreFailed
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t restore. Check the TrackIt ZIP, app version and free space.'**
+  String get restoreFailed;
+
+  /// Manage backup and restore: restoreDone
+  ///
+  /// In en, this message translates to:
+  /// **'Backup restored'**
+  String get restoreDone;
+
+  /// Manage backup and restore: storageUnknown
+  ///
+  /// In en, this message translates to:
+  /// **'Unavailable'**
+  String get storageUnknown;
+
+  /// Manage backup and restore: backupSpace
+  ///
+  /// In en, this message translates to:
+  /// **'The backup may need {needed} of free space. Only {free} is available.'**
+  String backupSpace(String needed, String free);
+
   /// Overview message when no entry matches the filters.
   ///
   /// In en, this message translates to:

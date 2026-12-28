@@ -81,7 +81,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 HomeTab.log => const LogScreen(),
                 HomeTab.overview => const OverviewScreen(),
                 HomeTab.pending => const PendingScreen(),
-                HomeTab.manage => const ManageScreen(),
+                HomeTab.manage => tab == HomeTab.manage ? const ManageScreen() : const SizedBox.shrink(),
               },
             ),
         ],

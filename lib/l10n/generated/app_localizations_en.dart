@@ -877,5 +877,46 @@ class AppLocalizationsEn extends AppLocalizations {
       'Excel lists bill filenames without embedding images.';
 
   @override
+  String get storageUsed => 'Storage used';
+
+  @override
+  String get lastBackup => 'Last backup';
+
+  @override
+  String get backupNever => 'Never';
+
+  @override
+  String get backup => 'Back up';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String get replaceAll => 'Replace all data';
+
+  @override
+  String get restoreWarning =>
+      'Restore from this backup? This will permanently replace all sites, entries, photos and PDFs on this phone.';
+
+  @override
+  String get backupFailed =>
+      'Couldn’t back up. Check free space and try again.';
+
+  @override
+  String get restoreFailed =>
+      'Couldn’t restore. Check the TrackIt ZIP, app version and free space.';
+
+  @override
+  String get restoreDone => 'Backup restored';
+
+  @override
+  String get storageUnknown => 'Unavailable';
+
+  @override
+  String backupSpace(String needed, String free) {
+    return 'The backup may need $needed of free space. Only $free is available.';
+  }
+
+  @override
   String get overviewEmpty => 'Nothing logged for these filters.';
 }
