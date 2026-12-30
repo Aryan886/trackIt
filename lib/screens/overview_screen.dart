@@ -80,15 +80,10 @@ class OverviewScreen extends ConsumerWidget {
             child: switch (days) {
               null when failed => const LoadErrorState(),
               null => const Center(child: CircularProgressIndicator()),
-              [] => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.s2xl),
-                  child: Text(
-                    l10n.overviewEmpty,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-                ),
+              [] => EmptyState(
+                icon: Icons.filter_alt_off_outlined,
+                title: l10n.overviewEmpty,
+                message: l10n.overviewHint,
               ),
               final days => _EntriesList(days: days, totals: totals, oneSite: oneSite),
             },

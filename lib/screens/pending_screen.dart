@@ -50,11 +50,10 @@ class PendingScreen extends ConsumerWidget {
       body: switch (groups) {
         null when failed => const LoadErrorState(),
         null => const Center(child: CircularProgressIndicator()),
-        [] => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.s2xl),
-            child: Text(l10n.pendingEmpty, textAlign: TextAlign.center, style: textTheme.bodyLarge),
-          ),
+        [] => EmptyState(
+          icon: Icons.task_alt,
+          title: l10n.pendingEmpty,
+          message: l10n.pendingHint,
         ),
         final groups => ListView(
           padding: const EdgeInsets.only(bottom: AppSpacing.lg),

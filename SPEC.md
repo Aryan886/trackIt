@@ -1,6 +1,6 @@
 # TrackIt: spec v1
 
-As of 2026-12-26. Source doc: https://claude.ai/artifact/4uHGwsgtABPXQZmNqgiWDi
+As of 2026-12-28. Source doc: https://claude.ai/artifact/4uHGwsgtABPXQZmNqgiWDi
 Original brief: `site_engineer_log_app_prd_starting_prompt.md` (site engineer daily logging app).
 
 ## Summary
@@ -31,25 +31,25 @@ Decided:
 
 ## Assumptions to test with the engineer
 
-None of these was confirmed by the engineer; they are my defaults. v1 is built on them and checked with the engineer through the trial APK (see Milestones).
+TrackIt 0.2.0 is the engineer's first trial. The owner chose to keep the defaults below for this build. No earlier trial feedback is available. Keep the paper diary alongside the app until the engineer has checked the entries and tried a backup and restore.
 
-| Question | Assumption |
-| --- | --- |
-| Units for dust and aggregates | Brass by default; cu ft, tonne and trip as chips. |
-| Supplier and challan photo on material entries | Both optional. |
-| Several vendors quoting the same need | Yes: one quotation row per vendor. |
-| GST and transport on rates | An "incl. GST" switch; transport goes in remarks. |
-| What happens after quotes come in | Nothing in the app: quotes are recorded and compared on the Overview; the choice is made outside. |
-| Contractor bill paid / unpaid status | Not tracked. Payments are logged as separate entries, not linked to bills. |
-| Labour | A whole-number count per trade per day. No names, no wages, no half days. |
-| Default trades | Mason, Helper, Carpenter, Plumber, Electrician, Painter, Bar bender. |
-| Work done | One note per date + site, with optional photos. |
-| Payment proof | No photo on payments; text fields only. |
-| Export format | Both PDF and Excel offered. |
-| Other users / live data | No: one phone, shared by export. |
-| Scale | Under 10 sites at once, under 30 entries a day (set before labour, work notes and payments were added; recheck). |
-| Send bills to the CA via BillBox | Not built in v1. Android's share sheet already sends a bill's file to BillBox. |
-| Backup | Manual only; I remind the engineer myself. |
+| Question | Assumption | Engineer feedback |
+| --- | --- | --- |
+| Units for dust and aggregates | Brass by default; cu ft, tonne and trip as chips. | Pending |
+| Supplier and challan photo on material entries | Both optional. | Pending |
+| Several vendors quoting the same need | Yes: one quotation row per vendor. | Pending |
+| GST and transport on rates | An "incl. GST" switch; transport goes in remarks. | Pending |
+| What happens after quotes come in | Nothing in the app: quotes are recorded and compared on the Overview; the choice is made outside. | Pending |
+| Contractor bill paid / unpaid status | Not tracked. Payments are logged as separate entries, not linked to bills. | Pending |
+| Labour | A whole-number count per trade per day. No names, no wages, no half days. | Pending |
+| Default trades | Mason, Helper, Carpenter, Plumber, Electrician, Painter, Bar bender. | Pending |
+| Work done | One note per date + site, with optional photos. | Pending |
+| Payment proof | No photo on payments; text fields only. | Pending |
+| Export format | Both PDF and Excel offered. | Pending |
+| Other users / live data | No: one phone, shared by export. | Pending |
+| Scale | Under 10 sites at once, under 30 entries a day (set before labour, work notes and payments were added; recheck). | Pending |
+| Send bills to the CA via BillBox | Not built in v1. Android's share sheet already sends a bill's file to BillBox. | Pending |
+| Backup | Manual only; I remind the engineer myself. | Pending |
 
 ## Edge cases and missing fields
 
@@ -457,7 +457,7 @@ v1 exports one PDF report or one Excel file from whatever the Overview is showin
 | `widgets/empty_state.dart`, `theme/app_theme.dart` | Look and empty screens | New colours and app name |
 | `screens/export_result_screen.dart` | Share / Save to device | Show PDF or xlsx |
 
-Copied in Milestone 1: `pickers`, `image_compressor`, `pdf_thumbnail`, `empty_state`, `app_theme` (BillBox palette until the Milestone 8 brand pass), `file_types` and `file_size`. The files tied to BillBox's bill and month models (`share_in_listener`, `bill_storage`, `bill_viewer_screen`, `export_result_screen`, `batch_progress`) are copied and adapted in the milestone that first uses them.
+Copied in Milestone 1: `pickers`, `image_compressor`, `pdf_thumbnail`, `empty_state`, `app_theme` (deep teal actions and a yellow checked diary launcher icon), `file_types` and `file_size`. The files tied to BillBox's bill and month models (`share_in_listener`, `bill_storage`, `bill_viewer_screen`, `export_result_screen`, `batch_progress`) are copied and adapted in the milestone that first uses them.
 
 New packages beyond BillBox's: `pdf` (generate the report), `excel` (write .xlsx), `shared_preferences` (last-used site, type and mode), `flutter_localizations` + `intl` with ARB files (strings), and a free-space check (`disk_space_plus` or a small platform channel). Check BillBox's minSdk against 28.
 
@@ -478,7 +478,7 @@ Agreed in Milestone 1 (issue #1):
 2. **Data layer:** the twelve tables, seed the nine materials and seven trades, repositories (including labour and work note upserts and the payee check), unit tests for totals, date ranges and paise.
 3. **Manage tab:** sites, materials, trades, contractors, vendors (add, rename, archive, reorder).
 4. **Log tab:** day page with date and site selectors, the add grid, Add material (with type), Labour, Work done (text), Add quotation.
-   - **Trial APK 1 to the engineer.** They keep the paper diary alongside; the data may be wiped. Walk them through the assumptions table and note which ones are wrong.
+   - **Trial APK 1 to the engineer.** They keep the paper diary alongside. Walk them through the assumptions table and note which ones are wrong.
 5. **Attachments and money:** Add contractor bill, Add payment, attachments on materials, work notes and bills, viewer, WhatsApp share-in. **Trial APK 2.**
 6. **Pending and Overview:** Pending tab, Overview with filters and totals for all seven kinds.
 7. **Export:** PDF and Excel with Share and Save to device, image switches, free-space and size warnings.

@@ -410,7 +410,8 @@
   "@noVendorYet": {"description": "Shown on a pending quotation that has no vendor."},
   "pendingTitle": "Pending quotations",
   "@pendingTitle": {"description": "Title of the Pending tab."},
-  "pendingEmpty": "No pending quotations. Quotes saved with Skip show up here until their rate is filled.",
+  "pendingEmpty": "No pending quotations",
+  "pendingHint": "Choose Skip when adding a quotation to fill in the rate here later.",
   "@pendingEmpty": {"description": "Empty state of the Pending tab."},
   "pendingBadge": "{count, plural, =1{1 pending quotation} other{{count} pending quotations}}",
   "@pendingBadge": {
@@ -614,5 +615,6 @@
   "backupSpace": "The backup may need {needed} of free space. Only {free} is available.",
   "@backupSpace": {"description":"Manage backup and restore: backupSpace","placeholders":{"needed":{"type":"String"},"free":{"type":"String"}}},
   "overviewEmpty": "Nothing logged for these filters.",
+  "overviewHint": "Try a wider date range or select all sites and entry types.",
   "@overviewEmpty": {"description": "Overview message when no entry matches the filters."}
 }

@@ -677,8 +677,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pendingTitle => 'Pending quotations';
 
   @override
-  String get pendingEmpty =>
-      'No pending quotations. Quotes saved with Skip show up here until their rate is filled.';
+  String get pendingEmpty => 'No pending quotations';
+
+  @override
+  String get pendingHint =>
+      'Choose Skip when adding a quotation to fill in the rate here later.';
 
   @override
   String pendingBadge(int count) {
@@ -1001,4 +1004,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get overviewEmpty => 'Nothing logged for these filters.';
+
+  @override
+  String get overviewHint =>
+      'Try a wider date range or select all sites and entry types.';
 }

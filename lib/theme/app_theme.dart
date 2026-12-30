@@ -11,35 +11,30 @@ void registerFontLicences() {
   });
 }
 
-/// TrackIt's look (BillBox palette until the Milestone 8 brand pass): black ink on a warm near-white page, white cards with a
-/// soft two-layer shadow, pure black for the main action. No accent colour.
-///
-/// Values come from the design spec (design tokens). Screens should use these
-/// names, or the theme, instead of writing colours and sizes inline.
 abstract final class AppColors {
-  /// Main actions (buttons, FAB). Pure black, not softened.
-  static const primary = Color(0xFF000000);
+  /// Main actions (buttons, FAB). Deep teal on light surfaces.
+  static const primary = Color(0xFF00665F);
   static const onPrimary = Color(0xFFFFFFFF);
 
   /// Headings and important text.
-  static const ink = Color(0xFF242424);
+  static const ink = Color(0xFF132D2C);
 
   /// Secondary text.
-  static const body = Color(0xFF555555);
+  static const body = Color(0xFF435C59);
 
   /// Least important text: hints, disabled.
-  static const mute = Color(0xFF888888);
+  static const mute = Color(0xFF617572);
 
   /// 1px borders and dividers.
-  static const hairline = Color(0xFFE5E5E5);
+  static const hairline = Color(0xFFD4E1DD);
 
   /// Cards, sheets and inputs.
   static const canvas = Color(0xFFFFFFFF);
 
   /// The page background.
-  static const canvasSoft = Color(0xFFF4F4F4);
+  static const canvasSoft = Color(0xFFF3F7F5);
 
-  static const error = Color(0xFFEF4444);
+  static const error = Color(0xFFB83228);
 }
 
 abstract final class AppRadius {
@@ -141,7 +136,10 @@ ThemeData buildAppTheme() {
     colorScheme: const ColorScheme.light(
       primary: AppColors.primary,
       onPrimary: AppColors.onPrimary,
-      secondary: AppColors.ink,
+      secondary: AppColors.primary,
+      secondaryContainer: Color(0xFFFFD455),
+      onSecondaryContainer: AppColors.ink,
+      surfaceContainer: AppColors.canvas,
       onSecondary: AppColors.onPrimary,
       surface: AppColors.canvas,
       onSurface: AppColors.ink,

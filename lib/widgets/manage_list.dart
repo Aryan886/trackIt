@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../theme/app_theme.dart';
+import 'empty_state.dart';
 
 /// The list every Manage pick list uses (sites, materials, trades,
 /// contractors, vendors): active items in order with a drag handle each,
@@ -70,10 +71,7 @@ class ManageList<T> extends StatelessWidget {
       slivers: [
         if (active.isEmpty)
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.s2xl),
-              child: Text(emptyMessage, textAlign: TextAlign.center),
-            ),
+            child: EmptyState(icon: Icons.playlist_add, title: emptyMessage),
           ),
         SliverReorderableList(
           key: activeListKey,

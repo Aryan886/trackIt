@@ -7,6 +7,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/attachment.dart';
 import '../models/entry_enums.dart';
 import '../theme/app_theme.dart';
+import '../widgets/empty_state.dart';
 
 class AttachmentViewerScreen extends StatefulWidget {
   const AttachmentViewerScreen({super.key, required this.attachments});
@@ -44,8 +45,9 @@ class _AttachmentViewerScreenState extends State<AttachmentViewerScreen> {
             body: Center(
               child: snapshot.connectionState != ConnectionState.done
                   ? const CircularProgressIndicator()
-                  : Text(
-                      snapshot.hasError
+                  : EmptyState(
+                      icon: Icons.broken_image_outlined,
+                      title: snapshot.hasError
                           ? strings.unreadableAttachment
                           : strings.noAttachments,
                     ),

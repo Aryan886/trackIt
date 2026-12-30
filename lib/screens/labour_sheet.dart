@@ -12,6 +12,7 @@ import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/trade.dart';
 import '../theme/app_theme.dart';
+import '../widgets/empty_state.dart';
 import '../widgets/entry_view_sheet.dart';
 import '../widgets/log_date_picker.dart';
 import '../widgets/labour_chips.dart';
@@ -46,10 +47,7 @@ class LabourRows extends ConsumerWidget {
           if (!trade.archived || counts.requireValue.containsKey(trade.id)) trade,
       ];
       if (editable.isEmpty) {
-        return Padding(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Text(labels.tradesEmpty),
-        );
+        return EmptyState(icon: Icons.groups_outlined, title: labels.tradesEmpty);
       }
       return LabourSheet(siteId: siteId, date: date, trades: editable, counts: counts.requireValue);
     }

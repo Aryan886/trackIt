@@ -1266,8 +1266,14 @@ abstract class AppLocalizations {
   /// Empty state of the Pending tab.
   ///
   /// In en, this message translates to:
-  /// **'No pending quotations. Quotes saved with Skip show up here until their rate is filled.'**
+  /// **'No pending quotations'**
   String get pendingEmpty;
+
+  /// No description provided for @pendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Skip when adding a quotation to fill in the rate here later.'**
+  String get pendingHint;
 
   /// Screen-reader label for the Pending tab's badge.
   ///
@@ -1760,6 +1766,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing logged for these filters.'**
   String get overviewEmpty;
+
+  /// No description provided for @overviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a wider date range or select all sites and entry types.'**
+  String get overviewHint;
 }
 
 class _AppLocalizationsDelegate
