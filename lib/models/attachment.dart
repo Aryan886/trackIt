@@ -3,6 +3,7 @@ import 'dart:io';
 import 'entry_enums.dart';
 
 enum AttachmentOwner {
+  quotation('quotation', 'quotations'),
   materialLog('material_log', 'material_logs'),
   workNote('work_note', 'work_notes'),
   contractorBill('contractor_bill', 'contractor_bills');

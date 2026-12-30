@@ -8,6 +8,8 @@ import 'package:trackit/data/bills_repository.dart';
 import 'package:trackit/models/entry_enums.dart';
 import 'package:trackit/screens/bill_screen.dart';
 import 'package:trackit/screens/day_page.dart';
+import 'package:trackit/screens/pending_screen.dart';
+import 'package:trackit/screens/quotation_form.dart';
 import 'package:trackit/widgets/photo_strip.dart';
 import 'package:trackit/widgets/pick_list_form.dart';
 
@@ -25,12 +27,54 @@ void main() {
     SharedFile(value: 'two.png', type: SharedMediaType.IMAGE),
   ];
 
+  testWidgets('shared labour quotation saves ordered pages before pricing', (tester) async {
+    phoneScreen(tester);
+    final app = await pumpApp(tester, shares: Stream.value(shared), seed: (db) => insertSite(db, 's', 'Baner'));
+    await tapVisible(tester, find.widgetWithText(ListTile, app.l10n.addQuotation));
+    await tapText(tester, app.l10n.labourQuotationType);
+    await tapText(tester, 'Tiling');
+    await tapVisible(tester, find.text(app.l10n.savePendingQuote));
+    final row = (await app.db.query('quotations')).single;
+    expect(row['work_category_id'], await idByName(app.db, 'work_categories', 'Tiling'));
+    expect(row['quantity'], isNull);
+    expect(row['pricing_method'], isNull);
+    expect(row['rate_paise'], isNull);
+    expect(app.attachments.added, ['one.jpg', 'two.png']);
+    expect(await app.db.query('contractor_bills'), isEmpty);
+  });
+
+  testWidgets('shared material quote gets quantity and vendor later through Pending', (tester) async {
+    phoneScreen(tester);
+    final app = await pumpApp(tester, shares: Stream.value(shared), seed: (db) async {
+      await insertSite(db, 's', 'Baner');
+      await insertVendor(db, 'vendor', 'Kumar');
+    });
+    await tapVisible(tester, find.widgetWithText(ListTile, app.l10n.addQuotation));
+    await tapVisible(tester, find.text(app.l10n.materialQuotationType));
+    await tapVisible(tester, find.text('Cement'));
+    await tapVisible(tester, find.text(app.l10n.savePendingQuote));
+    final pending = (await app.db.query('quotations')).single;
+    expect(pending['quantity'], isNull);
+    await tapVisible(tester, navTab(app.l10n.navPending));
+    await tapVisible(tester, find.byKey(PendingScreen.rowKey(pending['id'] as String)));
+    await tester.enterText(find.byKey(QuotationForm.quantityKey), '8');
+    await tapVisible(tester, find.byKey(QuotationForm.vendorChipKey('vendor')));
+    await tester.enterText(find.byKey(QuotationForm.rateKey), '375');
+    await tapVisible(tester, find.byKey(QuotationForm.saveKey));
+    final priced = (await app.db.query('quotations')).single;
+    expect(priced['quantity'], 8);
+    expect(priced['unit'], 'bags');
+    expect(priced['rate_paise'], 37500);
+    expect((await app.db.query('attachments')).map((page) => page['owner_id']), [pending['id'], pending['id']]);
+  });
+
   testWidgets('cold share waits for first site and explicit save', (tester) async {
     phoneScreen(tester);
     final app = await pumpApp(tester, shares: Stream.value([...shared, shared[1]]));
     expect(find.text(app.l10n.billNeedsSite), findsOneWidget);
     await tester.enterText(find.byKey(PickListForm.nameFieldKey), 'Baner');
     await tapVisible(tester, find.text(app.l10n.save));
+    await tapVisible(tester, find.byKey(const ValueKey('share-bill')));
     expect(find.byType(BillScreen), findsOneWidget);
     expect(app.attachments.added, isEmpty);
     // Remove the last A from A, B, A without disturbing the earlier A.
@@ -57,6 +101,7 @@ void main() {
     shares.add(shared);
     await tester.pumpAndSettle();
     for (var i = 0; i < 2; i++) {
+      await tapVisible(tester, find.byKey(const ValueKey('share-bill')));
       expect(find.text('Kothrud'), findsOneWidget);
       expect(find.text('Sat, 26 Dec 2026'), findsOneWidget);
       await tapVisible(tester, find.text(app.l10n.save));

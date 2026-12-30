@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:share_plus/share_plus.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../data/builtins.dart';
 import '../data/schema.dart';
 import 'attachment_storage.dart';
 
@@ -122,14 +123,21 @@ class BackupService {
         options: OpenDatabaseOptions(readOnly: true, singleInstance: false),
       );
       try {
-        final tables = await _validate(source);
+        final version = await source.getVersion();
+        final tables = await _validate(source, version);
         await db.transaction((transaction) async {
           await transaction.execute('PRAGMA defer_foreign_keys = ON');
           for (final table in tables.reversed) {
             await transaction.delete(table);
           }
           for (final table in tables) {
-            await _copyRows(source, transaction, table);
+            if (version == 2 && table == 'work_categories') {
+              final batch = transaction.batch();
+              seedWorkCategories(batch);
+              await batch.commit(noResult: true);
+            } else {
+              await _copyRows(source, transaction, table);
+            }
           }
           await transaction.execute('CREATE TABLE restore_complete (id INTEGER)');
           await _files.create();
@@ -144,8 +152,8 @@ class BackupService {
     }
   }
 
-  Future<List<String>> _validate(Database source) async {
-    if (await source.getVersion() != schemaVersion ||
+  Future<List<String>> _validate(Database source, int version) async {
+    if ((version != 2 && version != schemaVersion) ||
         (await source.rawQuery('PRAGMA integrity_check(1)')).single.values.first != 'ok' ||
         (await source.rawQuery('PRAGMA foreign_key_check')).isNotEmpty) {
       throw const FormatException('Damaged or incompatible database');
@@ -155,12 +163,31 @@ class BackupService {
         "AND name NOT LIKE 'sqlite_%' AND name != 'android_metadata' ORDER BY rowid";
     final expected = await db.rawQuery(schema);
     final actual = await source.rawQuery(schema);
-    final definitions = {for (final row in actual) row['name']: row['sql']};
-    if (expected.length != actual.length || expected.any((row) => definitions[row['name']] != row['sql'])) {
+    final definitions = {for (final row in actual) row['name']: _tableDefinition(row)};
+    final required = {
+      for (final row in expected) row['name']: _tableDefinition(row),
+    };
+    if (version == 2) {
+      required.remove('work_categories');
+      required['quotations'] = legacyQuotations;
+    }
+    if (required.length != actual.length ||
+        required.keys.any((name) => definitions[name] != required[name])) {
       throw const FormatException('Unexpected backup tables');
     }
     await _checkAttachments(source, _stage);
     return [for (final row in expected) row['name'] as String];
+  }
+
+  // SQLite appends the v1 migration column with a default for existing rows.
+  // Compare only that suffix equivalently on upgraded and fresh v2 phones.
+  String _tableDefinition(Map<String, Object?> row) {
+    final sql = row['sql'] as String;
+    if (row['name'] != 'contractors' && row['name'] != 'vendors') return sql;
+    return sql.replaceFirst(
+      RegExp(r'\s*,\s*sort_order INTEGER NOT NULL(?: DEFAULT 0)?\s*\)$'),
+      ', sort_order INTEGER NOT NULL)',
+    );
   }
 
   Future<void> _checkAttachments(DatabaseExecutor source, Directory directory) async {

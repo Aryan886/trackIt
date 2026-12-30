@@ -454,16 +454,172 @@ abstract class AppLocalizations {
   /// **'Enter an amount above zero with up to two decimal places.'**
   String get billAmountError;
 
+  /// No description provided for @labourQuotationType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type A · Labour contractor'**
+  String get labourQuotationType;
+
+  /// No description provided for @materialQuotationType.
+  ///
+  /// In en, this message translates to:
+  /// **'Type B · Materials'**
+  String get materialQuotationType;
+
+  /// No description provided for @perUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Per unit'**
+  String get perUnit;
+
+  /// No description provided for @perDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Per day'**
+  String get perDay;
+
+  /// No description provided for @lumpSum.
+  ///
+  /// In en, this message translates to:
+  /// **'Lump sum'**
+  String get lumpSum;
+
+  /// No description provided for @workDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Work description'**
+  String get workDescription;
+
+  /// No description provided for @pricingMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing method'**
+  String get pricingMethod;
+
+  /// No description provided for @noContractorYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No contractor yet'**
+  String get noContractorYet;
+
+  /// No description provided for @quotationItem.
+  ///
+  /// In en, this message translates to:
+  /// **'Category / material'**
+  String get quotationItem;
+
+  /// No description provided for @quotationParty.
+  ///
+  /// In en, this message translates to:
+  /// **'Contractor / vendor'**
+  String get quotationParty;
+
+  /// No description provided for @workCategoryTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'A work category named {name} already exists.'**
+  String workCategoryTaken(String name);
+
+  /// No description provided for @workCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Work categories'**
+  String get workCategories;
+
+  /// No description provided for @addWorkCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Add work category'**
+  String get addWorkCategory;
+
+  /// No description provided for @editWorkCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit work category'**
+  String get editWorkCategory;
+
+  /// No description provided for @workCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Work category'**
+  String get workCategory;
+
+  /// No description provided for @workCategoriesEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a work category for contractor quotations.'**
+  String get workCategoriesEmpty;
+
+  /// No description provided for @documentKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Save shared files as'**
+  String get documentKind;
+
+  /// No description provided for @quotationType.
+  ///
+  /// In en, this message translates to:
+  /// **'Quotation type'**
+  String get quotationType;
+
+  /// No description provided for @changeQuotationType.
+  ///
+  /// In en, this message translates to:
+  /// **'Change quotation type?'**
+  String get changeQuotationType;
+
+  /// No description provided for @typeChangeWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This clears the category, pricing, work or material details and contractor or vendor. Site, date, remarks and attachments will stay.'**
+  String get typeChangeWarning;
+
+  /// No description provided for @changeType.
+  ///
+  /// In en, this message translates to:
+  /// **'Change type'**
+  String get changeType;
+
+  /// No description provided for @anotherContractor.
+  ///
+  /// In en, this message translates to:
+  /// **'Save + add another contractor'**
+  String get anotherContractor;
+
+  /// No description provided for @labourQuoteSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Quote saved. Add the next contractor.'**
+  String get labourQuoteSaved;
+
+  /// No description provided for @rateNeedsContractor.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a contractor to enter a price.'**
+  String get rateNeedsContractor;
+
+  /// No description provided for @savePendingQuote.
+  ///
+  /// In en, this message translates to:
+  /// **'Save as pending'**
+  String get savePendingQuote;
+
+  /// No description provided for @dayUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'day'**
+  String get dayUnit;
+
   /// No description provided for @billShareFailed.
   ///
   /// In en, this message translates to:
-  /// **'Couldn’t open the bill. Share images or PDFs and try again.'**
+  /// **'Couldn’t open the document. Share images or PDFs and try again.'**
   String get billShareFailed;
 
   /// No description provided for @billNeedsSite.
   ///
   /// In en, this message translates to:
-  /// **'Your shared bill is ready. Add a site to review it.'**
+  /// **'Your shared document is ready. Add a site to review it.'**
   String get billNeedsSite;
 
   /// Number of files on a bill.
@@ -1110,8 +1266,14 @@ abstract class AppLocalizations {
   /// Empty state of the Pending tab.
   ///
   /// In en, this message translates to:
-  /// **'No pending quotations. Quotes saved with Skip show up here until their rate is filled.'**
+  /// **'No pending quotations'**
   String get pendingEmpty;
+
+  /// No description provided for @pendingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Skip when adding a quotation to fill in the rate here later.'**
+  String get pendingHint;
 
   /// Screen-reader label for the Pending tab's badge.
   ///
@@ -1604,6 +1766,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing logged for these filters.'**
   String get overviewEmpty;
+
+  /// No description provided for @overviewHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Try a wider date range or select all sites and entry types.'**
+  String get overviewHint;
 }
 
 class _AppLocalizationsDelegate

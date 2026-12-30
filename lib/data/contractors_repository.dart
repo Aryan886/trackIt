@@ -8,6 +8,7 @@ class ContractorsRepository extends PickListRepository<Contractor> {
       : super(
           table: 'contractors',
           references: const [
+            (table: 'quotations', column: 'contractor_id'),
             (table: 'contractor_bills', column: 'contractor_id'),
             (table: 'payments', column: 'contractor_id'),
           ],

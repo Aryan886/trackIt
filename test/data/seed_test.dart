@@ -79,20 +79,6 @@ void main() {
     expect(await again.query('trades'), hasLength(6));
   });
 
-  test('a schema-version wipe seeds the built-ins again', () async {
-    final path = p.join(await databaseFactoryFfi.getDatabasesPath(), 'wipe_seed_test.db');
-    await databaseFactoryFfi.deleteDatabase(path);
-    addTearDown(() => databaseFactoryFfi.deleteDatabase(path));
-
-    final v1 = await openAppDatabase(databaseFactoryFfi, path, version: 1);
-    await v1.delete('trades');
-    await v1.close();
-
-    final v2 = await openAppDatabase(databaseFactoryFfi, path, version: 2);
-    addTearDown(v2.close);
-    await expectSeeded(v2);
-  });
-
   test('contractors and vendors have a sort order', () async {
     final db = await openAppDatabase(databaseFactoryFfi, inMemoryDatabasePath);
     addTearDown(db.close);

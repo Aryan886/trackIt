@@ -62,10 +62,13 @@ class _ContractorEditScreenState extends ConsumerState<ContractorEditScreen> {
   Future<void> _save(String name) async {
     final notifier = ref.read(contractorsProvider.notifier);
     final contractor = widget.contractor;
-    await (contractor == null
-        ? notifier.add(name: name, tradeId: _tradeId, phone: _phone.text)
-        : notifier.edit(contractor.id, name: name, tradeId: _tradeId, phone: _phone.text));
-    if (mounted) Navigator.pop(context);
+    if (contractor == null) {
+      final created = await notifier.add(name: name, tradeId: _tradeId, phone: _phone.text);
+      if (mounted) Navigator.pop(context, created);
+    } else {
+      await notifier.edit(contractor.id, name: name, tradeId: _tradeId, phone: _phone.text);
+      if (mounted) Navigator.pop(context);
+    }
   }
 
   @override

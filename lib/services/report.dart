@@ -10,6 +10,7 @@ import '../utils/money.dart';
 import '../widgets/day_section.dart' show kindTitle;
 import '../widgets/material_type.dart';
 import '../widgets/payment_labels.dart';
+import '../utils/quotation_labels.dart';
 
 typedef ReportRow = List<Object?>;
 
@@ -33,7 +34,11 @@ class Report {
 
   late final sites = [for (final day in days) ...day.sites];
   late final siteNames = {for (final site in sites) site.site.name}.join(', ');
-  late final totals = overviewTotals(days, materialOrder: const [], tradeOrder: const []);
+  late final totals = overviewTotals(
+    days,
+    materialOrder: const [],
+    tradeOrder: const [],
+  );
   Iterable<EntryKind> get kinds => EntryKind.values.where(filter.shows);
 
   String fileName({required bool pdf}) {
@@ -50,7 +55,11 @@ class Report {
     [labels.exportGenerated, '$generated'],
   ];
 
-  ReportTable table(EntryKind kind, {bool pdf = false, List<OverviewSiteDay>? group}) => switch (kind) {
+  ReportTable table(
+    EntryKind kind, {
+    bool pdf = false,
+    List<OverviewSiteDay>? group,
+  }) => switch (kind) {
     EntryKind.workDone => _workDone(),
     EntryKind.labour => _labour(),
     EntryKind.materials => _materials(group),
@@ -60,19 +69,35 @@ class Report {
   };
 
   ReportTable _workDone() {
-    final table = ReportTable([labels.dateLabel, labels.siteLabel, labels.viewNotes]);
+    final table = ReportTable([
+      labels.dateLabel,
+      labels.siteLabel,
+      labels.viewNotes,
+    ]);
     for (final site in sites) {
       final note = site.workNote;
-      if (note != null) table.rows.add(['${site.date}', site.site.name, note.body]);
+      if (note != null) {
+        table.rows.add(['${site.date}', site.site.name, note.body]);
+      }
     }
     return table;
   }
 
   ReportTable _labour() {
-    final table = ReportTable([labels.dateLabel, labels.siteLabel, labels.viewTrade, labels.exportWorkers]);
+    final table = ReportTable([
+      labels.dateLabel,
+      labels.siteLabel,
+      labels.viewTrade,
+      labels.exportWorkers,
+    ]);
     for (final site in sites) {
       for (final line in site.labour) {
-        table.rows.add(['${site.date}', site.site.name, line.tradeName, line.count]);
+        table.rows.add([
+          '${site.date}',
+          site.site.name,
+          line.tradeName,
+          line.count,
+        ]);
       }
     }
     final total = labels.overviewTotals;
@@ -111,7 +136,9 @@ class Report {
       }
     }
     final total = labels.overviewTotals;
-    final materials = group == null ? totals.materials : materialTotals(group.expand((day) => day.materials));
+    final materials = group == null
+        ? totals.materials
+        : materialTotals(group.expand((day) => day.materials));
     for (final item in materials) {
       table.totals.add([
         total,
@@ -132,10 +159,12 @@ class Report {
     final table = ReportTable([
       labels.dateLabel,
       labels.siteLabel,
-      labels.materialLabel,
+      labels.viewType,
+      labels.quotationItem,
+      labels.quotationParty,
+      labels.pricingMethod,
       labels.quantityLabel,
       labels.unitLabel,
-      labels.vendorLabel,
       labels.viewRate,
       labels.viewAmount,
       labels.exportGst,
@@ -146,10 +175,12 @@ class Report {
         table.rows.add([
           '${site.date}',
           site.site.name,
-          entry.materialName,
+          quotationType(labels, quote),
+          entry.categoryName,
+          entry.partyName,
+          pricingLabel(labels, quote),
           quote.quantity,
           quote.unit,
-          entry.vendorName,
           quote.isPending && pdf ? labels.ratePending : _money(quote.ratePaise),
           _money(quote.amountPaise),
           switch (quote.gstIncluded) {
@@ -187,7 +218,15 @@ class Report {
       }
     }
     final total = labels.overviewTotals;
-    table.totals.add([total, null, null, null, null, formatPaise(totals.billsPaise), if (!pdf) null]);
+    table.totals.add([
+      total,
+      null,
+      null,
+      null,
+      null,
+      formatPaise(totals.billsPaise),
+      if (!pdf) null,
+    ]);
     return table;
   }
 
@@ -215,9 +254,23 @@ class Report {
     }
     final total = labels.overviewTotals;
     for (final item in totals.payees) {
-      table.totals.add([total, null, item.name, null, formatPaise(item.amountPaise), null]);
+      table.totals.add([
+        total,
+        null,
+        item.name,
+        null,
+        formatPaise(item.amountPaise),
+        null,
+      ]);
     }
-    table.totals.add([labels.totalPaid, null, null, null, formatPaise(totals.paymentsPaise), null]);
+    table.totals.add([
+      labels.totalPaid,
+      null,
+      null,
+      null,
+      formatPaise(totals.paymentsPaise),
+      null,
+    ]);
     return table;
   }
 
@@ -231,9 +284,16 @@ class Report {
       final heading = CellStyle(bold: true);
       final wrapped = CellStyle(textWrapping: TextWrapping.WrapText);
       final metadata = header;
-      for (final row in [...metadata, section.columns, ...section.rows, ...section.totals]) {
+      for (final row in [
+        ...metadata,
+        section.columns,
+        ...section.rows,
+        ...section.totals,
+      ]) {
         final rowIndex = sheet.maxRows;
-        final emphasized = rowIndex == metadata.length || rowIndex > metadata.length + section.rows.length;
+        final emphasized =
+            rowIndex == metadata.length ||
+            rowIndex > metadata.length + section.rows.length;
         final cells = <CellValue?>[];
         for (final (index, value) in row.indexed) {
           cells.add(switch (value) {
@@ -249,9 +309,15 @@ class Report {
         for (final (index, value) in row.indexed) {
           if (value == null) continue;
           final bold = emphasized || (rowIndex < metadata.length && index == 0);
-          final wrap = value is String && (value.length > 60 || value.contains('\n'));
+          final wrap =
+              value is String && (value.length > 60 || value.contains('\n'));
           if (bold || wrap) {
-            final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: index, rowIndex: rowIndex));
+            final cell = sheet.cell(
+              CellIndex.indexByColumnRow(
+                columnIndex: index,
+                rowIndex: rowIndex,
+              ),
+            );
             cell.cellStyle = bold ? heading : wrapped;
           }
         }

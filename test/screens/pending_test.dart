@@ -34,6 +34,33 @@ String badgeText(WidgetTester tester) =>
 void main() {
   setUpAll(sqfliteFfiInit);
 
+  testWidgets('labour and incomplete material quotes open the full editor', (tester) async {
+    phoneScreen(tester);
+    final app = await pumpApp(tester, seed: (db) async {
+      await insertSite(db, 's', 'Kothrud');
+      await insertPending(db, 'material', siteId: 's', date: '2026-12-24');
+      await db.update('quotations', {'quantity': null});
+      await db.insert('quotations', {
+        'id': 'work',
+        'site_id': 's',
+        'log_date': '2026-12-24',
+        'work_category_id': (await db.query('work_categories', limit: 1)).first['id'],
+        'pricing_method': 'lumpSum',
+        'created_at': 1,
+        'updated_at': 1,
+      });
+    });
+    await tester.tap(navTab(app.l10n.navPending));
+    await tester.pumpAndSettle();
+    for (final id in ['work', 'material']) {
+      await tester.tap(find.byKey(PendingScreen.rowKey(id)));
+      await tester.pumpAndSettle();
+      expect(find.byType(QuotationForm), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+  });
+
   testWidgets('the tab badge counts every pending quotation', (tester) async {
     phoneScreen(tester);
     await pumpApp(tester, seed: sitesWithPending);
@@ -124,6 +151,8 @@ void main() {
     await tester.tap(find.byKey(DayPage.addButtonKey));
     await tester.pumpAndSettle();
     await tester.tap(find.text(app.l10n.addQuotation));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(app.l10n.materialQuotationType));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cement'));
     await tester.pumpAndSettle();
