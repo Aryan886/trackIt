@@ -63,6 +63,48 @@ void main() {
     }
   });
 
+  test('a fresh install restores a diary migrated from v1', () async {
+    final path = p.join(root.path, 'old.db');
+    final old = await openAppDatabase(databaseFactoryFfi, path);
+    await old.execute('DROP TABLE quotations');
+    await old.execute('DROP TABLE work_categories');
+    await old.execute(legacyQuotations);
+    for (final table in ['contractors', 'vendors']) {
+      await old.execute('ALTER TABLE $table DROP COLUMN sort_order');
+      await old.insert(table, {'id': 'a', 'name': 'Anil'});
+    }
+    await old.setVersion(1);
+    await old.close();
+
+    final migrated = await openAppDatabase(databaseFactoryFfi, path);
+    addTearDown(migrated.close);
+    final backup = BackupService(migrated, root, root, databaseFactoryFfi, freeBytes: (_) async => free);
+    final zip = await backup.create((_, _) async => true);
+    await service.restore(zip!);
+    expect((await db.query('vendors')).single['name'], 'Anil');
+    expect((await db.query('contractors')).single['sort_order'], 0);
+  });
+
+  test('restoring v2 seeds categories and preserves pending materials', () async {
+    final old = await openAppDatabase(databaseFactoryFfi, p.join(root.path, 'v2.db'));
+    addTearDown(old.close);
+    await old.execute('DROP TABLE quotations');
+    await old.execute('DROP TABLE work_categories');
+    await old.execute(legacyQuotations);
+    await old.setVersion(2);
+    await insertSite(old, 'site', 'North');
+    await old.insert('quotations', {
+      'id': 'pending', 'site_id': 'site', 'log_date': '2026-12-26',
+      'material_id': (await old.query('materials')).first['id'],
+      'quantity': 2, 'unit': 'bags', 'created_at': 0, 'updated_at': 0,
+    });
+    final backup = BackupService(old, root, root, databaseFactoryFfi, freeBytes: (_) async => free);
+    final zip = await backup.create((_, _) async => true);
+    await service.restore(zip!);
+    expect(await db.query('work_categories'), hasLength(7));
+    expect((await db.query('quotations')).single['pricing_method'], 'unit');
+  });
+
   test('missing files prevent sharing an unrestorable backup', () async {
     await db.insert('attachments', {
       'id': 'missing',

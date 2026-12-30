@@ -25,6 +25,7 @@ Future<void> openQuotationSheet(WidgetTester tester, AppHarness app, String mate
   await tester.pumpAndSettle();
   await tester.tap(find.text(app.l10n.addQuotation));
   await tester.pumpAndSettle();
+  await tapVisible(tester, find.text(app.l10n.materialQuotationType));
   await tester.tap(find.text(material));
   await tester.pumpAndSettle();
 }
@@ -40,6 +41,71 @@ TextField rateField(WidgetTester tester) => tester.widget<TextField>(find.byKey(
 
 void main() {
   setUpAll(sqfliteFfiInit);
+
+  testWidgets('labour quote repeats scope without copying contractor or amount', (tester) async {
+    phoneScreen(tester);
+    final app = await pumpApp(
+      tester,
+      seed: (db) async {
+        await siteAndVendors(db);
+        await insertContractor(db, 'c', 'Patil');
+      },
+    );
+    final labels = app.l10n;
+    await tapVisible(tester, find.byKey(DayPage.addButtonKey));
+    await tapVisible(tester, find.text(labels.addQuotation));
+    await tapVisible(tester, find.text(labels.labourQuotationType));
+    await tapVisible(tester, find.text('RCC'));
+    await tester.enterText(find.widgetWithText(TextField, labels.workDescription), 'Roof slab');
+    await tapVisible(tester, find.text(labels.lumpSum));
+    expect(find.byKey(QuotationForm.quantityKey), findsNothing);
+    await tapVisible(tester, find.text('Patil'));
+    await tester.enterText(find.byKey(QuotationForm.rateKey), '50000');
+    await tapVisible(tester, find.byKey(QuotationForm.saveAnotherKey));
+    final row = (await quotations(app.db)).single;
+    expect(row['contractor_id'], 'c');
+    expect(row['material_id'], isNull);
+    expect(row['quantity'], isNull);
+    expect(row['pricing_method'], 'lumpSum');
+    expect(row['rate_paise'], 5000000);
+    expect(find.text('Roof slab'), findsOneWidget);
+    expect(rateField(tester).enabled, isFalse);
+    expect(rateField(tester).controller!.text, isEmpty);
+    await tapVisible(tester, find.text(labels.perDay));
+    await tester.enterText(find.byKey(QuotationForm.quantityKey), '3');
+    await tapVisible(tester, find.byKey(QuotationForm.skipKey));
+    final pending = (await quotations(app.db)).last;
+    expect(pending['contractor_id'], isNull);
+    expect(pending['unit'], 'day');
+    expect(pending['rate_paise'], isNull);
+  });
+
+  testWidgets('changing type requires confirmation and keeps common fields', (tester) async {
+    phoneScreen(tester);
+    final app = await pumpApp(tester, seed: siteAndVendors);
+    final labels = app.l10n;
+    await openQuotationSheet(tester, app, 'Cement');
+    await tester.enterText(find.byKey(QuotationForm.quantityKey), '200');
+    await tester.enterText(find.widgetWithText(TextField, labels.remarksLabel), 'Keep this');
+    await tapVisible(tester, find.byKey(QuotationForm.vendorChipKey('v')));
+    await tapVisible(tester, find.byKey(QuotationForm.skipKey));
+    await tapVisible(tester, find.text(cement200(app)));
+    await tapVisible(tester, find.byKey(EntryViewSheet.editKey));
+    await tapVisible(tester, find.text(labels.changeType));
+    await tapVisible(tester, find.text(labels.cancel));
+    expect(find.text('200'), findsOneWidget);
+    await tapVisible(tester, find.text(labels.changeType));
+    await tapVisible(tester, find.widgetWithText(FilledButton, labels.changeType));
+    await tapVisible(tester, find.text('Electrical'));
+    await tapVisible(tester, find.text(labels.lumpSum));
+    await tapVisible(tester, find.byKey(QuotationForm.saveKey));
+    final row = (await quotations(app.db)).single;
+    expect(row['remarks'], 'Keep this');
+    expect(row['work_category_id'], await idByName(app.db, 'work_categories', 'Electrical'));
+    expect(row['material_id'], isNull);
+    expect(row['vendor_id'], isNull);
+    expect(row['quantity'], isNull);
+  });
 
   testWidgets('the rate stays locked until a vendor is picked; Save lists it with its amount', (tester) async {
     phoneScreen(tester);

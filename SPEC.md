@@ -106,19 +106,14 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 
 ### Quotations
 
-- **Vendor** is an optional pick-list field, required before the rate is filled.
-- **Pending vs completed** is derived, not stored: rate empty = pending, rate filled = quoted. A Pending screen lists every pending quotation across all sites and dates.
-- **Several quotes for one need** = several rows with the same material and quantity, one per vendor. Comparison happens on the Overview; there is no "accepted" flag.
-- **Rate details:** rate per unit + one "incl. GST" switch; transport goes in remarks.
-- **Amount** = quantity x rate, computed on screen and in exports, never stored.
-- **Rate filled later** keeps the original date and records when the rate was added.
-- **Add sheet** (S8): one sheet after the material grid: quantity, unit chips, size chips, vendor chips (None, active vendors, "+ New vendor"), remarks, then the rate with a large **Skip** beside it and the "incl. GST" switch. Rate and GST stay disabled until a vendor is picked. **Skip** saves it pending (any typed rate is dropped); **Save** needs a rate above zero.
-- **Save + add another vendor** (S8) saves and reopens the sheet for the same material, quantity, unit and size, with vendor and rate cleared.
-- **incl. GST** (S8) starts at its last-used value (off the first time), on the add sheet and the Pending fill-in sheet.
-- **Unit default** (S8): a quotation never changes its material's default unit.
-- **`rate_filled_at`** (S8) is set when the rate goes from empty to filled (on save or later), kept when a filled rate is changed, and cleared with `gst_included` when the rate is cleared. Rates are above zero.
-- **Day page rows** (S8): material with quantity and unit as the title; vendor · rate per unit · amount · incl. GST below, or a "Rate pending" tag. Tapping opens the view sheet; its Edit opens the edit screen: every field, date and site included, plus Delete with Undo. Clearing the rate there makes it pending again; picking None as vendor clears the rate.
-- **Pending tab** (S8): every pending quotation of every site, archived sites included (tagged "Archived"). Groups by site, the site with the oldest pending quotation first; rows oldest first (log date, then saved time). The tab's badge shows the count. Tapping a row opens a sheet with vendor chips, rate and "incl. GST"; Save needs a vendor and a rate.
+- Choose one type, then one category per quotation. Type A uses a labour contractor and a work category. Type B uses the existing materials and vendors. Existing quotations migrate to Type B.
+- **Work categories** start with RCC, Tiling, Electrical, Plumbing, Masonry, Painting and Carpentry. Add one during entry or maintain the list in Manage. These categories are independent of daily labour trades.
+- **Type A** supports a work description, per-unit pricing, a daily rate or a lump sum. Daily work uses the number of days. A lump sum uses the entered amount directly. Add or select a contractor before pricing.
+- **Type B** uses quantity, material unit, size, vendor and rate per unit. The chosen unit does not change the material default. A priced quotation requires a vendor.
+- **Both types** support remarks, optional ordered photos and PDFs, and an inclusive GST switch that remembers the previous choice. Prices must be positive. Amounts are calculated when displayed or exported.
+- **Pending** means the price is missing. Skip drops a typed price. Quote files can be saved pending before quantity or pricing is known. Pending groups both types by site, oldest first, including archived sites. Labour and incomplete quotations open the full editor. Complete material details allow fast vendor and rate entry.
+- **Repeat entry** keeps the same need, site and date for another contractor or vendor, clearing the party, rate and attachments. Overview lists each quote individually.
+- **Editing** allows changing type after confirmation. Retain date, site, remarks and files. Clear the incompatible details. Removing a rate clears GST and its timestamp. Adding a rate stamps the time without changing the original log date. Delete supports Undo.
 
 ### Contractor bills
 
@@ -127,7 +122,7 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 - **Fields:** contractor from a pick list, trade (prefilled from the contractor, editable), bill number, amount, notes. All optional except at least one attachment.
 - **Paid / unpaid status** is not tracked on the bill. Money paid is a separate payment entry.
 - **Duplicate imports.** The same WhatsApp image shared twice creates two bills. v1 allows it; the bill list shows thumbnails so a duplicate is easy to spot and delete.
-- **Share-in from WhatsApp** opens the bill form with today's date and the last-used site, which the engineer confirms before saving. Each share becomes one bill, keeping its images and PDFs in the order received. Separate shares wait their turn. With no active site, the Log tab keeps the pages in memory during site setup and opens the bill form once a site is available. Closing the app before saving can discard a pending share.
+- **Share-in from WhatsApp** asks for Bill or Quotation once an active site exists. Bills follow the contractor bill flow. Quotations follow type and category selection. Each share keeps its images and PDFs in order, defaults to today and the active site, and waits for an explicit save. Separate shares queue in memory. Closing the app can discard an unsaved share.
 
 ### Payments
 
@@ -166,7 +161,7 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 
 - Everything is on the phone, so it works with no network. Sharing an export needs network only for WhatsApp to send it.
 - **A lost or broken phone loses everything.** v1 has a manual backup (one ZIP of the database and files, shared to WhatsApp or Drive) and a restore. Manage shows the date of the last backup; there is no automatic reminder.
-- Manage records the date on this phone when Android reports a share target was chosen. This cannot verify delivery. Restore requires confirmation and a matching trial schema version.
+- Manage records the date on this phone when Android reports a share target was chosen. This cannot verify delivery. Restore requires confirmation. Schema v3 accepts validated v2 and v3 backups. Restoring v2 seeds work categories and keeps existing quotations as materials.
 - Photos are compressed as in BillBox (long edge 1600 px, JPEG ~75).
 - **Low storage.** Before an export or backup the app estimates the output size and warns if free space is under twice that. Manage shows how much space TrackIt's files use.
 - **Old Android.** minSdk 28 (Android 9). Export builds the PDF one image at a time so a large report does not run an old phone out of memory.
@@ -188,7 +183,7 @@ Bottom bar:  Log (home)            Overview            Pending              Mana
                 |- Labour          '                                        |- Contractors
                 |- Work done                                                |- Vendors
                 |- Quotation                                                '- Backup and restore
-                |- Contractor bill  <-- Shared from WhatsApp
+                |- Contractor bill  <-- WhatsApp also supports quotations
                 '- Payment
 ```
 
@@ -199,7 +194,7 @@ Bottom bar:  Log (home)            Overview            Pending              Mana
 3. **Add material.** A grid of large material buttons (built-in first, then custom, then "+ New material"). Tapping one opens a sheet: type chips (received / used / returned), quantity on a number pad, unit chips with the default picked, size / grade chips, supplier (received and returned only), remarks and photos. Buttons: **Save** and **Save + add another**.
 4. **Labour.** Every active trade as a row with − / + and a number field, prefilled with that day's counts. One **Save**.
 5. **Work done.** A large text field with that day's note, plus a photo strip. **Save**.
-6. **Add quotation.** Same material grid, then quantity and unit, then rate with a large **Skip** button beside it. Optional vendor, "incl. GST" switch and remarks. Skip saves it as pending.
+6. **Add quotation.** Choose Labour contractor or Materials, choose a category, then enter details or capture a file for later pricing.
 7. **Add contractor bill.** Opens the Camera / Gallery / Files sheet from BillBox first. After picking, a form: contractor (pick list), trade, amount, bill number, bill date, notes. Several pages can be added before saving.
 8. **Add payment.** Payee field that searches contractors and vendors and accepts a typed name, amount on a number pad, mode chips, notes. **Save**.
 9. **Overview.** Filter bar: date range (Today, This week, This month, Custom), site (one or all), kind (all or one). Results grouped by date, newest first. Totals for the range:
@@ -230,7 +225,7 @@ Bottom bar:  Log (home)            Overview            Pending              Mana
 10. **Entry view, then edit.** Tapping an entry on Log or Overview opens a read-only bottom sheet: every field, photo and page thumbnails (tap for BillBox's full-screen viewer), and **Edit** and **Delete** (with Undo) buttons. Edit opens the edit screen: all fields editable, delete with Undo. Labour opens one sheet for the whole day, every trade with its count and a labelled Move action; Edit opens the Labour screen. Labour rows on Log and Overview have no Move icon. Pending rows still open the fill-rate sheet directly.
 11. **Export report.** Opened from Overview with its current filters. Choose PDF or Excel, with two switches: include bill images and include work photos (both off by default). Then generate.
 12. **Share / Save.** BillBox's result screen: file size, **Share** (WhatsApp, email) and **Save to device**.
-13. **Pending.** Every quotation without a rate, grouped by site, oldest first, with a badge count on the tab. Tapping one opens a small sheet to type the rate and pick the vendor.
+13. **Pending.** Every quotation without a rate, grouped by site, oldest first, with a badge count on the tab. Tapping opens the appropriate editor for the type and missing details.
 14. **Manage.** Lists of sites, materials (with default unit and size chips), trades, contractors and vendors. Each supports add, rename, archive and reorder. At the bottom: storage used, last backup date, Backup and restore.
 
 ## Data model
@@ -321,21 +316,44 @@ CREATE TABLE work_notes (
   UNIQUE (site_id, log_date)
 );
 
+CREATE TABLE work_categories (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  is_builtin INTEGER NOT NULL,
+  archived INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL
+);
+
 CREATE TABLE quotations (
   id TEXT PRIMARY KEY,
   site_id TEXT NOT NULL REFERENCES sites(id),
   log_date TEXT NOT NULL,
-  material_id TEXT NOT NULL REFERENCES materials(id),
-  quantity REAL NOT NULL,
-  unit TEXT NOT NULL,
+  material_id TEXT REFERENCES materials(id),
+  quantity REAL,
+  unit TEXT,
   spec TEXT,
   vendor_id TEXT REFERENCES vendors(id),
-  rate_paise INTEGER,           -- per unit; NULL = pending
-  gst_included INTEGER,         -- 1 / 0, NULL until rate is filled
-  rate_filled_at INTEGER,       -- epoch ms when the rate was added
+  rate_paise INTEGER,
+  gst_included INTEGER,
+  rate_filled_at INTEGER,
   remarks TEXT,
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  work_category_id TEXT REFERENCES work_categories(id),
+  contractor_id TEXT REFERENCES contractors(id),
+  description TEXT,
+  pricing_method TEXT DEFAULT 'unit' CHECK (pricing_method IN ('unit', 'day', 'lumpSum')),
+  CHECK ((material_id IS NULL) != (work_category_id IS NULL)),
+  CHECK (material_id IS NULL OR contractor_id IS NULL),
+  CHECK (work_category_id IS NULL OR vendor_id IS NULL),
+  CHECK (rate_paise IS NULL OR (
+    pricing_method IS NOT NULL AND
+    (work_category_id IS NULL OR (
+      contractor_id IS NOT NULL AND rate_paise > 0 AND
+      (pricing_method = 'lumpSum' OR quantity > 0)
+    )) AND
+    (pricing_method = 'lumpSum' OR (quantity IS NOT NULL AND unit IS NOT NULL))
+  ))
 );
 
 CREATE TABLE contractor_bills (
@@ -371,7 +389,7 @@ CREATE TABLE payments (
 -- Photos and PDFs for material entries, work notes and bills
 CREATE TABLE attachments (
   id TEXT PRIMARY KEY,
-  owner_type TEXT NOT NULL,     -- 'material_log' | 'work_note' | 'contractor_bill'
+  owner_type TEXT NOT NULL,     -- 'material_log' | 'work_note' | 'contractor_bill' | 'quotation'
   owner_id TEXT NOT NULL,
   page_order INTEGER NOT NULL,  -- 0, 1, 2 within the owner
   file_path TEXT NOT NULL,      -- relative: files/YYYY-MM/<uuid>.jpg|.pdf
@@ -393,15 +411,15 @@ Rules the code follows:
 
 - **Money is whole paise** (Rs 1,250.50 = 125050), never a double, so totals never drift.
 - **Dates are text** in `YYYY-MM-DD` form. They sort correctly as strings and carry no time zone.
-- **Quotation status is derived**: `rate_paise IS NULL` = pending. Amount = quantity x rate, computed when shown.
+- **Quotation status is derived**: `rate_paise IS NULL` = pending. Amount is quantity times rate, or the entered total for a lump sum.
 - **Pick lists are referenced by id**, so renaming a site, material or trade changes it everywhere. Archived items stay valid for old entries.
 - **One labour row per trade per day, one work note per day**, enforced by `UNIQUE`. The repository upserts instead of inserting.
 - **Payee columns match `payee_type`**: exactly one of `contractor_id`, `vendor_id`, `payee_name` is set. The repository checks this, since SQLite cannot.
 - **Deleting an entry** deletes its attachment rows and files in one go. The file rule from BillBox applies: file first, database second, undo the file if the database fails.
 - **Units are stored on each entry**, not looked up from the material, so changing a material's default unit never rewrites history.
 - One `attachments` table keeps material photos, work photos and bill pages the same in code; the viewer and export need only one query.
-- **Every pick list has `sort_order`**, so all five Manage lists reorder the same way. Contractors and vendors gain the column in S3, which bumps `schemaVersion` to 2 (a trial wipe).
-- **Schema versions.** Until the release APK the database may be wiped on a schema change (the trial runs beside the paper diary). From the release APK on, every change ships as a migration.
+- **Every pick list has `sort_order`**, so all six Manage lists reorder the same way. Contractors and vendors gain the column in S3, which bumps `schemaVersion` to 2.
+- **Schema versions.** Version 3 adds work categories and keeps existing quotations as materials. Every change requires a transactional migration. Upgrading from v1 preserves data and orders contractors and vendors by insertion. Downgrades and missing steps fail without clearing the diary.
 
 ## Export
 
@@ -413,7 +431,7 @@ v1 exports one PDF report or one Excel file from whatever the Overview is showin
 | Work done | Per site and date: the note text | Sheet "Work done": date, site, note |
 | Labour | Table per site: date, then one column per trade; total worker-days per trade | Sheet "Labour", one row per trade per day |
 | Materials | Table per site: date, type, material, size, qty, unit, supplier, remarks; totals per material, type and unit | Sheet "Materials", one row per entry |
-| Quotations | Table: date, material, qty, unit, vendor, rate, amount, GST; pending rows marked "Rate pending" | Sheet "Quotations", rate and amount blank when pending |
+| Quotations | Table with date, site, type, category, party, pricing method, qty, unit, rate, amount and GST, pending rows marked "Rate pending" | Sheet "Quotations", rate and amount blank when pending |
 | Contractor bills | Table: date, contractor, trade, bill no, amount; total amount | Sheet "Bills", plus the file name of each attachment |
 | Payments | Table: date, payee, mode, amount, notes; total per payee and overall | Sheet "Payments", one row per payment |
 | Images | Optional, two switches: bill pages and work photos, one image per PDF page after the tables, captioned with date, site and contractor or "Work done" | Not embedded |
@@ -430,7 +448,7 @@ v1 exports one PDF report or one Excel file from whatever the Overview is showin
 | BillBox file | Used for | Change needed |
 | --- | --- | --- |
 | `services/pickers.dart` | Camera, gallery, files for bills, material and work photos | None |
-| `widgets/share_in_listener.dart` | WhatsApp share-in | Open the bill form instead of the month sheet |
+| `widgets/share_in_listener.dart` | WhatsApp share-in | Choose Bill or Quotation before opening the relevant form |
 | `services/image_compressor.dart` | Photo compression | None |
 | `services/bill_storage.dart` | Saving files under `files/YYYY-MM/` | Rename to attachment storage |
 | `services/pdf_thumbnail.dart` | PDF bill thumbnails | None |
@@ -451,7 +469,7 @@ Agreed in Milestone 1 (issue #1):
 - **State:** `flutter_riverpod`, hand-written providers, no code generation. `main` opens the database and preferences and passes them in as provider overrides.
 - **Folders:** layer-based, like BillBox: `lib/data`, `models`, `screens`, `services`, `utils`, `widgets`, `theme`, `l10n`.
 - **Application ID:** `com.aryankhade.trackit`, permanent from the first install.
-- **Schema wipe (trial only):** one `schemaVersion` constant in `lib/data/schema.dart`. Any version change drops every table and recreates the schema. Attachment files are not touched yet.
+- **Schema migrations** use `schemaVersion` in `lib/data/schema.dart` and ordered upgrade steps in `lib/data/database.dart`. Migrations seed new lists without repopulating existing ones.
 - **Strings:** `lib/l10n/app_en.arb`, generated into `lib/l10n/generated/`.
 
 ## Milestones

@@ -11,7 +11,9 @@ import '../data/providers.dart';
 import '../data/sites_state.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/entry_enums.dart';
+import '../models/entry_kind.dart';
 import '../models/local_date.dart';
+import '../screens/add_quotation_screen.dart';
 import '../screens/bill_screen.dart';
 import '../utils/file_types.dart';
 
@@ -45,7 +47,7 @@ class _ShareInListenerState extends ConsumerState<ShareInListener> {
   }
 
   void _failed(Object error) {
-    debugPrint('Opening shared bill failed: $error');
+    debugPrint('Opening shared document failed: $error');
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppLocalizations.of(context).billShareFailed)));
   }
@@ -83,10 +85,43 @@ class _ShareInListenerState extends ConsumerState<ShareInListener> {
         final extension = type == AttachmentFileType.pdf ? 'pdf' : 'jpg';
         paths.add((await File(path).rename('$path.$extension')).path);
       }
-      if (paths.isEmpty) throw const FormatException('No bill pages');
+      if (paths.isEmpty) throw const FormatException('No document pages');
       if (!mounted) return;
       final today = LocalDate.fromDateTime(ref.read(clockProvider)());
-      await openBill(context, site, today, shared: paths);
+      final labels = AppLocalizations.of(context);
+      final kind = await showModalBottomSheet<EntryKind>(
+        context: context,
+        builder: (context) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(title: Text(labels.documentKind, style: Theme.of(context).textTheme.titleLarge)),
+              ListTile(
+                key: const ValueKey('share-bill'),
+                leading: const Icon(Icons.receipt_long_outlined),
+                title: Text(labels.addBill),
+                onTap: () => Navigator.pop(context, EntryKind.bills),
+              ),
+              ListTile(
+                leading: const Icon(Icons.request_quote_outlined),
+                title: Text(labels.addQuotation),
+                onTap: () => Navigator.pop(context, EntryKind.quotations),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (!mounted || kind == null) return;
+      if (kind == EntryKind.bills) {
+        await openBill(context, site, today, shared: paths);
+      } else {
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AddQuotationScreen(siteId: site.id, date: today, shared: paths),
+          ),
+        );
+      }
     } catch (error) {
       _failed(error);
     } finally {
@@ -94,7 +129,7 @@ class _ShareInListenerState extends ConsumerState<ShareInListener> {
         try {
           await Directory(folder).delete(recursive: true);
         } on FileSystemException catch (error) {
-          debugPrint('Removing shared bill copy failed: $error');
+          debugPrint('Removing shared document copy failed: $error');
         }
       }
       if (mounted) setState(() => _reviewing = false);

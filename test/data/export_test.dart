@@ -79,7 +79,10 @@ void main() {
     final book = Excel.decodeBytes(await Isolate.run(report.excelBytes));
     expect(book.tables.length, 6);
     expect(book['Labour'].rows.last[3]?.value.toString(), '12');
-    expect(book['Quotations'].rows.last[6]?.value, isNull);
+    final quote = book['Quotations'].rows.last;
+    expect(quote[2]?.value.toString(), labels.materialQuotationType);
+    expect(quote[3]?.value.toString(), 'Cement');
+    expect(quote[8]?.value, isNull);
     final file = File('build/export-test.pdf');
     final bytes = await File('android/app/src/main/res/mipmap-mdpi/ic_launcher.png').readAsBytes();
     await writePdf(
@@ -93,6 +96,32 @@ void main() {
     expect(pdf, endsWith('%%EOF\n'));
     final offset = int.parse(RegExp(r'startxref\s+(\d+)').firstMatch(pdf)![1]!);
     expect(pdf.substring(offset), startsWith('xref'));
+  });
+
+  test('lump sum labour exports the agreed amount without a quantity', () async {
+    await insertContractor(db, 'crew', 'Patil');
+    final category = (await db.query('work_categories', limit: 1)).first;
+    await db.insert('quotations', {
+      'id': 'work',
+      'site_id': 'k',
+      'log_date': date.toString(),
+      'contractor_id': 'crew',
+      'work_category_id': category['id'],
+      'pricing_method': 'lumpSum',
+      'rate_paise': 12345,
+      'gst_included': 0,
+      'created_at': 1,
+      'updated_at': 1,
+    });
+    final filter = OverviewFilter(range: range);
+    final report = Report(filter, await OverviewRepository(db).load(filter), labels, date);
+    for (final pdf in [true, false]) {
+      final row = report.table(EntryKind.quotations, pdf: pdf).rows.single;
+      expect(row.sublist(2, 8), [labels.labourQuotationType, category['name'], 'Patil', labels.lumpSum, null, null]);
+      expect(row[8], isNotNull);
+      expect(row[9], row[8]);
+      expect(row[10], labels.exportExcluded);
+    }
   });
 
   test('Payments workbook preserves the filter, paise, payee total and filename', () async {

@@ -90,6 +90,7 @@ void main() {
     phoneScreen(tester);
     final app = await pumpApp(tester, seed: oneSite);
     await openAdd(tester, app.l10n.addQuotation);
+    await tapVisible(tester, find.text(app.l10n.materialQuotationType));
     await tapVisible(tester, find.text('Cement'));
     await pickYesterday(tester);
     await tester.enterText(find.byKey(QuotationForm.quantityKey), '200');

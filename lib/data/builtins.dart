@@ -58,6 +58,7 @@ const builtinTrades = [
 /// Adds the built-in materials and trades to [batch]. Runs only when the
 /// schema is created, so a deleted built-in does not come back.
 void seedBuiltins(Batch batch) {
+  seedWorkCategories(batch);
   for (final (index, material) in builtinMaterials.indexed) {
     batch.insert('materials', {
       'id': newId(),
@@ -73,6 +74,27 @@ void seedBuiltins(Batch batch) {
   }
   for (final (index, name) in builtinTrades.indexed) {
     batch.insert('trades', {
+      'id': newId(),
+      'name': name,
+      'is_builtin': 1,
+      'sort_order': index,
+    });
+  }
+}
+
+const builtinWorkCategories = [
+  'RCC',
+  'Tiling',
+  'Electrical',
+  'Plumbing',
+  'Masonry',
+  'Painting',
+  'Carpentry',
+];
+
+void seedWorkCategories(Batch batch) {
+  for (final (index, name) in builtinWorkCategories.indexed) {
+    batch.insert('work_categories', {
       'id': newId(),
       'name': name,
       'is_builtin': 1,

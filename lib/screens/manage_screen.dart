@@ -10,6 +10,7 @@ import '../data/providers.dart';
 import '../data/sites_state.dart';
 import '../data/trades_state.dart';
 import '../data/vendors_state.dart';
+import '../data/work_categories.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../utils/file_size.dart';
 import 'contractors_screen.dart';
@@ -17,6 +18,7 @@ import 'materials_screen.dart';
 import 'sites_screen.dart';
 import 'trades_screen.dart';
 import 'vendors_screen.dart';
+import 'work_categories_screen.dart';
 
 class ManageScreen extends StatelessWidget {
   const ManageScreen({super.key});
@@ -33,6 +35,7 @@ class ManageScreen extends StatelessWidget {
           _ListRow(icon: Icons.engineering_outlined, title: l10n.manageTrades, screen: const TradesScreen()),
           _ListRow(icon: Icons.handshake_outlined, title: l10n.manageContractors, screen: const ContractorsScreen()),
           _ListRow(icon: Icons.storefront_outlined, title: l10n.manageVendors, screen: const VendorsScreen()),
+          _ListRow(icon: Icons.construction, title: l10n.workCategories, screen: const WorkCategoriesScreen()),
           const Divider(),
           const _BackupSection(),
         ],
@@ -105,6 +108,7 @@ class _BackupSectionState extends ConsumerState<_BackupSection> {
     ref.invalidate(sitesProvider);
     ref.invalidate(materialsProvider);
     ref.invalidate(tradesProvider);
+    ref.invalidate(workCategoriesProvider);
     ref.invalidate(contractorsProvider);
     ref.invalidate(vendorsProvider);
     ref.invalidate(overviewChoiceProvider);

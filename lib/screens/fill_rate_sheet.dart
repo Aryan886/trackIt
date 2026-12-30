@@ -7,7 +7,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/quotation.dart';
 import '../theme/app_theme.dart';
 import '../utils/money.dart';
-import '../utils/quantity.dart';
+import '../widgets/quotation_rows.dart';
 import '../widgets/entry_form_parts.dart';
 import '../widgets/vendor_chips.dart';
 
@@ -21,7 +21,8 @@ class FillRateSheet extends ConsumerStatefulWidget {
   static const rateKey = ValueKey('fill-rate');
   static const gstKey = ValueKey('fill-gst');
   static const saveKey = ValueKey('fill-save');
-  static ValueKey<String> vendorChipKey(String? id) => VendorChips.chipKey(_prefix, id);
+  static ValueKey<String> vendorChipKey(String? id) =>
+      VendorChips.chipKey(_prefix, id);
 
   final QuotationEntry entry;
 
@@ -63,16 +64,19 @@ class _FillRateSheetState extends ConsumerState<FillRateSheet> {
 
     setState(() => _saving = true);
     try {
-      await ref.read(quotationsRepositoryProvider).fillRate(
-        _quotation.id,
-        vendorId: vendorId,
-        ratePaise: rate,
-        gstIncluded: _gst,
-      );
+      await ref
+          .read(quotationsRepositoryProvider)
+          .fillRate(
+            _quotation.id,
+            vendorId: vendorId,
+            ratePaise: rate,
+            gstIncluded: _gst,
+          );
       await ref.read(lastUsedProvider).setGstIncluded(_gst);
     } on Exception {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(l10n.saveFailed)));
         setState(() => _saving = false);
       }
       return;
@@ -90,7 +94,7 @@ class _FillRateSheetState extends ConsumerState<FillRateSheet> {
       children: [
         Text(l10n.fillRateTitle, style: textTheme.titleLarge),
         Text(
-          l10n.materialRowTitle(widget.entry.materialName, formatQuantity(_quotation.quantity), _quotation.unit),
+          quotationTitle(widget.entry),
           style: textTheme.bodyMedium?.copyWith(color: AppColors.body),
         ),
         const SizedBox(height: AppSpacing.md),
@@ -106,7 +110,12 @@ class _FillRateSheetState extends ConsumerState<FillRateSheet> {
         if (_vendorError case final error?)
           Padding(
             padding: const EdgeInsets.only(top: AppSpacing.xxs),
-            child: Text(error, style: textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error)),
+            child: Text(
+              error,
+              style: textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
           ),
         const SizedBox(height: AppSpacing.md),
         TextField(
@@ -114,7 +123,10 @@ class _FillRateSheetState extends ConsumerState<FillRateSheet> {
           controller: _rate,
           autofocus: _vendorId != null,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: InputDecoration(labelText: l10n.rateLabel(_quotation.unit), errorText: _rateError),
+          decoration: InputDecoration(
+            labelText: l10n.rateLabel(_quotation.unit!),
+            errorText: _rateError,
+          ),
         ),
         SwitchListTile(
           key: FillRateSheet.gstKey,
@@ -124,7 +136,11 @@ class _FillRateSheetState extends ConsumerState<FillRateSheet> {
           onChanged: (value) => setState(() => _gst = value),
         ),
         const SizedBox(height: AppSpacing.md),
-        FilledButton(key: FillRateSheet.saveKey, onPressed: _saving ? null : _save, child: Text(l10n.save)),
+        FilledButton(
+          key: FillRateSheet.saveKey,
+          onPressed: _saving ? null : _save,
+          child: Text(l10n.save),
+        ),
       ],
     );
   }

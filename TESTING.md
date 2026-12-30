@@ -21,7 +21,7 @@ Focus on what loses or corrupts the engineer's record:
 
 - **Money:** paise conversion, parsing typed rupees, Indian grouping (1,25,000.50). Never a double in storage.
 - **Dates:** local `YYYY-MM-DD`, an entry at 11:58 pm stays on its day, string sort = date sort, range bounds inclusive.
-- **Schema:** all 12 tables and the SPEC's indexes exist; `UNIQUE` rules hold; a schema-version bump wipes and recreates.
+- **Schema:** all 13 tables and the SPEC's indexes exist; `UNIQUE` rules hold; upgrades keep records and deleted seed choices, migrated backups restore on fresh installs, and downgrades preserve the newer file.
 - **Repository rules** (from Milestone 2): labour and work-note upserts, the payee check, quantity/count/amount > 0, duplicate names ignoring case and spaces, delete-or-archive.
 - **Totals:** only like units and like types are added; received never netted against used.
 - **Attachments:** file first, database second, file undone if the database fails.
@@ -80,7 +80,10 @@ Run on the developer's Android phone (no Android 9 check needed), installed with
 - [ ] Four bottom tabs switch; back button exits from Log.
 - [ ] Data survives killing the app and reopening.
 - [ ] (From Milestone 5) camera, gallery, file picker and WhatsApp share-in work.
-- [ ] Share multiple WhatsApp images with TrackIt closed and again with it open. Check the site, date, page order and separate bills. Delete one and check the other still opens.
+- [ ] In Manage, add a work category and verify it stays separate from labour trades. Add another during a Type A quotation. Enter per-unit, daily and lump-sum prices and compare the amounts in Overview, PDF and Excel.
+- [ ] Share images and a PDF to Quotation for both types. Save pending without quantity, then reopen from Pending to add the party and price. Verify order, preview and removal. Change type, cancel once and then confirm. Verify site, date, remarks and files remain.
+- [ ] Restore a v2 backup and check material quotation dates, rates and pending status. Make and restore a v3 backup containing labour quotations and attachments.
+- [ ] Choose Bill after sharing multiple WhatsApp images with TrackIt closed and again with it open. Check the site, date, page order and separate bills. Delete one and check the other still opens.
 - [ ] Share before creating a site. Add a site and confirm the bill still needs Save. Try a PDF and check its first-page preview.
 - [ ] Export a filtered site and date range. Open both files and check totals, pending rates, ₹ grouping and excluded kinds.
 - [ ] Include a multi-page bill PDF, a bill photo and work photos. Check captions, page order, each switch independently and a large export without running out of memory.

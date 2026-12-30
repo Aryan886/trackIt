@@ -207,12 +207,94 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter an amount above zero with up to two decimal places.';
 
   @override
+  String get labourQuotationType => 'Type A · Labour contractor';
+
+  @override
+  String get materialQuotationType => 'Type B · Materials';
+
+  @override
+  String get perUnit => 'Per unit';
+
+  @override
+  String get perDay => 'Per day';
+
+  @override
+  String get lumpSum => 'Lump sum';
+
+  @override
+  String get workDescription => 'Work description';
+
+  @override
+  String get pricingMethod => 'Pricing method';
+
+  @override
+  String get noContractorYet => 'No contractor yet';
+
+  @override
+  String get quotationItem => 'Category / material';
+
+  @override
+  String get quotationParty => 'Contractor / vendor';
+
+  @override
+  String workCategoryTaken(String name) {
+    return 'A work category named $name already exists.';
+  }
+
+  @override
+  String get workCategories => 'Work categories';
+
+  @override
+  String get addWorkCategory => 'Add work category';
+
+  @override
+  String get editWorkCategory => 'Edit work category';
+
+  @override
+  String get workCategory => 'Work category';
+
+  @override
+  String get workCategoriesEmpty =>
+      'Add a work category for contractor quotations.';
+
+  @override
+  String get documentKind => 'Save shared files as';
+
+  @override
+  String get quotationType => 'Quotation type';
+
+  @override
+  String get changeQuotationType => 'Change quotation type?';
+
+  @override
+  String get typeChangeWarning =>
+      'This clears the category, pricing, work or material details and contractor or vendor. Site, date, remarks and attachments will stay.';
+
+  @override
+  String get changeType => 'Change type';
+
+  @override
+  String get anotherContractor => 'Save + add another contractor';
+
+  @override
+  String get labourQuoteSaved => 'Quote saved. Add the next contractor.';
+
+  @override
+  String get rateNeedsContractor => 'Select a contractor to enter a price.';
+
+  @override
+  String get savePendingQuote => 'Save as pending';
+
+  @override
+  String get dayUnit => 'day';
+
+  @override
   String get billShareFailed =>
-      'Couldn’t open the bill. Share images or PDFs and try again.';
+      'Couldn’t open the document. Share images or PDFs and try again.';
 
   @override
   String get billNeedsSite =>
-      'Your shared bill is ready. Add a site to review it.';
+      'Your shared document is ready. Add a site to review it.';
 
   @override
   String billPages(int count) {

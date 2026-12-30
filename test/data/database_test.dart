@@ -2,10 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/data/database.dart';
+import 'package:trackit/data/schema.dart';
 
 /// Table and index names exactly as SPEC.md "Data model" lists them.
 const expectedTables = {
-  'sites', 'materials', 'trades', 'contractors', 'vendors',
+  'sites', 'materials', 'trades', 'work_categories', 'contractors', 'vendors',
   'material_logs', 'labour_counts', 'work_notes', 'quotations',
   'contractor_bills', 'payments', 'attachments',
 };
@@ -39,7 +40,7 @@ void main() {
   setUp(() async => db = await openAppDatabase(databaseFactoryFfi, inMemoryDatabasePath));
   tearDown(() => db.close());
 
-  test('creates the twelve tables from SPEC', () async {
+  test('creates the tables from SPEC', () async {
     expect(await namesOf(db, 'table'), expectedTables);
   });
 
@@ -60,19 +61,62 @@ void main() {
     );
   });
 
-  test('a newer schema version wipes old data and recreates every table', () async {
-    final path = p.join(await databaseFactoryFfi.getDatabasesPath(), 'wipe_test.db');
+  test('upgrading v1 preserves people, notes and user choices', () async {
+    final path = p.join(await databaseFactoryFfi.getDatabasesPath(), 'migration_test.db');
     await databaseFactoryFfi.deleteDatabase(path);
     addTearDown(() => databaseFactoryFfi.deleteDatabase(path));
 
-    final v1 = await openAppDatabase(databaseFactoryFfi, path, version: 1);
-    await v1.insert('sites', site('s1'));
-    await v1.insert('work_notes', workNote('n1'));
-    await v1.close();
+    final original = await openAppDatabase(databaseFactoryFfi, path);
+    await original.insert('sites', site('s1'));
+    await original.insert('work_notes', workNote('n1'));
+    await original.delete('trades');
+    await original.execute('DROP TABLE quotations');
+    await original.execute('DROP TABLE work_categories');
+    await original.execute(legacyQuotations);
+    for (final table in ['contractors', 'vendors']) {
+      await original.execute('ALTER TABLE $table DROP COLUMN sort_order');
+      await original.insert(table, {'id': 'a', 'name': 'Anil'});
+      await original.insert(table, {'id': 'b', 'name': 'Ravi', 'archived': 1});
+    }
+    await original.insert('quotations', {
+      'id': 'quote', 'site_id': 's1', 'log_date': '2026-12-26',
+      'material_id': (await original.query('materials')).first['id'],
+      'quantity': 2, 'unit': 'bags', 'rate_paise': 300,
+      'created_at': 0, 'updated_at': 0,
+    });
+    await original.setVersion(1);
+    await original.close();
 
-    final v2 = await openAppDatabase(databaseFactoryFfi, path, version: 2);
-    addTearDown(v2.close);
-    expect(await v2.query('sites'), isEmpty);
-    expect(await namesOf(v2, 'table'), expectedTables);
+    final upgraded = await openAppDatabase(databaseFactoryFfi, path);
+    addTearDown(upgraded.close);
+    expect(await upgraded.getVersion(), schemaVersion);
+    expect((await upgraded.query('work_notes')).single['body'], 'x');
+    expect(await upgraded.query('trades'), isEmpty);
+    final quote = (await upgraded.query('quotations')).single;
+    expect(quote['pricing_method'], 'unit');
+    expect(quote['rate_paise'], 300);
+    expect(await upgraded.query('work_categories'), hasLength(7));
+    for (final table in ['contractors', 'vendors']) {
+      final people = await upgraded.query(table, orderBy: 'sort_order');
+      expect(people.map((person) => person['sort_order']), [0, 1]);
+      expect(people.last['archived'], 1);
+    }
+    expect(await namesOf(upgraded, 'index'), expectedIndexes);
+  });
+
+  test('opening a newer diary fails without changing it', () async {
+    final path = p.join(await databaseFactoryFfi.getDatabasesPath(), 'newer_test.db');
+    await databaseFactoryFfi.deleteDatabase(path);
+    addTearDown(() => databaseFactoryFfi.deleteDatabase(path));
+    final newer = await openAppDatabase(databaseFactoryFfi, path);
+    await newer.insert('sites', site('s1'));
+    await newer.setVersion(999);
+    await newer.close();
+
+    await expectLater(openAppDatabase(databaseFactoryFfi, path), throwsA(isA<StateError>()));
+    final untouched = await databaseFactoryFfi.openDatabase(path);
+    addTearDown(untouched.close);
+    expect(await untouched.getVersion(), 999);
+    expect((await untouched.query('sites')).single['id'], 's1');
   });
 }

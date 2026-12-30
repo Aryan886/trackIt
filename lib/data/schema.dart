@@ -1,8 +1,72 @@
 /// The full TrackIt schema, as in SPEC.md "Data model".
 ///
-/// Bump [schemaVersion] on any change. Until the release APK a bump wipes the
-/// database (see `openAppDatabase`); from release on, every change is a migration.
-const schemaVersion = 2;
+/// Each version bump requires a matching migration in database.dart.
+const schemaVersion = 3;
+
+const createWorkCategories = '''
+CREATE TABLE work_categories (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  is_builtin INTEGER NOT NULL,
+  archived INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL
+)''';
+
+const legacyQuotations = '''
+CREATE TABLE quotations (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id),
+  log_date TEXT NOT NULL,
+  material_id TEXT NOT NULL REFERENCES materials(id),
+  quantity REAL NOT NULL,
+  unit TEXT NOT NULL,
+  spec TEXT,
+  vendor_id TEXT REFERENCES vendors(id),
+  rate_paise INTEGER,
+  gst_included INTEGER,
+  rate_filled_at INTEGER,
+  remarks TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+)''';
+
+const createQuotations = '''
+CREATE TABLE quotations (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id),
+  log_date TEXT NOT NULL,
+  material_id TEXT REFERENCES materials(id),
+  quantity REAL,
+  unit TEXT,
+  spec TEXT,
+  vendor_id TEXT REFERENCES vendors(id),
+  rate_paise INTEGER,
+  gst_included INTEGER,
+  rate_filled_at INTEGER,
+  remarks TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL,
+  work_category_id TEXT REFERENCES work_categories(id),
+  contractor_id TEXT REFERENCES contractors(id),
+  description TEXT,
+  pricing_method TEXT DEFAULT 'unit' CHECK (pricing_method IN ('unit', 'day', 'lumpSum')),
+  CHECK ((material_id IS NULL) != (work_category_id IS NULL)),
+  CHECK (material_id IS NULL OR contractor_id IS NULL),
+  CHECK (work_category_id IS NULL OR vendor_id IS NULL),
+  CHECK (rate_paise IS NULL OR (
+    pricing_method IS NOT NULL AND
+    (work_category_id IS NULL OR (
+      contractor_id IS NOT NULL AND rate_paise > 0 AND
+      (pricing_method = 'lumpSum' OR quantity > 0)
+    )) AND
+    (pricing_method = 'lumpSum' OR (quantity IS NOT NULL AND unit IS NOT NULL))
+  ))
+)''';
+
+const quotationIndexes = [
+  'CREATE INDEX idx_quotations_site_date ON quotations(site_id, log_date)',
+  'CREATE INDEX idx_quotations_pending ON quotations(rate_paise) WHERE rate_paise IS NULL',
+];
 
 const schemaStatements = <String>[
   // Pick lists
@@ -34,6 +98,7 @@ CREATE TABLE trades (
   archived INTEGER NOT NULL DEFAULT 0,
   sort_order INTEGER NOT NULL
 )''',
+  createWorkCategories,
   '''
 CREATE TABLE contractors (
   id TEXT PRIMARY KEY,
@@ -88,23 +153,7 @@ CREATE TABLE work_notes (
   updated_at INTEGER NOT NULL,
   UNIQUE (site_id, log_date)
 )''',
-  '''
-CREATE TABLE quotations (
-  id TEXT PRIMARY KEY,
-  site_id TEXT NOT NULL REFERENCES sites(id),
-  log_date TEXT NOT NULL,
-  material_id TEXT NOT NULL REFERENCES materials(id),
-  quantity REAL NOT NULL,
-  unit TEXT NOT NULL,
-  spec TEXT,
-  vendor_id TEXT REFERENCES vendors(id),
-  rate_paise INTEGER,
-  gst_included INTEGER,
-  rate_filled_at INTEGER,
-  remarks TEXT,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
-)''',
+  createQuotations,
   '''
 CREATE TABLE contractor_bills (
   id TEXT PRIMARY KEY,
@@ -149,8 +198,7 @@ CREATE TABLE attachments (
 )''',
   'CREATE INDEX idx_material_logs_site_date ON material_logs(site_id, log_date)',
   'CREATE INDEX idx_labour_site_date ON labour_counts(site_id, log_date)',
-  'CREATE INDEX idx_quotations_site_date ON quotations(site_id, log_date)',
-  'CREATE INDEX idx_quotations_pending ON quotations(rate_paise) WHERE rate_paise IS NULL',
+  ...quotationIndexes,
   'CREATE INDEX idx_bills_site_date ON contractor_bills(site_id, log_date)',
   'CREATE INDEX idx_payments_site_date ON payments(site_id, log_date)',
   'CREATE INDEX idx_attachments_owner ON attachments(owner_type, owner_id)',
