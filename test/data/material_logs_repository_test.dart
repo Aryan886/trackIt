@@ -65,6 +65,22 @@ void main() {
     expect(await repository.forDay('t', day), isEmpty);
   });
 
+  test('failed custom log rolls back its unit and default together', () async {
+    await db.insert('materials', {
+      'id': 'tiles', 'name': 'Tiles', 'default_unit': 'boxes', 'unit_options': '["boxes"]',
+      'spec_options': '[]', 'is_builtin': 0, 'sort_order': 10,
+    });
+    const entry = MaterialLogDraft(
+      siteId: 'missing', date: day, materialId: 'tiles', type: MaterialLogType.received,
+      unit: 'pieces', quantity: 2, addUnit: true, makeDefault: true,
+    );
+    await expectLater(repository.add(entry), throwsA(isA<DatabaseException>()));
+    final tiles = await rowByName(db, 'materials', 'Tiles');
+    expect(tiles['unit_options'], '["boxes"]');
+    expect(tiles['default_unit'], 'boxes');
+    expect(await db.query('material_logs'), isEmpty);
+  });
+
   test('the same material twice in a day is two entries, in the order saved', () async {
     await repository.add(draft(quantity: 50));
     await repository.add(draft(quantity: 30));

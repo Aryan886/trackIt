@@ -55,7 +55,7 @@ TrackIt 0.2.0 is the engineer's first trial. The owner chose to keep the default
 
 ### Units by material
 
-Each material has a default unit, and the entry screen shows a few unit chips so the engineer can override it without typing. The last unit used for a material becomes its new default.
+Each material has a default unit, and the entry screen shows a few unit chips so the engineer can override it without typing. Built-in materials remember the last unit used on a new log. For custom materials, add or choose a unit directly on the log. Saving keeps a newly used unit as a choice. Only selecting **Make this the default unit** changes the default from the log. Manage allows replacing even the sole unit, provided a unit remains when saving. Earlier logs keep their recorded units.
 
 | Material | Default unit | Other unit chips | Size / grade field |
 | --- | --- | --- | --- |

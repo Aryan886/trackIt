@@ -434,6 +434,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get unitsHelp => 'Tap a unit to make it the default.';
 
   @override
+  String get makeDefaultUnit => 'Make this the default unit';
+
+  @override
   String get addUnitLabel => 'Add a unit';
 
   @override

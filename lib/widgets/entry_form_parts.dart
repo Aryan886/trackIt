@@ -62,18 +62,22 @@ class UnitChips extends StatelessWidget {
     super.key,
     required this.material,
     required this.selected,
+    this.onAdd,
+    this.addedUnit,
     required this.onSelected,
     required this.chipKey,
   });
 
   final BuildingMaterial material;
   final String selected;
+  final VoidCallback? onAdd;
+  final String? addedUnit;
   final ValueChanged<String> onSelected;
   final ValueKey<String> Function(String unit) chipKey;
 
   @override
   Widget build(BuildContext context) {
-    final units = [...material.units, if (!material.units.contains(selected)) selected];
+    final units = {...material.units, ?addedUnit, selected};
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -87,6 +91,12 @@ class UnitChips extends StatelessWidget {
                 label: Text(unit),
                 selected: unit == selected,
                 onSelected: (_) => onSelected(unit),
+              ),
+            if (onAdd != null)
+              ActionChip(
+                avatar: const Icon(Icons.add, size: 18),
+                label: Text(AppLocalizations.of(context).addUnitLabel),
+                onPressed: onAdd,
               ),
           ],
         ),

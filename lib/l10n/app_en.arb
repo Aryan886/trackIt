@@ -216,6 +216,7 @@
   "@unitsLabel": {"description": "Heading of the unit chips on the material form. The selected chip is the default unit."},
   "unitsHelp": "Tap a unit to make it the default.",
   "@unitsHelp": {"description": "Help under the unit chips on the material form."},
+  "makeDefaultUnit": "Make this the default unit",
   "addUnitLabel": "Add a unit",
   "@addUnitLabel": {"description": "Text field for a new unit chip on the material form, e.g. 'cu ft'."},
   "unitsRequired": "Add at least one unit",

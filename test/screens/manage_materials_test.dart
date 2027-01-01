@@ -116,7 +116,28 @@ void main() {
     expect(subtitleOf(tester, 'Cement'), app.l10n.materialSummaryWithSizes('tonne', 'OPC 43, OPC 53'));
   });
 
-  testWidgets('the default unit cannot be removed; other units can', (tester) async {
+  testWidgets('a custom material unit can be replaced without rewriting past entries', (tester) async {
+    final app = await openMaterials(tester, seed: (db) async {
+      await insertSite(db, 's', 'Site');
+      await db.insert('materials', {
+        'id': 'tiles', 'name': 'Tiles', 'default_unit': 'boxes', 'unit_options': '["boxes"]',
+        'spec_options': '[]', 'is_builtin': 0, 'sort_order': 10,
+      });
+      await insertMaterialLog(db, 'old', siteId: 's', materialId: 'tiles', unit: 'boxes');
+    });
+    await tester.scrollUntilVisible(find.text('Tiles'), 200, scrollable: find.byType(Scrollable).first);
+    await tapText(tester, 'Tiles');
+    await tester.tap(find.byKey(ChipsEditor.removeKey(MaterialEditScreen.unitsGroup, 'boxes')));
+    await tester.pumpAndSettle();
+    await save(tester, app);
+    expect(find.text(app.l10n.unitsRequired), findsOneWidget);
+    await addChip(tester, MaterialEditScreen.unitsGroup, 'pieces');
+    await save(tester, app);
+    expect((await stored(app, 'Tiles'))['default_unit'], 'pieces');
+    expect((await app.db.query('material_logs')).single['unit'], 'boxes');
+  });
+
+  testWidgets('the built-in default unit cannot be removed; other units can', (tester) async {
     final app = await openMaterials(tester);
     await tapText(tester, 'Steel');
     expect(find.byKey(ChipsEditor.removeKey(MaterialEditScreen.unitsGroup, 'kg')), findsNothing);

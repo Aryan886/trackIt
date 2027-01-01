@@ -8,7 +8,7 @@ import '../utils/names.dart';
 /// units and size / grade chips. [group] names the editor in its keys.
 ///
 /// With [onSelect], tapping a chip selects it and the [selected] chip
-/// cannot be removed (a material's default unit).
+/// can be removed only when [allowRemoveSelected] is enabled.
 class ChipsEditor extends StatefulWidget {
   const ChipsEditor({
     super.key,
@@ -18,6 +18,7 @@ class ChipsEditor extends StatefulWidget {
     required this.values,
     required this.onChanged,
     this.selected,
+    this.allowRemoveSelected = false,
     this.onSelect,
     this.helperText,
     this.errorText,
@@ -34,6 +35,7 @@ class ChipsEditor extends StatefulWidget {
   final List<String> values;
   final ValueChanged<List<String>> onChanged;
   final String? selected;
+  final bool allowRemoveSelected;
   final ValueChanged<String>? onSelect;
   final String? helperText;
   final String? errorText;
@@ -83,7 +85,7 @@ class _ChipsEditorState extends State<ChipsEditor> {
                 selected: value == widget.selected,
                 onSelected: widget.onSelect == null ? null : (_) => widget.onSelect!(value),
                 deleteIcon: Icon(Icons.close, key: ChipsEditor.removeKey(widget.group, value), size: 18),
-                onDeleted: value == widget.selected
+                onDeleted: value == widget.selected && !widget.allowRemoveSelected
                     ? null
                     : () => widget.onChanged([...widget.values]..remove(value)),
               ),

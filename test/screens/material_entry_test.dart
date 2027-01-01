@@ -118,6 +118,39 @@ void main() {
     expect(find.text('Shree Traders'), findsOneWidget);
   });
 
+  testWidgets('custom material unit can be changed when only one is configured', (tester) async {
+    phoneScreen(tester);
+    final app = await pumpApp(tester, seed: (db) async {
+      await oneSite(db);
+      await db.insert('materials', {
+        'id': 'tiles', 'name': 'Tiles', 'default_unit': 'boxes', 'unit_options': '["boxes"]',
+        'spec_options': '[]', 'is_builtin': 0, 'sort_order': 10,
+      });
+    });
+    await openSheet(tester, app, 'Tiles');
+    expect(find.byKey(MaterialEntryForm.unitChipKey('boxes')), findsOneWidget);
+    await tapVisible(tester, find.text(app.l10n.addUnitLabel));
+    final input = find.descendant(of: find.byType(AlertDialog), matching: find.byType(TextField));
+    await tester.enterText(input, ' pieces ');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(app.l10n.addChip));
+    await tester.pumpAndSettle();
+    expect(tester.widget<ChoiceChip>(find.byKey(MaterialEntryForm.unitChipKey('pieces'))).selected, isTrue);
+    await tester.enterText(find.byKey(MaterialEntryForm.quantityKey), '12');
+    await tapVisible(tester, find.byKey(MaterialEntryForm.saveKey));
+    expect((await logs(app.db)).single['unit'], 'pieces');
+    expect((await rowByName(app.db, 'materials', 'Tiles'))['default_unit'], 'boxes');
+
+    await openSheet(tester, app, 'Tiles');
+    expect(tester.widget<ChoiceChip>(find.byKey(MaterialEntryForm.unitChipKey('boxes'))).selected, isTrue);
+    await tapVisible(tester, find.byKey(MaterialEntryForm.unitChipKey('pieces')));
+    await tapVisible(tester, find.text(app.l10n.makeDefaultUnit));
+    await tester.enterText(find.byKey(MaterialEntryForm.quantityKey), '4');
+    await tapVisible(tester, find.byKey(MaterialEntryForm.saveKey));
+    expect((await rowByName(app.db, 'materials', 'Tiles'))['default_unit'], 'pieces');
+    expect((await logs(app.db)).first['quantity'], 12);
+  });
+
   testWidgets('the unit picked on a new entry becomes the material default', (tester) async {
     phoneScreen(tester);
     final app = await pumpApp(tester, seed: oneSite);

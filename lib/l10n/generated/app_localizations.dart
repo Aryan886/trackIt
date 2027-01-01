@@ -862,6 +862,12 @@ abstract class AppLocalizations {
   /// **'Tap a unit to make it the default.'**
   String get unitsHelp;
 
+  /// No description provided for @makeDefaultUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'Make this the default unit'**
+  String get makeDefaultUnit;
+
   /// Text field for a new unit chip on the material form, e.g. 'cu ft'.
   ///
   /// In en, this message translates to:
