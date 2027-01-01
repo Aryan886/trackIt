@@ -1,12 +1,15 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../models/attachment.dart';
 import '../models/date_range.dart';
 import '../models/entry_enums.dart';
 import '../models/local_date.dart';
 import '../models/payee.dart';
 import '../models/payment.dart';
+import '../utils/file_types.dart';
 import '../utils/ids.dart';
 import '../utils/names.dart';
+import 'attachment_repository.dart';
 import 'range_query.dart';
 
 /// The amount is not above zero.
@@ -28,6 +31,7 @@ class PaymentDraft {
     required this.amountPaise,
     required this.mode,
     this.notes,
+    this.upiTransactionId,
   });
 
   final String siteId;
@@ -36,6 +40,16 @@ class PaymentDraft {
   final int amountPaise;
   final PaymentMode mode;
   final String? notes;
+  final String? upiTransactionId;
+}
+
+class DuplicatePayment implements Exception {
+  const DuplicatePayment(this.id, this.site, this.date, this.payee, this.amountPaise);
+  final String id;
+  final String site;
+  final String date;
+  final String payee;
+  final int amountPaise;
 }
 
 /// Reads and writes `payments`. Exactly one of `contractor_id`, `vendor_id`
@@ -49,28 +63,87 @@ class PaymentsRepository {
   /// Stamps created and updated times.
   final DateTime Function() clock;
 
-  /// Saves a new payment and returns its id. Throws
-  /// [InvalidAmountException] or [PayeeRequiredException].
-  Future<String> add(PaymentDraft draft) async {
+  Future<String> save(
+    PaymentDraft draft, {
+    String? paymentId,
+    AttachmentRepository? attachments,
+    String? proof,
+    Set<String> removed = const {},
+    Set<String> reviewed = const {},
+  }) async {
+    if (proof != null && attachmentFileTypeFor(proof) != AttachmentFileType.image) {
+      throw ArgumentError('A payment proof must be an image');
+    }
     final columns = _columns(draft);
-    final id = newId();
-    final now = clock().millisecondsSinceEpoch;
-    await _db.insert('payments', {'id': id, ...columns, 'created_at': now, 'updated_at': now});
-    return id;
-  }
+    final id = paymentId ?? newId();
+    Future<String> write(Transaction transaction) async {
+      if (columns['upi_transaction_id'] case final String upi) {
+        final matches = await transaction.rawQuery(
+          '''
+          SELECT p.id, s.name AS site, p.log_date, p.amount_paise,
+                 COALESCE(c.name, v.name, p.payee_name) AS payee
+          FROM payments p JOIN sites s ON s.id = p.site_id
+          LEFT JOIN contractors c ON c.id = p.contractor_id
+          LEFT JOIN vendors v ON v.id = p.vendor_id
+          WHERE p.upi_transaction_id = ? AND p.id != ?''',
+          [upi, id],
+        );
+        for (final row in matches) {
+          final matchId = row['id'] as String;
+          if (!reviewed.contains(matchId)) {
+            throw DuplicatePayment(
+              matchId,
+              row['site'] as String,
+              row['log_date'] as String,
+              row['payee'] as String,
+              row['amount_paise'] as int,
+            );
+          }
+        }
+      }
+      if (proof != null && paymentId != null) {
+        final existing = await transaction.query(
+          'attachments',
+          columns: ['id'],
+          where: 'owner_type = ? AND owner_id = ?',
+          whereArgs: [AttachmentOwner.payment.type, id],
+        );
+        if (existing.any((row) => !removed.contains(row['id']))) {
+          throw StateError('Payment proof changed during editing');
+        }
+      }
+      final now = clock().millisecondsSinceEpoch;
+      columns['updated_at'] = now;
+      if (paymentId == null) {
+        await transaction.insert('payments', {'id': id, ...columns, 'created_at': now});
+      } else {
+        final count = await transaction.update('payments', columns, where: 'id = ?', whereArgs: [id]);
+        if (count != 1) throw StateError('Payment no longer exists');
+      }
+      return id;
+    }
 
-  /// Replaces every field of payment [id], date, site and payee included.
-  Future<void> update(String id, PaymentDraft draft) async {
-    final columns = _columns(draft);
-    await _db.update(
-      'payments',
-      {...columns, 'updated_at': clock().millisecondsSinceEpoch},
-      where: 'id = ?',
-      whereArgs: [id],
+    if (proof == null && removed.isEmpty) return _db.transaction(write);
+    if (attachments == null) throw StateError('Payment proof storage unavailable');
+    return attachments.saveWithPhotos(
+      AttachmentOwner.payment,
+      draft.date.toString().substring(0, 7),
+      [?proof],
+      write,
+      removed: removed,
     );
   }
 
-  Future<void> delete(String id) => _db.delete('payments', where: 'id = ?', whereArgs: [id]);
+  /// Saves a new payment and returns its id. Throws
+  /// [InvalidAmountException] or [PayeeRequiredException].
+  Future<String> add(PaymentDraft draft) => save(draft);
+
+  Future<void> update(String id, PaymentDraft draft) async {
+    await save(draft, paymentId: id);
+  }
+
+  Future<void> delete(String id, AttachmentRepository attachments) =>
+      attachments.deleteOwner(AttachmentOwner.payment, id);
 
   /// [siteId]'s payments on [date], in the order they were saved, with each
   /// payee's current name.
@@ -80,16 +153,13 @@ class PaymentsRepository {
   /// the order they were saved.
   Future<List<PaymentEntry>> inRange(DateRange range, {String? siteId}) async {
     final (where, args) = rangeWhere('p', range, siteId);
-    final rows = await _db.rawQuery(
-      '''
+    final rows = await _db.rawQuery('''
       SELECT p.*, COALESCE(c.name, v.name, p.payee_name) AS display_name
       FROM payments p
       LEFT JOIN contractors c ON c.id = p.contractor_id
       LEFT JOIN vendors v ON v.id = p.vendor_id
       WHERE $where
-      ORDER BY p.log_date, p.created_at, p.rowid''',
-      args,
-    );
+      ORDER BY p.log_date, p.created_at, p.rowid''', args);
     return [
       for (final row in rows) PaymentEntry(payment: Payment.fromRow(row), payeeName: row['display_name']! as String),
     ];
@@ -124,6 +194,7 @@ class PaymentsRepository {
       'payee_name': name,
       'amount_paise': draft.amountPaise,
       'mode': draft.mode.name,
+      'upi_transaction_id': blankToNull(draft.upiTransactionId),
       'notes': blankToNull(draft.notes),
     };
   }

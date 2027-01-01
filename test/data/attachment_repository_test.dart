@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/data/attachment_repository.dart';
 import 'package:trackit/data/database.dart';
+import 'package:trackit/data/payments_repository.dart';
+import 'package:trackit/models/payee.dart';
 import 'package:trackit/data/bills_repository.dart';
 import 'package:trackit/data/work_notes_repository.dart';
 import 'package:trackit/models/local_date.dart';
@@ -39,6 +41,29 @@ void main() {
   tearDown(() async {
     await db.close();
     await root.delete(recursive: true);
+  });
+
+  test('payment proof replacement rolls back with a failed insert and deletion clears proof', () async {
+    final payments = PaymentsRepository(db);
+    const day = LocalDate(2026, 2, 15);
+    PaymentDraft draft(int amount) => PaymentDraft(siteId: 's', date: day, payee: const NamedPayee('Tea'),
+        amountPaise: amount, mode: PaymentMode.upi);
+    final id = await payments.save(draft(100), attachments: repository, proof: 'first.jpg');
+    final original = (await repository.list(AttachmentOwner.payment, id)).single;
+    await db.execute("CREATE TRIGGER reject_proof BEFORE INSERT ON attachments BEGIN SELECT RAISE(ABORT, 'full'); END");
+    await expectLater(payments.save(draft(200), paymentId: id, attachments: repository,
+        proof: 'second.jpg', removed: {original.id}), throwsA(isA<DatabaseException>()));
+    expect((await payments.forDay('s', day)).single.payment.amountPaise, 100);
+    expect(await original.file.exists(), isTrue);
+    await db.execute('DROP TRIGGER reject_proof');
+    await payments.save(draft(200), paymentId: id, attachments: repository, removed: {original.id});
+    expect(await original.file.exists(), isFalse);
+    expect((await payments.forDay('s', day)).single.payment.amountPaise, 200);
+    await payments.save(draft(200), paymentId: id, attachments: repository, proof: 'third.jpg');
+    final replacement = (await repository.list(AttachmentOwner.payment, id)).single;
+    await payments.delete(id, repository);
+    expect(await replacement.file.exists(), isFalse);
+    expect(await db.query('attachments'), isEmpty);
   });
 
   test('bill keeps pages in order and separates printed and log dates', () async {

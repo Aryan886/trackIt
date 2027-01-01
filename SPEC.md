@@ -44,7 +44,7 @@ TrackIt 0.2.0 is the engineer's first trial. The owner chose to keep the default
 | Labour | A whole-number count per trade per day. No names, no wages, no half days. | Pending |
 | Default trades | Mason, Helper, Carpenter, Plumber, Electrician, Painter, Bar bender. | Pending |
 | Work done | One note per date + site, with optional photos. | Pending |
-| Payment proof | No photo on payments; text fields only. | Pending |
+| Payment proof | One optional screenshot stored locally. | Confirmed |
 | Export format | Both PDF and Excel offered. | Pending |
 | Other users / live data | No: one phone, shared by export. | Pending |
 | Scale | Under 10 sites at once, under 30 entries a day (set before labour, work notes and payments were added; recheck). | Pending |
@@ -122,7 +122,7 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 - **Fields:** contractor from a pick list, trade (prefilled from the contractor, editable), bill number, amount, notes. All optional except at least one attachment.
 - **Paid / unpaid status** is not tracked on the bill. Money paid is a separate payment entry.
 - **Duplicate imports.** The same WhatsApp image shared twice creates two bills. v1 allows it; the bill list shows thumbnails so a duplicate is easy to spot and delete.
-- **Share-in from WhatsApp** asks for Bill or Quotation once an active site exists. Bills follow the contractor bill flow. Quotations follow type and category selection. Each share keeps its images and PDFs in order, defaults to today and the active site, and waits for an explicit save. Separate shares queue in memory. Closing the app can discard an unsaved share.
+- **Share-in from WhatsApp** offers Bill, Quotation or (for one image) Payment once an active site exists. Bills follow the contractor bill flow. Quotations follow type and category selection. Each share keeps its images and PDFs in order, defaults to today and the active site, and waits for an explicit save. Separate shares queue in memory. Closing the app can discard an unsaved share.
 
 ### Payments
 
@@ -131,7 +131,8 @@ Each material has a default unit, and the entry screen shows a few unit chips so
 - **Mode** chips: cash, UPI, cheque, bank transfer; last used is preselected. A cheque or UTR number goes in notes.
 - **Amount** is required and above zero.
 - **Not linked to bills.** The Overview totals payments per payee for the chosen range; it does not compute a balance against bills.
-- No photos on payments.
+- Share one English GPay image or select it from the gallery. Offline ML Kit suggests the amount in INR, local date and optional UPI transaction ID. Choose the payee manually. Review conflicts before replacing typed values. Failed, pending, incoming or unclear receipts require confirmation. A confirmed save counts as a regular outgoing payment.
+- Keep one removable payment screenshot by default. Backups include proofs. Reports remain unchanged. Schema v4 stores the optional UPI ID as text and warns on matches across sites. Cancel to edit or clear it, or save anyway.
 - **Payee search** (S10) suggests active contractors and vendors (each labelled Contractor or Vendor) and the distinct typed names of earlier payments on any site. There is no "+ New contractor / vendor" in the field; regulars are added in Manage.
 - **A typed name that matches** a contractor or vendor, ignoring case and spaces, saves as that contractor or vendor, so per-payee totals are not split. If it matches both a contractor and a vendor, Save asks the engineer to pick one from the suggestions.
 - **Mode** (S10): cash the first time. Only saving a new payment makes its mode the last used; editing an old one does not.
@@ -383,13 +384,14 @@ CREATE TABLE payments (
   mode TEXT NOT NULL,           -- 'cash' | 'upi' | 'cheque' | 'bank'
   notes TEXT,
   created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
+  updated_at INTEGER NOT NULL,
+  upi_transaction_id TEXT
 );
 
--- Photos and PDFs for material entries, work notes and bills
+-- Photos and PDFs, including payment proof
 CREATE TABLE attachments (
   id TEXT PRIMARY KEY,
-  owner_type TEXT NOT NULL,     -- 'material_log' | 'work_note' | 'contractor_bill' | 'quotation'
+  owner_type TEXT NOT NULL,     -- 'material_log' | 'work_note' | 'contractor_bill' | 'quotation' | 'payment'
   owner_id TEXT NOT NULL,
   page_order INTEGER NOT NULL,  -- 0, 1, 2 within the owner
   file_path TEXT NOT NULL,      -- relative: files/YYYY-MM/<uuid>.jpg|.pdf
@@ -403,6 +405,7 @@ CREATE INDEX idx_labour_site_date ON labour_counts(site_id, log_date);
 CREATE INDEX idx_quotations_site_date ON quotations(site_id, log_date);
 CREATE INDEX idx_quotations_pending ON quotations(rate_paise) WHERE rate_paise IS NULL;
 CREATE INDEX idx_bills_site_date ON contractor_bills(site_id, log_date);
+CREATE INDEX idx_payments_upi ON payments(upi_transaction_id) WHERE upi_transaction_id IS NOT NULL;
 CREATE INDEX idx_payments_site_date ON payments(site_id, log_date);
 CREATE INDEX idx_attachments_owner ON attachments(owner_type, owner_id);
 ```

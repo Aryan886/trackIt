@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/day_state.dart';
 import '../data/providers.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../models/attachment.dart';
 import '../models/payment.dart';
 import '../utils/money.dart';
 import '../widgets/entry_form_parts.dart';
@@ -56,10 +57,13 @@ Future<void> openPayment(BuildContext context, PaymentEntry entry) async {
   final view = await showEntryView(
     context,
     title: l10n.paymentRowTitle(entry.payeeName, formatPaise(payment.amountPaise)),
+    owner: AttachmentOwner.payment,
+    ownerId: payment.id,
     lines: [
       ...placeLines(context, container, payment.siteId, payment.date),
       (l10n.payeeLabel, [entry.payeeName, payeeKindLabel(l10n, payment.payee)].nonNulls.join(' · ')),
       (l10n.modeLabel, paymentModeLabel(l10n, payment.mode)),
+      (l10n.upiId, payment.upiTransactionId),
       (l10n.viewNotes, payment.notes),
     ],
   );
@@ -77,7 +81,9 @@ Future<void> openPayment(BuildContext context, PaymentEntry entry) async {
     messenger: messenger,
     l10n: l10n,
     id: payment.id,
-    delete: () => container.read(paymentsRepositoryProvider).delete(payment.id),
+    delete: () async => container
+        .read(paymentsRepositoryProvider)
+        .delete(payment.id, await container.read(attachmentRepositoryProvider.future)),
     reload: () => container.read(dayPaymentsProvider((payment.siteId, payment.date)).future),
   );
 }

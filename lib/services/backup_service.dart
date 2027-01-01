@@ -153,7 +153,7 @@ class BackupService {
   }
 
   Future<List<String>> _validate(Database source, int version) async {
-    if ((version != 2 && version != schemaVersion) ||
+    if ((version != 2 && version != 3 && version != schemaVersion) ||
         (await source.rawQuery('PRAGMA integrity_check(1)')).single.values.first != 'ok' ||
         (await source.rawQuery('PRAGMA foreign_key_check')).isNotEmpty) {
       throw const FormatException('Damaged or incompatible database');
@@ -167,6 +167,7 @@ class BackupService {
     final required = {
       for (final row in expected) row['name']: _tableDefinition(row),
     };
+    if (version < 4) required['payments'] = legacyPayments;
     if (version == 2) {
       required.remove('work_categories');
       required['quotations'] = legacyQuotations;

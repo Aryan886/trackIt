@@ -12,6 +12,7 @@ class Payment {
     required this.amountPaise,
     required this.mode,
     this.notes,
+    this.upiTransactionId,
   });
 
   factory Payment.fromRow(Map<String, Object?> row) => Payment(
@@ -25,6 +26,7 @@ class Payment {
     },
     amountPaise: row['amount_paise']! as int,
     mode: PaymentMode.values.asNameMap()[row['mode']] ?? PaymentMode.cash,
+    upiTransactionId: row['upi_transaction_id'] as String?,
     notes: row['notes'] as String?,
   );
 
@@ -37,6 +39,7 @@ class Payment {
 
   /// A cheque or UTR number goes here.
   final String? notes;
+  final String? upiTransactionId;
 }
 
 /// A [Payment] with the payee's name as the day page shows it.

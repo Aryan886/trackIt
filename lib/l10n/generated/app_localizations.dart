@@ -634,6 +634,126 @@ abstract class AppLocalizations {
   /// **'Bill'**
   String get addBill;
 
+  /// No description provided for @scanPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Read GPay screenshot'**
+  String get scanPayment;
+
+  /// No description provided for @replaceReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace screenshot'**
+  String get replaceReceipt;
+
+  /// No description provided for @oneReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'For a payment, share one screenshot at a time.'**
+  String get oneReceipt;
+
+  /// No description provided for @proofBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Backups include saved payment screenshots.'**
+  String get proofBackup;
+
+  /// No description provided for @upiId.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI transaction ID (optional)'**
+  String get upiId;
+
+  /// No description provided for @readingReceipt.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading on this phone…'**
+  String get readingReceipt;
+
+  /// No description provided for @receiptFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t read the screenshot. Enter the details manually.'**
+  String get receiptFailed;
+
+  /// No description provided for @receiptReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the amount and date. Some details were missing or unclear.'**
+  String get receiptReview;
+
+  /// No description provided for @receiptFailedStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment may have failed or been reversed.'**
+  String get receiptFailedStatus;
+
+  /// No description provided for @receiptPending.
+  ///
+  /// In en, this message translates to:
+  /// **'This payment may still be pending.'**
+  String get receiptPending;
+
+  /// No description provided for @receiptIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'This looks like money received.'**
+  String get receiptIncoming;
+
+  /// No description provided for @receiptUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t confirm the payment status.'**
+  String get receiptUnknown;
+
+  /// No description provided for @confirmPayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Count this as money paid?'**
+  String get confirmPayment;
+
+  /// No description provided for @paymentCounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving adds this payment to the site total.'**
+  String get paymentCounts;
+
+  /// No description provided for @duplicatePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'UPI transaction ID already used'**
+  String get duplicatePayment;
+
+  /// No description provided for @saveAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Save anyway'**
+  String get saveAnyway;
+
+  /// No description provided for @receiptConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a value'**
+  String get receiptConflict;
+
+  /// No description provided for @receiptCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Your entry'**
+  String get receiptCurrent;
+
+  /// No description provided for @receiptSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'Screenshot'**
+  String get receiptSuggested;
+
+  /// No description provided for @proofSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save with the screenshot. Remove it to retry without proof, or try again.'**
+  String get proofSaveError;
+
   /// Add grid button: new payment.
   ///
   /// In en, this message translates to:

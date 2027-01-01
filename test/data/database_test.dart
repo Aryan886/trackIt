@@ -13,7 +13,7 @@ const expectedTables = {
 const expectedIndexes = {
   'idx_material_logs_site_date', 'idx_labour_site_date',
   'idx_quotations_site_date', 'idx_quotations_pending',
-  'idx_bills_site_date', 'idx_payments_site_date', 'idx_attachments_owner',
+  'idx_payments_upi', 'idx_bills_site_date', 'idx_payments_site_date', 'idx_attachments_owner',
 };
 
 Map<String, Object> site(String id) => {'id': id, 'name': 'A', 'sort_order': 0, 'created_at': 0};
@@ -70,6 +70,9 @@ void main() {
     await original.insert('sites', site('s1'));
     await original.insert('work_notes', workNote('n1'));
     await original.delete('trades');
+    await original.execute('DROP TABLE payments');
+    await original.execute(legacyPayments);
+    await original.execute('CREATE INDEX idx_payments_site_date ON payments(site_id, log_date)');
     await original.execute('DROP TABLE quotations');
     await original.execute('DROP TABLE work_categories');
     await original.execute(legacyQuotations);
@@ -101,6 +104,28 @@ void main() {
       expect(people.map((person) => person['sort_order']), [0, 1]);
       expect(people.last['archived'], 1);
     }
+    expect(await namesOf(upgraded, 'index'), expectedIndexes);
+  });
+
+  test('v3 upgrade preserves the payment and its site index', () async {
+    final path = p.join(await databaseFactoryFfi.getDatabasesPath(), 'payment_migration_test.db');
+    await databaseFactoryFfi.deleteDatabase(path);
+    addTearDown(() => databaseFactoryFfi.deleteDatabase(path));
+    final old = await openAppDatabase(databaseFactoryFfi, path);
+    await old.insert('sites', site('s1'));
+    await old.execute('DROP INDEX idx_payments_upi');
+    await old.execute('ALTER TABLE payments DROP COLUMN upi_transaction_id');
+    await old.insert('payments', {
+      'id': 'p', 'site_id': 's1', 'log_date': '2026-12-26', 'payee_type': 'other', 'payee_name': 'Tea',
+      'mode': 'upi', 'amount_paise': 125050, 'created_at': 0, 'updated_at': 0,
+    });
+    await old.setVersion(3);
+    await old.close();
+    final upgraded = await openAppDatabase(databaseFactoryFfi, path);
+    addTearDown(upgraded.close);
+    final payment = (await upgraded.query('payments')).single;
+    expect(payment, containsPair('upi_transaction_id', null));
+    expect(payment['amount_paise'], 125050);
     expect(await namesOf(upgraded, 'index'), expectedIndexes);
   });
 

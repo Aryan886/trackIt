@@ -15,6 +15,7 @@ import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../screens/add_quotation_screen.dart';
 import '../screens/bill_screen.dart';
+import '../screens/payment_form.dart';
 import '../utils/file_types.dart';
 
 /// The Log tab stays mounted under every route, including first-site setup.
@@ -96,6 +97,16 @@ class _ShareInListenerState extends ConsumerState<ShareInListener> {
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(title: Text(labels.documentKind, style: Theme.of(context).textTheme.titleLarge)),
+              if (paths.length == 1 && attachmentFileTypeFor(paths.single) == AttachmentFileType.image)
+                ListTile(
+                  key: const ValueKey('share-payment'),
+                  leading: const Icon(Icons.payments_outlined),
+                  title: Text(labels.addPayment),
+                  subtitle: Text(labels.scanPayment),
+                  onTap: () => Navigator.pop(context, EntryKind.payments),
+                )
+              else if (paths.length > 1)
+                Text(labels.oneReceipt),
               ListTile(
                 key: const ValueKey('share-bill'),
                 leading: const Icon(Icons.receipt_long_outlined),
@@ -112,7 +123,9 @@ class _ShareInListenerState extends ConsumerState<ShareInListener> {
         ),
       );
       if (!mounted || kind == null) return;
-      if (kind == EntryKind.bills) {
+      if (kind == EntryKind.payments) {
+        await PaymentForm.showSheet(context, siteId: site.id, date: today, screenshot: paths.single);
+      } else if (kind == EntryKind.bills) {
         await openBill(context, site, today, shared: paths);
       } else {
         await Navigator.push<void>(

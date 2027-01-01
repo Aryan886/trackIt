@@ -6,6 +6,7 @@ import 'package:trackit/models/entry_enums.dart';
 import 'package:trackit/models/local_date.dart';
 import 'package:trackit/models/payee.dart';
 
+import '../helpers/fake_attachments.dart';
 import '../helpers/seed.dart';
 
 void main() {
@@ -36,6 +37,18 @@ void main() {
     repository = PaymentsRepository(db, clock: () => now);
   });
   tearDown(() => db.close());
+
+  test('UPI duplicates across sites require review, self edits and blank IDs do not', () async {
+    PaymentDraft upi(String site, String id) => PaymentDraft(siteId: site, date: day,
+        payee: const NamedPayee('Tea stall'), amountPaise: 6000, mode: PaymentMode.upi, upiTransactionId: id);
+    final first = await repository.add(upi('s', ' 00123 '));
+    await repository.update(first, upi('s', '00123'));
+    await expectLater(repository.add(upi('t', '00123')), throwsA(isA<DuplicatePayment>()));
+    expect(await db.query('payments'), hasLength(1));
+    final second = await repository.save(upi('t', '00123'), reviewed: {first});
+    await repository.update(second, upi('t', ' '));
+    expect((await row(second))['upi_transaction_id'], isNull);
+  });
 
   test('payments to a contractor, a vendor and a typed name are listed for their day with payee names', () async {
     await repository.add(draft(const ContractorPayee('c'), mode: PaymentMode.upi, notes: ' UTR 4471 '));
@@ -106,7 +119,7 @@ void main() {
 
   test('delete removes the payment', () async {
     final id = await repository.add(draft(const NamedPayee('Tea stall')));
-    await repository.delete(id);
+    await repository.delete(id, FakeAttachmentRepository(db));
     expect(await repository.forDay('s', day), isEmpty);
   });
 
