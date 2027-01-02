@@ -115,6 +115,7 @@ class _MaterialEditScreenState extends ConsumerState<MaterialEditScreen> {
             controller: _unitInput,
             onChanged: _setUnits,
             selected: _defaultUnit,
+            allowRemoveSelected: material?.isBuiltin != true,
             onSelect: (unit) => setState(() => _defaultUnit = unit),
           ),
           ChipsEditor(

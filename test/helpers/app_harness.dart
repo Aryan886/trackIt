@@ -83,7 +83,7 @@ Future<AppHarness> pumpApp(
       lastUsedProvider.overrideWithValue(LastUsed(prefs)),
       clockProvider.overrideWithValue(() => clock.now),
       attachmentRepositoryProvider.overrideWith((ref) async => attachments),
-      photoPickersProvider.overrideWithValue(PhotoPickers(camera: pick, gallery: pick, files: pick)),
+      photoPickersProvider.overrideWithValue(PhotoPickers(camera: pick, gallery: pick, screenshot: pick, files: pick)),
     ],
     child: const TrackItApp(),
   ));

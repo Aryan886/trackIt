@@ -311,6 +311,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addBill => 'Bill';
 
   @override
+  String get scanPayment => 'Read GPay screenshot';
+
+  @override
+  String get replaceReceipt => 'Replace screenshot';
+
+  @override
+  String get oneReceipt => 'For a payment, share one screenshot at a time.';
+
+  @override
+  String get proofBackup => 'Backups include saved payment screenshots.';
+
+  @override
+  String get upiId => 'UPI transaction ID (optional)';
+
+  @override
+  String get readingReceipt => 'Reading on this phone…';
+
+  @override
+  String get receiptFailed =>
+      'Couldn’t read the screenshot. Enter the details manually.';
+
+  @override
+  String get receiptReview =>
+      'Check the amount and date. Some details were missing or unclear.';
+
+  @override
+  String get receiptFailedStatus =>
+      'This payment may have failed or been reversed.';
+
+  @override
+  String get receiptPending => 'This payment may still be pending.';
+
+  @override
+  String get receiptIncoming => 'This looks like money received.';
+
+  @override
+  String get receiptUnknown => 'Couldn’t confirm the payment status.';
+
+  @override
+  String get confirmPayment => 'Count this as money paid?';
+
+  @override
+  String get paymentCounts => 'Saving adds this payment to the site total.';
+
+  @override
+  String get duplicatePayment => 'UPI transaction ID already used';
+
+  @override
+  String get saveAnyway => 'Save anyway';
+
+  @override
+  String get receiptConflict => 'Choose a value';
+
+  @override
+  String get receiptCurrent => 'Your entry';
+
+  @override
+  String get receiptSuggested => 'Screenshot';
+
+  @override
+  String get proofSaveError =>
+      'Couldn’t save with the screenshot. Remove it to retry without proof, or try again.';
+
+  @override
   String get addPayment => 'Payment';
 
   @override
@@ -368,6 +432,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unitsHelp => 'Tap a unit to make it the default.';
+
+  @override
+  String get makeDefaultUnit => 'Make this the default unit';
 
   @override
   String get addUnitLabel => 'Add a unit';

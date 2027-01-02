@@ -8,6 +8,7 @@ import '../models/local_date.dart';
 import '../models/material_log.dart';
 import '../utils/ids.dart';
 import '../utils/names.dart';
+import 'materials_repository.dart';
 import 'range_query.dart';
 
 /// The quantity is not a number above zero.
@@ -25,6 +26,8 @@ class MaterialLogDraft {
     required this.materialId,
     required this.quantity,
     required this.unit,
+    this.addUnit = false,
+    this.makeDefault = false,
     this.spec,
     this.vendorId,
     this.remarks,
@@ -36,6 +39,8 @@ class MaterialLogDraft {
   final String materialId;
   final double quantity;
   final String unit;
+  final bool addUnit;
+  final bool makeDefault;
   final String? spec;
   final String? vendorId;
   final String? remarks;
@@ -48,32 +53,57 @@ class MaterialLogsRepository {
 
   final Database _db;
 
-  /// Saves a new entry and makes its unit the material's default. Returns
-  /// its id. Throws [InvalidQuantityException].
-  Future<String> add(MaterialLogDraft draft) {
+  Future<String> add(MaterialLogDraft draft) => _save(draft);
+
+  Future<void> update(String id, MaterialLogDraft draft) async {
+    await _save(draft, editingId: id);
+  }
+
+  Future<String> _save(MaterialLogDraft draft, {String? editingId}) {
     final columns = _columns(draft);
-    final id = newId();
     final now = DateTime.now().millisecondsSinceEpoch;
-    return _db.transaction((txn) async {
-      await txn.insert('material_logs', {'id': id, ...columns, 'created_at': now, 'updated_at': now});
-      await _setDefaultUnit(txn, draft.materialId, draft.unit);
+    final id = editingId ?? newId();
+    return _db.transaction((transaction) async {
+      if (editingId == null || draft.addUnit || draft.makeDefault) {
+        columns['unit'] = await _saveUnit(transaction, draft, isNew: editingId == null);
+      }
+      columns['updated_at'] = now;
+      if (editingId == null) {
+        await transaction.insert('material_logs', {'id': id, ...columns, 'created_at': now});
+      } else {
+        final count = await transaction.update('material_logs', columns, where: 'id = ?', whereArgs: [id]);
+        if (count != 1) throw StateError('Material log no longer exists');
+      }
       return id;
     });
   }
 
-  /// Replaces every field of entry [id], date and site included. The
-  /// material's default unit is left alone. Throws [InvalidQuantityException].
-  Future<void> update(String id, MaterialLogDraft draft) async {
-    await _db.update(
-      'material_logs',
-      {..._columns(draft), 'updated_at': DateTime.now().millisecondsSinceEpoch},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+  Future<String> _saveUnit(Transaction transaction, MaterialLogDraft draft, {required bool isNew}) async {
+    final rows = await transaction.query('materials', where: 'id = ?', whereArgs: [draft.materialId]);
+    if (rows.isEmpty) throw StateError('Material no longer exists');
+    final material = BuildingMaterial.fromRow(rows.single);
+    final unit = tidyName(draft.unit);
+    final existing = material.units.where((value) => nameKey(value) == nameKey(unit)).firstOrNull;
+    if (material.isBuiltin) {
+      if (isNew && existing != null && existing != material.defaultUnit) {
+        await transaction.update('materials', {'default_unit': existing}, where: 'id = ?', whereArgs: [material.id]);
+      }
+      return existing ?? unit;
+    }
+    // Historical entries may refer to a removed unit. Only restore it by explicit choice.
+    if (draft.addUnit || draft.makeDefault) {
+      final columns = materialChipColumns(draft.makeDefault ? unit : material.defaultUnit, [
+        ...material.units,
+        unit,
+      ], material.specs);
+      await transaction.update('materials', columns, where: 'id = ?', whereArgs: [material.id]);
+    }
+    return existing ?? unit;
   }
 
   /// [siteId]'s entries on [date], in the order they were saved.
-  Future<List<MaterialLogEntry>> forDay(String siteId, LocalDate date) => inRange(DateRange(date, date), siteId: siteId);
+  Future<List<MaterialLogEntry>> forDay(String siteId, LocalDate date) =>
+      inRange(DateRange(date, date), siteId: siteId);
 
   /// Entries dated in [range], on [siteId] or every site, by date and then
   /// the order they were saved.
@@ -103,6 +133,7 @@ class MaterialLogsRepository {
   }
 
   Map<String, Object?> _columns(MaterialLogDraft draft) {
+    if (draft.unit.trim().isEmpty) throw ArgumentError('A material unit is required');
     final quantity = draft.quantity;
     if (!quantity.isFinite || quantity <= 0) throw InvalidQuantityException(quantity);
     return {
@@ -116,12 +147,5 @@ class MaterialLogsRepository {
       'vendor_id': draft.type == MaterialLogType.used ? null : draft.vendorId,
       'remarks': blankToNull(draft.remarks),
     };
-  }
-
-  /// Makes [unit] the material's default, if it is one of its unit chips.
-  Future<void> _setDefaultUnit(DatabaseExecutor txn, String materialId, String unit) async {
-    final rows = await txn.query('materials', where: 'id = ?', whereArgs: [materialId]);
-    if (rows.isEmpty || !BuildingMaterial.fromRow(rows.single).units.contains(unit)) return;
-    await txn.update('materials', {'default_unit': unit}, where: 'id = ?', whereArgs: [materialId]);
   }
 }

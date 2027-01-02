@@ -14,6 +14,7 @@ import '../models/entry_kind.dart';
 import '../models/local_date.dart';
 import '../models/material_log.dart';
 import '../theme/app_theme.dart';
+import '../utils/names.dart';
 import '../utils/quantity.dart';
 import '../widgets/entry_form_parts.dart';
 import '../widgets/log_date_picker.dart';
@@ -102,6 +103,48 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
   final _removed = <String>{};
   String? _quantityError;
   bool _saving = false;
+  bool _makeDefault = false;
+  String? _addedUnit;
+
+  void _selectUnit(String unit) {
+    if (_unit == unit) return;
+    setState(() {
+      _unit = unit;
+      _makeDefault = false;
+    });
+  }
+
+  Future<void> _addUnit() async {
+    final labels = AppLocalizations.of(context);
+    var input = '';
+    final unit = await showDialog<String>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, updateDialog) => AlertDialog(
+          title: Text(labels.addUnitLabel),
+          content: TextField(
+            autofocus: true,
+            decoration: InputDecoration(labelText: labels.unitLabel),
+            onChanged: (text) => updateDialog(() => input = tidyName(text)),
+            onSubmitted: (_) {
+              if (input.isNotEmpty) Navigator.pop(context, input);
+            },
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context), child: Text(labels.cancel)),
+            FilledButton(
+              onPressed: input.isEmpty ? null : () => Navigator.pop(context, input),
+              child: Text(labels.addChip),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || unit == null) return;
+    final existing = _material.units.where((value) => nameKey(value) == nameKey(unit)).firstOrNull;
+    if (existing == null) _addedUnit = unit;
+    _selectUnit(existing ?? unit);
+  }
 
   @override
   void dispose() {
@@ -116,6 +159,8 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
   void _setMaterial(BuildingMaterial material) {
     setState(() {
       _material = material;
+      _addedUnit = null;
+      _makeDefault = false;
       if (!material.units.contains(_unit)) _unit = material.defaultUnit;
     });
   }
@@ -146,6 +191,8 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
       materialId: _material.id,
       quantity: quantity,
       unit: _unit,
+      addUnit: _addedUnit == _unit,
+      makeDefault: _makeDefault,
       spec: _spec.text,
       vendorId: _vendorId,
       remarks: _remarks.text,
@@ -158,12 +205,19 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
         await repository.update(id, draft);
       } else {
         id = await repository.add(draft);
-        await ref.read(lastUsedProvider).setMaterialType(_type);
       }
-    } on Exception {
+    } catch (error) {
+      debugPrint('Saving material entry failed: $error');
       _snack(l10n.saveFailed);
       if (mounted) setState(() => _saving = false);
       return;
+    }
+    if (!_editing && mounted) {
+      try {
+        await ref.read(lastUsedProvider).setMaterialType(draft.type);
+      } catch (error) {
+        debugPrint('Remembering material type failed: $error');
+      }
     }
     if (_picked.isNotEmpty || _removed.isNotEmpty) {
       try {
@@ -179,7 +233,9 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
     }
     refreshEntries(ref.invalidate);
     ref.read(entrySavedProvider.notifier).saved(EntryKind.materials, _siteId, _date);
-    if (!_editing && _unit != _material.defaultUnit) ref.invalidate(materialsProvider);
+    if (draft.addUnit || draft.makeDefault || (!_editing && _material.isBuiltin && _unit != _material.defaultUnit)) {
+      ref.invalidate(materialsProvider);
+    }
     if (mounted) {
       Navigator.pop(context, another ? MaterialEntryResult.savedAddAnother : MaterialEntryResult.saved);
     }
@@ -242,8 +298,18 @@ class _MaterialEntryFormState extends ConsumerState<MaterialEntryForm> {
           material: _material,
           selected: _unit,
           chipKey: MaterialEntryForm.unitChipKey,
-          onSelected: (unit) => setState(() => _unit = unit),
+          addedUnit: _addedUnit,
+          onSelected: _selectUnit,
+          onAdd: _material.isBuiltin || _saving ? null : _addUnit,
         ),
+        if (!_material.isBuiltin && _unit != _material.defaultUnit)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: Text(l10n.makeDefaultUnit),
+            value: _makeDefault,
+            onChanged: (value) => setState(() => _makeDefault = value ?? false),
+          ),
         const SizedBox(height: AppSpacing.md),
         SpecField(controller: _spec, material: _material, chipKey: MaterialEntryForm.specChipKey),
         if (_hasSupplier) ...[

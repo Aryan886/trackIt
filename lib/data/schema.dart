@@ -1,7 +1,7 @@
 /// The full TrackIt schema, as in SPEC.md "Data model".
 ///
 /// Each version bump requires a matching migration in database.dart.
-const schemaVersion = 3;
+const schemaVersion = 4;
 
 const createWorkCategories = '''
 CREATE TABLE work_categories (
@@ -169,21 +169,9 @@ CREATE TABLE contractor_bills (
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
 )''',
-  '''
-CREATE TABLE payments (
-  id TEXT PRIMARY KEY,
-  site_id TEXT NOT NULL REFERENCES sites(id),
-  log_date TEXT NOT NULL,
-  payee_type TEXT NOT NULL,
-  contractor_id TEXT REFERENCES contractors(id),
-  vendor_id TEXT REFERENCES vendors(id),
-  payee_name TEXT,
-  amount_paise INTEGER NOT NULL,
-  mode TEXT NOT NULL,
-  notes TEXT,
-  created_at INTEGER NOT NULL,
-  updated_at INTEGER NOT NULL
-)''',
+  legacyPayments,
+  addPaymentId,
+  paymentIdIndex,
   // Photos and PDFs for material entries, work notes and bills
   '''
 CREATE TABLE attachments (
@@ -203,3 +191,21 @@ CREATE TABLE attachments (
   'CREATE INDEX idx_payments_site_date ON payments(site_id, log_date)',
   'CREATE INDEX idx_attachments_owner ON attachments(owner_type, owner_id)',
 ];
+
+const legacyPayments = '''
+CREATE TABLE payments (
+  id TEXT PRIMARY KEY,
+  site_id TEXT NOT NULL REFERENCES sites(id),
+  log_date TEXT NOT NULL,
+  payee_type TEXT NOT NULL,
+  contractor_id TEXT REFERENCES contractors(id),
+  vendor_id TEXT REFERENCES vendors(id),
+  payee_name TEXT,
+  amount_paise INTEGER NOT NULL,
+  mode TEXT NOT NULL,
+  notes TEXT,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+)''';
+const addPaymentId = 'ALTER TABLE payments ADD COLUMN upi_transaction_id TEXT';
+const paymentIdIndex = 'CREATE INDEX idx_payments_upi ON payments(upi_transaction_id) WHERE upi_transaction_id IS NOT NULL';

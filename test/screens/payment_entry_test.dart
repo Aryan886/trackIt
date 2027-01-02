@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_sharing_intent/model/sharing_file.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:trackit/models/entry_enums.dart';
@@ -46,6 +50,74 @@ bool modeSelected(WidgetTester tester, PaymentMode mode) =>
 
 void main() {
   setUpAll(sqfliteFfiInit);
+
+  void mockReceipt(String status) {
+    const channel = MethodChannel('trackit/receipt');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (_) async =>
+        ['₹1,23,456.70', '26 Dec 2026', status, 'UPI transaction ID', '001234567890']);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+  }
+
+  testWidgets('sharing a screenshot suggests INR, waits for save and keeps proof', (tester) async {
+    phoneScreen(tester);
+    mockReceipt('Completed');
+    final app = await pumpApp(tester, seed: siteAndPayees, shares: Stream.value([
+      SharedFile(value: 'receipt.png', type: SharedMediaType.IMAGE),
+    ]));
+    await tester.tap(find.byKey(const ValueKey('share-payment')));
+    await tester.pumpAndSettle();
+    expect(find.text('123456.70'), findsOneWidget);
+    expect(find.text('001234567890'), findsOneWidget);
+    expect(modeSelected(tester, PaymentMode.upi), isTrue);
+    expect(await payments(app.db), isEmpty);
+    await tester.enterText(find.byKey(PaymentForm.payeeKey), 'Tea stall');
+    await tapVisible(tester, find.byKey(PaymentForm.saveKey));
+    expect((await payments(app.db)).single['amount_paise'], 12345670);
+    expect((await app.db.query('attachments')).single['owner_type'], 'payment');
+    expect(find.textContaining('₹1,23,456.70'), findsWidgets);
+  });
+
+  testWidgets('gallery conflict keeps manual amount and pending requires override', (tester) async {
+    phoneScreen(tester);
+    mockReceipt('Pending');
+    final app = await pumpApp(tester, seed: siteAndPayees);
+    await openPaymentSheet(tester, app);
+    await tester.enterText(find.byKey(PaymentForm.amountKey), '500');
+    await tester.ensureVisible(find.text(app.l10n.scanPayment));
+    await tester.tap(find.text(app.l10n.scanPayment));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text(app.l10n.receiptCurrent));
+    await tester.pumpAndSettle();
+    expect(find.text('500'), findsOneWidget);
+    await tester.enterText(find.byKey(PaymentForm.payeeKey), 'Tea stall');
+    await tapVisible(tester, find.byKey(PaymentForm.saveKey));
+    expect(await payments(app.db), isEmpty);
+    await tapVisible(tester, find.text(app.l10n.saveAnyway));
+    expect((await payments(app.db)).single['amount_paise'], 50000);
+  });
+
+  testWidgets('a late result cannot overwrite fields after removal', (tester) async {
+    phoneScreen(tester);
+    const channel = MethodChannel('trackit/receipt');
+    final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final result = Completer<List<String>>();
+    messenger.setMockMethodCallHandler(channel, (_) => result.future);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final app = await pumpApp(tester, seed: siteAndPayees);
+    await openPaymentSheet(tester, app);
+    await tester.tap(find.text(app.l10n.scanPayment));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byTooltip(app.l10n.removePhoto));
+    await tester.pump();
+    result.complete(['₹500', 'Completed', 'UPI transaction ID', '001234567890']);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(find.byKey(PaymentForm.amountKey)).controller!.text, isEmpty);
+    expect(find.text('001234567890'), findsNothing);
+    expect(await payments(app.db), isEmpty);
+  });
 
   testWidgets('a typed name saves as itself, creates no pick-list item and lists in Payments', (tester) async {
     phoneScreen(tester);

@@ -58,6 +58,9 @@ FROM old_quotations ORDER BY rowid''');
           batch.execute(statement);
         }
         await batch.commit(noResult: true);
+      case 4:
+        await db.execute(addPaymentId);
+        await db.execute(paymentIdIndex);
       default:
         throw StateError('Missing TrackIt migration to version $version.');
     }

@@ -16,11 +16,13 @@ class PhotoPickers {
   const PhotoPickers({
     this.camera = pickFromCamera,
     this.gallery = pickFromGallery,
+    this.screenshot = pickScreenshot,
     this.files = pickFromFiles,
   });
 
   final FilesPicker camera;
   final FilesPicker gallery;
+  final FilesPicker screenshot;
   final FilesPicker files;
 }
 
@@ -41,6 +43,11 @@ Future<List<String>> pickFromCamera() async {
     if (e.code == 'camera_access_denied') throw CameraAccessDeniedException();
     rethrow;
   }
+}
+
+Future<List<String>> pickScreenshot() async {
+  final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+  return [?picked?.path];
 }
 
 /// Opens the system gallery for any number of images.

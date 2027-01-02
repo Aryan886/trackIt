@@ -72,6 +72,22 @@ expect(find.text(app.l10n.addMaterial), findsOneWidget);
 - Screens: one widget test per screen for render + main action; one per milestone flow (e.g. add material, save).
 - No overall percentage gate; a rule from SPEC with no test is a gap.
 
+## Custom material units
+
+- [ ] Create Tiles with only boxes. Add pieces while logging, save and reopen. Both choices appear and boxes stays selected by default.
+- [ ] Choose pieces and enable **Make this the default unit**. Check the next log starts with pieces. Earlier entries keep their quantities and units.
+- [ ] Replace a custom material’s only unit in Manage. Saving with zero units must show validation. Cancel a log after adding a new unit and check that the material is unchanged.
+
+## GPay screenshot checks
+
+On 1 January 2027, the signed 0.3.0+3 release passed an Android 11 emulator check in airplane mode. A synthetic English receipt shared through Android SEND on cold and warm launches produced ₹1,23,456.70, 26 Dec 2026 and the correct leading-zero UPI ID. Saving and sharing again showed the original payee, site, amount and date in the duplicate warning. The parser handles the missing ₹ symbol observed in this fixture. The checks below still need real phone and sender testing.
+
+- [ ] Fresh install in airplane mode. Scan one English GPay image from the gallery. Check ₹1,23,456.70 before and after saving, including the site total. Check leading zeros in the UPI ID.
+- [ ] Share from WhatsApp on cold and warm launches. Try a caption, two images, and a PDF. Payment accepts one image only. Try GPay Share separately and record its payload type without recording personal details. Direct GPay sharing remains unverified.
+- [ ] Replace or remove the image during scanning. Confirm no stale values appear. Edit a field while scanning and check the choice between both values.
+- [ ] Check incomplete, pending, failed and incoming receipts. Cancel confirmation, then explicitly override. Check duplicate warnings across sites and clearing the optional ID.
+- [ ] Reopen saved proof, zoom for legibility, replace, cancel, remove, delete and undo. Check low storage and backup restore. Confirm the gallery original is unchanged.
+
 ## Device checklist (each trial APK)
 
 Install the signed release APK on Android 9–11. Use a fresh emulator for the first-launch checks and a phone for the camera and sharing flows. Keep the paper diary during the first trial.

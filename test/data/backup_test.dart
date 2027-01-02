@@ -63,9 +63,34 @@ void main() {
     }
   });
 
+  test('a v4 backup restores the optional ID and payment proof', () async {
+    await insertSite(db, 'site', 'North');
+    await db.insert('payments', {
+      'id': 'p', 'site_id': 'site', 'log_date': '2026-12-26', 'payee_type': 'other', 'payee_name': 'Tea',
+      'mode': 'upi', 'amount_paise': 125050, 'created_at': 0, 'updated_at': 0, 'upi_transaction_id': '00123',
+    });
+    const path = 'files/2026-12/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.jpg';
+    final proof = await File(p.join(root.path, path)).create(recursive: true);
+    await proof.writeAsString('proof');
+    await db.insert('attachments', {
+      'id': 'proof', 'owner_type': 'payment', 'owner_id': 'p', 'page_order': 0, 'file_path': path,
+      'file_type': 'image', 'size_bytes': 5, 'added_at': 0,
+    });
+    final zip = await service.create((_, _) async => true);
+    await db.delete('payments');
+    await db.delete('attachments');
+    await proof.delete();
+    await service.restore(zip!);
+    expect((await db.query('payments')).single['upi_transaction_id'], '00123');
+    expect((await db.query('attachments')).single['owner_id'], 'p');
+    expect(await proof.readAsString(), 'proof');
+  });
+
   test('a fresh install restores a diary migrated from v1', () async {
     final path = p.join(root.path, 'old.db');
     final old = await openAppDatabase(databaseFactoryFfi, path);
+    await old.execute('DROP TABLE payments');
+    await old.execute(legacyPayments);
     await old.execute('DROP TABLE quotations');
     await old.execute('DROP TABLE work_categories');
     await old.execute(legacyQuotations);
@@ -85,9 +110,30 @@ void main() {
     expect((await db.query('contractors')).single['sort_order'], 0);
   });
 
+  test('restoring v3 keeps paid amounts and leaves UPI IDs empty', () async {
+    final old = await openAppDatabase(databaseFactoryFfi, p.join(root.path, 'v3.db'));
+    addTearDown(old.close);
+    await old.execute('DROP TABLE payments');
+    await old.execute(legacyPayments);
+    await old.setVersion(3);
+    await insertSite(old, 'site', 'North');
+    await old.insert('payments', {
+      'id':'p', 'site_id':'site', 'log_date':'2026-12-26', 'payee_type':'other', 'payee_name':'Tea',
+      'mode':'upi', 'amount_paise':125050, 'created_at':0, 'updated_at':0,
+    });
+    final backup = BackupService(old, root, root, databaseFactoryFfi, freeBytes: (_) async => free);
+    final zip = await backup.create((_, _) async => true);
+    await service.restore(zip!);
+    final payment = (await db.query('payments')).single;
+    expect(payment['amount_paise'], 125050);
+    expect(payment, containsPair('upi_transaction_id', null));
+  });
+
   test('restoring v2 seeds categories and preserves pending materials', () async {
     final old = await openAppDatabase(databaseFactoryFfi, p.join(root.path, 'v2.db'));
     addTearDown(old.close);
+    await old.execute('DROP TABLE payments');
+    await old.execute(legacyPayments);
     await old.execute('DROP TABLE quotations');
     await old.execute('DROP TABLE work_categories');
     await old.execute(legacyQuotations);

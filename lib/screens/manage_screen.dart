@@ -173,6 +173,7 @@ class _BackupSectionState extends ConsumerState<_BackupSection> {
         ListTile(
           leading: const Icon(Icons.backup_outlined),
           title: Text(labels.backup),
+          subtitle: Text(labels.proofBackup),
           onTap: pending ? null : () => _withProgress(_backup, labels.backupFailed),
         ),
         ListTile(
